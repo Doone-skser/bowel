@@ -1,0 +1,106 @@
+name: DIY update
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build a DMG even when upstream has no update
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: diy-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: diy-main
+          fetch-depth: 0
+
+      - name: Sync upstream
+        id: sync
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/21stware/bowel.git
+          git fetch upstream main
+          upstream="$(git rev-parse upstream/main)"
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            if [ "$FORCE" = true ]; then
+              echo "build=1" >> "$GITHUB_OUTPUT"
+            else
+              echo "build=0" >> "$GITHUB_OUTPUT"
+              echo "diy-main already contains the latest upstream/main"
+            fi
+            exit 0
+          fi
+          git merge --no-edit upstream/main
+          echo "build=1" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@v7
+        if: steps.sync.outputs.build == '1'
+        with:
+          go-version-file: go.mod
+
+      - name: Fetch the mihomo core and geo data
+        if: steps.sync.outputs.build == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOARCH: arm64
+        run: ./scripts/fetch-core.sh
+
+      - name: Run all tests
+        if: steps.sync.outputs.build == '1'
+        run: CGO_ENABLED=0 go test ./...
+
+      - name: Build the DMG
+        if: steps.sync.outputs.build == '1'
+        run: go tool mygo build -platform darwin/arm64 -skip-notarize -sign - .
+
+      - name: Push the merged source
+        if: steps.sync.outputs.build == '1'
+        run: git push origin diy-main
+
+      - name: Publish the DMG
+        if: steps.sync.outputs.build == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM: ${{ steps.sync.outputs.upstream }}
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version mygo.json)"
+          short="$(git rev-parse --short HEAD)"
+          tag="diy-v$version-$short"
+          dmg="$(ls build/darwin-arm64/bowel-*.dmg)"
+          [ -f "$dmg" ]
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$dmg" --clobber
+          else
+            gh release create "$tag" "$dmg" \
+              --title "Bowel DIY $version ($short)" \
+              --notes "DIY commit: $short
+
+          Upstream commit: $UPSTREAM"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: steps.sync.outputs.build == '1'
+        with:
+          name: bowel-diy-macos-arm64
+          path: build/darwin-arm64/bowel-*.dmg
+          if-no-files-found: error
+          retention-days: 30
