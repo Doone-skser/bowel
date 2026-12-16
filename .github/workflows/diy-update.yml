@@ -85,6 +85,7 @@ jobs:
         if: steps.sync.outputs.build == '1'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           UPSTREAM: ${{ steps.sync.outputs.upstream }}
         run: |
           set -euo pipefail
