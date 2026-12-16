@@ -60,12 +60,13 @@ jobs:
         if: steps.sync.outputs.build == '1'
         run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
 
-      - name: Fetch the mihomo core and geo data
+      - name: Fetch the host and target mihomo cores
         if: steps.sync.outputs.build == '1'
         env:
           GH_TOKEN: ${{ github.token }}
-          GOARCH: arm64
-        run: ./scripts/fetch-core.sh
+        run: |
+          ./scripts/fetch-core.sh
+          GOARCH=arm64 ./scripts/fetch-core.sh
 
       - name: Run all tests
         if: steps.sync.outputs.build == '1'
