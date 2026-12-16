@@ -130,7 +130,7 @@ func newUI(a *App) *UI {
 		near:        newNearbyUI(),
 		link:        newLinkAsk(),
 		nearLink:    newNearbyLinkAsk(),
-		prov:        newProvidersUI(),
+		prov:        newProvidersUI(a),
 	}
 	u.routes = newRoutesUI(u)
 	return u

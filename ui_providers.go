@@ -13,8 +13,11 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -36,8 +39,11 @@ type providersUI struct {
 	field ui.Element
 	focus bool
 
-	open  *ui.Signal[string] // the provider shown on the right; the first listed when "" or gone
-	offer *ui.Signal[string] // the provider just added whose config brings a routing: it is asked about once
+	open       *ui.Signal[string]  // the provider shown on the right; the first listed when "" or gone
+	offer      *ui.Signal[string]  // the provider just added whose config brings a routing: it is asked about once
+	sideW      *ui.Signal[float32] // the desktop list's width, kept between runs
+	widthDir   string              // where that local preference is saved
+	widthSaved bool                // whether widthDir supplied sideW
 
 	renaming *ui.Signal[string] // the provider being renamed
 	detail   ui.Element         // the source shown, for a remote to go into
@@ -108,39 +114,89 @@ type providersUI struct {
 	setSource func(id, src string) error
 }
 
-func newProvidersUI() providersUI {
+const (
+	provSideMinW = 200
+	provSideMaxW = 480
+)
+
+func provSideDefaultW(p *pal) float32 {
+	if flat(p) {
+		return sideListW + 2*padGutter
+	}
+	return sideListW
+}
+
+// provSideWidthFile is the desktop list's width, a local window preference.
+const provSideWidthFile = "provider-side-width"
+
+// loadProvSideWidth reads the list's saved width, or its default.
+func loadProvSideWidth(dataDir string) (float32, bool) {
+	w := float32(sideListW)
+	if dataDir == "" {
+		return w, false
+	}
+	b, err := os.ReadFile(filepath.Join(dataDir, provSideWidthFile))
+	if err == nil {
+		if v, err := strconv.ParseFloat(strings.TrimSpace(string(b)), 32); err == nil && v > 0 {
+			return max(provSideMinW, min(provSideMaxW, float32(v))), true
+		}
+	}
+	return w, false
+}
+
+// saveProvSideWidth keeps the list's width for the next run.
+func saveProvSideWidth(dataDir string, w float32) {
+	if dataDir == "" {
+		return
+	}
+	path := filepath.Join(dataDir, provSideWidthFile)
+	text := strconv.FormatFloat(float64(w), 'f', 2, 32)
+	if os.WriteFile(path+".tmp", []byte(text), 0o600) == nil {
+		_ = os.Rename(path+".tmp", path)
+	}
+}
+
+func newProvidersUI(a *App) providersUI {
+	var dataDir string
+	if a != nil {
+		dataDir = a.dataDir
+	}
 	sets := func() *ui.Signal[map[string]bool] {
 		return ui.NewSignalFunc(map[string]bool(nil), func(a, b map[string]bool) bool { return reflect.DeepEqual(a, b) })
 	}
+	sideW, widthSaved := loadProvSideWidth(dataDir)
 	return providersUI{
-		input:     ui.NewSignal(""),
-		open:      ui.NewSignal(""),
-		offer:     ui.NewSignal(""),
-		renaming:  ui.NewSignal(""),
-		newName:   ui.NewSignal(""),
-		q:         ui.NewSignal(""),
-		states:    sets(),
-		regions:   sets(),
-		stOpen:    ui.NewSignal(false),
-		regOpen:   ui.NewSignal(false),
-		sortCol:   ui.NewSignal(""),
-		sortDir:   ui.NewSignal(0),
-		group:     ui.NewSignal(""),
-		hold:      ui.NewSignal(false),
-		shut:      sets(),
-		tid:       ui.NewSignal(""),
-		gauge:     ui.NewSignal(false),
-		delOpen:   ui.NewSignal(false),
-		srcOpen:   ui.NewSignal(false),
-		srcText:   ui.NewSignal(""),
-		srcErr:    ui.NewSignal(""),
-		srcBusy:   ui.NewSignal(false),
-		useOpen:   ui.NewSignal(false),
-		camOpen:   ui.NewSignal(false),
-		camFrame:  ui.NewSignal[*ui.Bitmap](nil),
-		camErr:    ui.NewSignal(""),
-		shareOpen: ui.NewSignal(false),
-		chain:     newChainForm(),
+		input:      ui.NewSignal(""),
+		open:       ui.NewSignal(""),
+		offer:      ui.NewSignal(""),
+		sideW:      ui.NewSignal(sideW),
+		widthDir:   dataDir,
+		widthSaved: widthSaved,
+		renaming:   ui.NewSignal(""),
+		newName:    ui.NewSignal(""),
+		q:          ui.NewSignal(""),
+		states:     sets(),
+		regions:    sets(),
+		stOpen:     ui.NewSignal(false),
+		regOpen:    ui.NewSignal(false),
+		sortCol:    ui.NewSignal(""),
+		sortDir:    ui.NewSignal(0),
+		group:      ui.NewSignal(""),
+		hold:       ui.NewSignal(false),
+		shut:       sets(),
+		tid:        ui.NewSignal(""),
+		gauge:      ui.NewSignal(false),
+		delOpen:    ui.NewSignal(false),
+		srcOpen:    ui.NewSignal(false),
+		srcText:    ui.NewSignal(""),
+		srcErr:     ui.NewSignal(""),
+		srcBusy:    ui.NewSignal(false),
+		useOpen:    ui.NewSignal(false),
+		camOpen:    ui.NewSignal(false),
+		camFrame:   ui.NewSignal[*ui.Bitmap](nil),
+		camErr:     ui.NewSignal(""),
+		shareOpen:  ui.NewSignal(false),
+		chain:      newChainForm(),
 	}
 }
 
@@ -209,11 +265,11 @@ const provNarrowW = 600
 
 // provTight is whether a tablet's detail is too narrow for all the table's
 // columns, and for the source's buttons beside its name.
-func provTight() bool {
+func (u *UI) provTight() bool {
 	sz := ui.Current().Size().Get()
 	w := sz.Width - railRoom()
 	if !sideStrip() {
-		w -= sideListW + 2*padGutter
+		w -= u.prov.sideW.Get() + 2*padGutter
 	}
 	return tabletAt(sz.Width, sz.Height) && w < 720
 }
@@ -248,22 +304,45 @@ func (u *UI) provDesk(p *pal) {
 			u.provSelect(id)
 		}
 	})
+	var saveWidth func()
+	defaultW := provSideDefaultW(p)
+	if !pr.widthSaved {
+		ui.Current().Post(func() { pr.sideW.Set(defaultW) })
+	}
+	ui.Watch(pr.sideW.Get, func(_, _ float32) {
+		if pr.widthDir == "" {
+			return
+		}
+		if saveWidth != nil {
+			saveWidth()
+		}
+		saveWidth = ui.Current().After(300*time.Millisecond, func() {
+			saveProvSideWidth(pr.widthDir, pr.sideW.Peek())
+		})
+	})
+	ui.OnCleanup(func() {
+		if saveWidth != nil {
+			saveWidth()
+		}
+	})
 	pageFrame(ui.Column().Key("providers-page"), p).Children(func() {
 		u.provAddBar(p)
 		ui.Show(empty, func() {
 			ui.ScrollView().Style(style.Grow(1), style.Padding(0, paneX, 18, paneX)).Children(func() { u.provEmpty(p) })
 		}, func() {
 			cur := ui.NewMemoFunc(u.provCur, func(a, b ProviderView) bool { return reflect.DeepEqual(a, b) })
-			ui.DynamicOn(func() [2]bool { return [2]bool{sideStrip(), provTight()} }, func(l [2]bool) {
+			ui.DynamicOn(func() [2]bool { return [2]bool{sideStrip(), u.provTight()} }, func(l [2]bool) {
 				over := l[0]
-				pagePanes(over).Children(func() {
-					u.provSide(p, over)
-					if over {
+				if over {
+					pagePanes(true).Children(func() {
+						u.provSide(p, true, false)
 						pr.detail = ui.Column().Style(style.Grow(1), style.Basis(0), style.MinHeight(0)).Children(func() { u.provDetail(p, cur) })
-						return
-					}
-					u.provBeside(p, cur)
-				})
+					})
+					return
+				}
+				ui.Split(pr.sideW, func() { u.provSide(p, false, true) }, func() { u.provBeside(p, cur) }).
+					Reset(defaultW).Gap(0).Limits(ui.SplitLimits{FirstMin: provSideMinW, FirstMax: provSideMaxW, SecondMin: 360}).
+					Style(style.Grow(1), style.Basis(0), style.MinHeight(0), style.Align(style.Stretch))
 			})
 		})
 	})
@@ -742,7 +821,7 @@ func provListItems(ps []ProviderView) []provListItem {
 
 // provSide is the list of sources: beside the one open, or the strip under
 // it.
-func (u *UI) provSide(p *pal, strip bool) {
+func (u *UI) provSide(p *pal, strip, split bool) {
 	items := ui.NewMemoFunc(func() []provListItem {
 		return provListItems(remoteSorted(u, "providers", u.snap.Get().Providers, func(pv ProviderView) string { return pv.ID }))
 	},
@@ -760,7 +839,11 @@ func (u *UI) provSide(p *pal, strip bool) {
 		}, func() { u.provUpdateAll(p, true) })
 		return
 	}
-	sideList(side, p).Children(func() {
+	list := sideList(side, p)
+	if split {
+		list = list.Style(style.Width(style.Fill), style.Height(style.Fill))
+	}
+	list.Children(func() {
 		pageSideHead(p, func() {
 			kicker(p, i18n.T("提供商", "Providers")).Style(style.NoWrap(true), style.NoShrink(true))
 			infoTip(p, "prov-order-info", i18n.T("节点按提供商的顺序排列。拖动可以调整顺序。", "Nodes are listed in their providers' order. Drag to reorder.")).Style(style.Margin(0, 0, 0, -2))
@@ -1131,7 +1214,7 @@ func (u *UI) provHeader(p *pal, cur *ui.Memo[ProviderView]) {
 			pv, busy := cur.Get(), busy.Get()
 			renaming := pr.renaming.Get() == pv.ID
 			// Where the buttons would leave the name no room, they go under it.
-			under := ui.Untrack(provTight)
+			under := ui.Untrack(u.provTight)
 			ui.Row().Style(style.Gap(12), style.Align(style.Start)).Children(func() {
 				// The name and what is left, over when it was updated: a route
 				// group's head has its exit there.

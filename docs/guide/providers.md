@@ -42,7 +42,7 @@ Update all, at the top right of the tab, updates every subscription.
 
 ## The list and the details
 
-On a computer the page has two columns: the list of providers on the left, and the one selected on the right, or the first in the list when none is.
+On a computer the page has two columns: the list of providers on the left, and the one selected on the right, or the first in the list when none is. Drag the divider between them to resize the list, or double-click it to restore the default width. Bowel keeps the width for the next launch.
 
 The list on the left:
 

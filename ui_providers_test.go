@@ -211,7 +211,7 @@ func provHeadParts(u *UI, p *pal) {
 func TestProviderSide(t *testing.T) {
 	u, tt := provParts(t, 1060, 760, func(u *UI, p *pal) {
 		ui.Row().Style(style.Grow(1), style.Basis(0), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
-			u.provSide(p, false)
+			u.provSide(p, false, false)
 			provHeadParts(u, p)
 		})
 	})
@@ -230,6 +230,37 @@ func TestProviderSide(t *testing.T) {
 		t.Errorf("chose %q: %q", u.prov.open.Peek(), tt.Texts())
 	}
 	noUntracked(t, tt)
+}
+
+func TestProviderSideResize(t *testing.T) {
+	u := providersUIFixture(t)
+	tt := ui.NewTester(u.view, 1060, 760)
+	tt.Advance(time.Second)
+	initial := u.prov.sideW.Peek()
+	tt.Drag(ui.Point{X: initial - .5, Y: 400}, ui.Point{X: initial + 99.5, Y: 400})
+	tt.Frame()
+	if got := u.prov.sideW.Peek(); got != initial+100 {
+		t.Fatalf("dragged width = %v, want %v", got, initial+100)
+	}
+	shot(t, tt, "providers-resized")
+	tt.ClickCount(ui.Point{X: initial + 99.5, Y: 400}, 2)
+	tt.Frame()
+	if got := u.prov.sideW.Peek(); got != initial {
+		t.Fatalf("double-click width = %v, want %v", got, initial)
+	}
+}
+
+func TestProviderSideWidthPersistence(t *testing.T) {
+	dir := t.TempDir()
+	u := providersUIFixture(t)
+	u.prov.widthDir = dir
+	tt := ui.NewTester(u.view, 1060, 760)
+	tt.Advance(time.Second)
+	u.prov.sideW.Set(320)
+	tt.Advance(time.Second)
+	if got := newProvidersUI(&App{dataDir: dir}).sideW.Peek(); got != 320 {
+		t.Fatalf("restored width = %v, want 320", got)
+	}
 }
 
 // TestProviderHead is a source's quota, which opens its numbers, its

@@ -52,7 +52,7 @@ var designParts = []designGroup{
 	{"列表和明细", []designPart{
 		{"侧边列表", []string{"提供商和路由组用同一种行：宽 240，行高 50，平板上 56，表头高 46。", "左边两行是名称和概况，右边两行是数字。", "行从两侧缩进 8，圆角 6，行间不画线。打开的一行用中性灰底，没有阴影。", "平板和手机上一直显示拖动手柄，电脑上指针移到行上才显示。从行的左边缘到文字之前都能按住拖。"}, "sideList sideRow sideRowOn sideSection", "ui_list.go", 400, sideListW, func(u *UI, p *pal, w float32) {
 			ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
-				u.provSide(p, false)
+				u.provSide(p, false, false)
 			})
 		}},
 		{"排序", []string{"从左边的手柄拖动，拖到的位置显示 2 高的线。", "选中一行后也可以按 ⌥↑ ⌥↓ 移动。", "提供商、路由组和备用节点都用这一套。"}, "sortsRow dragGrip sortsByKey", "ui_list.go · ui_routes.go", 0, 0, designSort},

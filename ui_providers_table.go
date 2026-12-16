@@ -355,8 +355,8 @@ var (
 	provColMin = []float32{0, 110, 0, 0, 0, 0, 0, 0}
 )
 
-func provCols(cells ...func()) {
-	tight := ui.Untrack(provTight)
+func provCols(u *UI, cells ...func()) {
+	tight := ui.Untrack(u.provTight)
 	for i, cell := range cells {
 		if tight && (i == 3 || i == 5) { // the protocol and the ping
 			continue
@@ -504,7 +504,7 @@ func (u *UI) provTable(p *pal, cur *ui.Memo[ProviderView]) {
 			})
 		})
 		ui.Spacer()
-		if !ui.Untrack(provTight) {
+		if !ui.Untrack(u.provTight) {
 			ui.Text(i18n.T("分组方式", "Group by")).Style(s.FontSize(textMeta), s.TextColor(p.mute), s.NoWrap(true))
 		}
 		u.provGroupSelect(p)
@@ -536,7 +536,7 @@ func (u *UI) provTable(p *pal, cur *ui.Memo[ProviderView]) {
 					tableSortHead(p, "h:"+col, label, on, st.up, true, end, func() { u.provSortBy(col) }).Style(s.Grow(1))
 				}
 			}
-			provCols(
+			provCols(u,
 				func() { u.provManyCheck(p, "all", tab.shown.Get) },
 				head("name", i18n.T("节点", "Node"), false), head("place", i18n.T("出口位置", "Exit location"), false), head("proto", i18n.T("协议", "Protocol"), false),
 				head("hist", i18n.T("最近 12 次", "Last 12"), false), head("ping", "Ping", true), head("delay", st.delay, true), head("use", i18n.T("正在用", "In use by"), false))
@@ -901,7 +901,7 @@ func (u *UI) provNodeRow(p *pal, r provNode, group string) {
 		ui.Text("—").Style(s.FontSize(textMeta), s.TextColor(p.faint))
 	}
 	row.Children(func() {
-		provCols(
+		provCols(u,
 			func() {
 				if n.Composite {
 					return // it is the one node: 删除 takes it
