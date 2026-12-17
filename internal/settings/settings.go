@@ -188,6 +188,16 @@ type Tailnet struct {
 	// AutoLogin starts the node when the VPN comes up, so the tailnet is
 	// there without pressing 登录. Unset means on.
 	AutoLogin *bool `json:"autoLogin,omitempty"`
+	// AcceptRoutes takes the routes of the tailnet's subnet routers
+	// (接受子网路由): the node accepts them, and the networks in Subnets go
+	// to it ahead of the private networks' DIRECT. The app can't ask the node
+	// which routes the tailnet approved, so the user lists them. Missing,
+	// in settings saved before it, is off.
+	AcceptRoutes bool `json:"acceptRoutes,omitempty"`
+	// Subnets are the networks behind the subnet routers, IPv4 in CIDR
+	// form as 192.168.50.0/24 (TidySubnets, subnetOf). Kept while
+	// AcceptRoutes is off, and not used.
+	Subnets []string `json:"subnets,omitempty"`
 }
 
 // AutoLogins is AutoLogin, on unless it was turned off.
@@ -225,6 +235,14 @@ func (t Tailnet) validate() error {
 		// refuses such a base_domain itself.
 		if host == d || strings.HasSuffix(host, "."+d) {
 			return errors.New(i18n.T("MagicDNS 域名不能是控制服务器的域名或它的上级", "The MagicDNS domain can't be the control server's, or one above it"))
+		}
+	}
+	for _, e := range t.Subnets {
+		if strings.TrimSpace(e) == "" {
+			continue // Tidy drops it
+		}
+		if _, err := subnetOf(e); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -498,6 +516,7 @@ func (s Settings) Clone() Settings {
 		n := *s.WebDAVKeepBackups
 		s.WebDAVKeepBackups = &n
 	}
+	s.Tailnet.Subnets = slices.Clone(s.Tailnet.Subnets)
 	if s.Tailnet.AutoLogin != nil {
 		on := *s.Tailnet.AutoLogin
 		s.Tailnet.AutoLogin = &on

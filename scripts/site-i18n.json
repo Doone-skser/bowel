@@ -530,5 +530,9 @@
   "皮肤库：下载更多皮肤，或自己做一款 →": {
     "zh-Hant": "主題庫：下載更多外觀主題，或自己做一款 →",
     "ja": "スキンギャラリー：ほかのスキンを入手、または自作する →"
+  },
+  "由 <a href=\"https://willingforce.com\">Willingforce LLC</a> 运营": {
+    "zh-Hant": "由 <a href=\"https://willingforce.com\">Willingforce LLC</a> 營運",
+    "ja": "運営：<a href=\"https://willingforce.com\">Willingforce LLC</a>"
   }
 }

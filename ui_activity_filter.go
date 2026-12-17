@@ -1163,6 +1163,15 @@ func (u *UI) actResultHead(p *pal) {
 		}
 		what.Children(func() {
 			actCount(p, a.filtered, n, word)
+			if !a.phone {
+				// The order would have changed: say why it hasn't, so a
+				// held table doesn't read as a sort that stopped working.
+				ui.Show(u.actOrderHeld, func() {
+					ui.Text(i18n.T("顺序暂不更新", "Order held")).Key("order-held").
+						Style(style.FontSize(textMeta), style.TextColor(p.mute), style.NoWrap(true), style.NoShrink(true)).
+						Tooltip(i18n.T("数字照常更新。指针离开列表、展开的连接收起后，按当前排序重新排列。", "Numbers keep updating. Rows re-sort once the pointer leaves the list and no connection is open."))
+				})
+			}
 			ui.Show(func() bool { return len(live.Get()) > 0 || a.actArmed() }, func() {
 				// Made again as it arms and disarms: its kind changes.
 				ui.DynamicOn(a.actArmed, func(armed bool) {

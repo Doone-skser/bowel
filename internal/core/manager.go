@@ -174,6 +174,7 @@ type Manager struct {
 	closed       bool // by Close
 	detached     bool // by Detach: the core runs on, and is not this manager's
 	cancel       context.CancelFunc
+	limits       mihomo.Limits // see Limits
 
 	// The controller's address: a unix socket, a named pipe on Windows,
 	// or TCP with a secret when the unix socket path is too long.
@@ -515,6 +516,7 @@ func (m *Manager) Apply(cfg []byte) error {
 	m.mu.Unlock()
 	m.setListenErr("") // a reload tries a port again, and says so if it fails
 	m.setTunErr("")    // and the TUN device
+	guardPorts(cfg)
 	began := time.Now()
 	err = c.Reload(ctx, tmp)
 	since(&t.Reload, began)
@@ -764,6 +766,7 @@ func (m *Manager) run() error {
 		// Into a file and not a pipe to the app: a core that outlives the
 		// app (Detach) would be killed by its next line on a pipe no one
 		// reads.
+		guardPortsIn(m.ConfigPath())
 		f, err := openLog(m.logPath())
 		if err != nil {
 			return fail(err)
@@ -775,6 +778,7 @@ func (m *Manager) run() error {
 		}
 		cmd, tail = p, m.newTail(false)
 	}
+	m.SetLimits(mihomo.LimitsIn(m.env()))
 	_ = os.WriteFile(m.pidFile(), []byte(strconv.Itoa(cmd.Pid())), 0o600)
 	return m.watch(cmd, tail)
 }
@@ -1135,6 +1139,22 @@ func gone(pid int, d time.Duration) bool {
 // and 0 when none runs: for telling whether a core that was let go of
 // (Detach) is still there.
 func Left(dir string) int { return liveCore(filepath.Join(dir, "mihomo.pid")) }
+
+// Limits are what the core was started with, for the next run of the app
+// to know: after Detach, those of the core that was let go.
+func (m *Manager) Limits() mihomo.Limits {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.limits
+}
+
+// SetLimits says, before TakeOver, what the core to take was started with
+// by the run that started it, which is not always what this one would.
+func (m *Manager) SetLimits(l mihomo.Limits) {
+	m.mu.Lock()
+	m.limits = l
+	m.mu.Unlock()
+}
 
 // Detach lets go of the running core without ending it, so that the next
 // run of the app can take it over (TakeOver) and nothing it carries is

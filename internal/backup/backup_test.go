@@ -232,3 +232,27 @@ func TestHolds(t *testing.T) {
 		t.Fatal("an unsealed file of the same configuration is not held")
 	}
 }
+
+// TestPacks: installed service packs travel in packs/, and a file without
+// them reads as before.
+func TestPacks(t *testing.T) {
+	b := sample()
+	b.Packs = []byte(`{"chatgpt":{"source":"https://example.com/c.yaml"}}`)
+	b.PackFiles = map[string][]byte{"chatgpt": []byte("name: ChatGPT\ndomains: [chatgpt.com]\n")}
+	data, err := Encode(b, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Decode(data, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	same(t, got, b)
+	if SameContent(got, sample()) {
+		t.Fatal("a pack more is another configuration")
+	}
+	b.PackFiles = map[string][]byte{"../x": nil}
+	if _, err := Encode(b, ""); err == nil {
+		t.Error("an id that leaves the directory was written")
+	}
+}

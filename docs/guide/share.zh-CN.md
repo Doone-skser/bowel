@@ -54,6 +54,12 @@ bowel://add-provider?url=<订阅链接>
 - 链接有问题时显示「打不开这个链接」和原因，比如「只接受 https 开头的订阅地址」。
 - Windows、macOS、Linux 和 Android 都能用。Windows 上用安装程序装的 Bowel 会注册这个协议；直接解压运行的那一份第一次启动时自己注册。
 
-已经商定、还没有做的：`bowel://add-pack?url=<服务包链接>` 用来导入服务包（一组网站规则、规则集和应用），现在的版本会回答「这个版本的 Bowel 还不能导入服务包」；以及在设置里让 Bowel 也接收 `clash://install-config`，默认不接收。
+```text
+bowel://add-pack?url=<服务包链接>
+```
+
+打开 Bowel 导入服务包（一组网站规则、规则集和应用），规矩和 `add-provider` 一样：只接收 `https://`，不能带用户名或密码，在导入面板上确认之前什么都不加，面板会写明这个包要拿走什么。见[服务包](routes.zh-CN.md#服务包)。
+
+已经商定、还没有做的：在设置里让 Bowel 也接收 `clash://install-config`，默认不接收。
 
 对格式有想法，在 GitHub 上[提 issue](https://github.com/21stware/bowel/issues)。

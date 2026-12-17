@@ -13,6 +13,9 @@ import (
 
 func setProcAttr(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if inTest && testOwner() == os.Getpid() { // else that process ends it
+		endWithParent(cmd.SysProcAttr)
+	}
 }
 
 func interrupt(cmd *exec.Cmd) { _ = cmd.Process.Signal(syscall.SIGTERM) }

@@ -655,6 +655,38 @@ func TestProviderHiddenNodes(t *testing.T) {
 	}
 }
 
+// The nodes of a config's own proxy-providers are listed, with no tick: it
+// isn't bowel's to take them out of use (#615).
+func TestProviderConfigNodes(t *testing.T) {
+	tick := "不再使用：路由组不会选它，订阅更新后仍保持"
+	for _, phone := range []bool{false, true} {
+		for _, all := range []bool{false, true} {
+			u := snapUI()
+			provFixture(u)
+			u.prov.open.Set("a")
+			u.editSnap(func(s *Snapshot) {
+				for i := range s.Nodes {
+					s.Nodes[i].FromConfig = all && s.Nodes[i].Provider == "a"
+				}
+			})
+			cur := func() ProviderView { return u.providerView("a") }
+			tt := provPartsOf(u, 1060, 760, func(u *UI, p *pal) {
+				if memo := ui.NewMemoFunc(cur, provSame); phone {
+					u.provPhoneNodes(p, memo)
+				} else {
+					u.provTable(p, memo)
+				}
+			})
+			if !tt.HasText("香港 03 IPLC") {
+				t.Errorf("phone %v, all %v: the nodes are not listed: %q", phone, all, tt.Texts())
+			}
+			if err := tt.Click(tick); (err != nil) != all {
+				t.Errorf("phone %v, all %v: a node's tick: %v", phone, all, err)
+			}
+		}
+	}
+}
+
 // 测速 opens what to test on: the routes' main targets. While the test
 // runs it is 停止; a disabled source has none.
 func TestProviderRowTest(t *testing.T) {

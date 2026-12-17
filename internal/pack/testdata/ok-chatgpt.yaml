@@ -1,0 +1,15 @@
+format: 1
+id: chatgpt
+version: 1.2.0
+minApp: 0.6.0
+names: {zh: ChatGPT, en: ChatGPT}
+domains: [chatgpt.com, openai.com, oaistatic.com, oaiusercontent.com, sora.com]
+rulesets: []
+apps:
+  windows: [ChatGPT.exe]
+  macos: [{name: ChatGPT.app, id: com.openai.chat}]
+  android: [com.openai.chatgpt]
+policy:
+  group: new
+  lock: true
+  strategy: {fixed: US}

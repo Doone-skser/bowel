@@ -331,6 +331,9 @@ func TestActivityDetail(t *testing.T) {
 	if err := tt.Click("复制域名"); err != nil {
 		t.Fatal(err)
 	}
+	if u.act.open.Peek() != "c04" || !tt.HasText("复制域名") {
+		t.Error("copy closed the connection detail")
+	}
 	if got := tt.Clipboard(); got != "api.anthropic.com" {
 		t.Errorf("clipboard %q", got)
 	}
@@ -1225,4 +1228,243 @@ func TestActivityNumbersFollow(t *testing.T) {
 	if want := fmtBytes(conns[0].Down); !tt.HasExactText(want) {
 		t.Errorf("the open row has no %q", want)
 	}
+}
+
+// A detail holds the order only while its connection belongs to the table.
+func TestActivityDetailOrder(t *testing.T) {
+	for _, action := range []string{"close", "bulk", "closed", "removed", "hover", "search", "all", "empty", "logs"} {
+		t.Run(action, func(t *testing.T) {
+			u := actUI(t)
+			conns := []Conn{
+				{ID: "0", Host: "drop.example", Status: "active", DownRate: 4000},
+				{ID: "1", Host: "first.keep", Status: "active", DownRate: 3000},
+				{ID: "2", Host: "second.keep", Status: "active", DownRate: 2000},
+				{ID: "3", Host: "drop.other", Status: "active", DownRate: 1000},
+			}
+			u.act.apply(conns, nil)
+			if action == "all" {
+				u.act.status.Set(slices.Index(actStatuses, "all"))
+			}
+			tt := ui.NewTester(u.view, 1060, 760)
+			tt.Advance(time.Second)
+			click := func(label string) {
+				t.Helper()
+				if err := tt.Click(label); err != nil {
+					t.Fatal(err)
+				}
+				tt.Advance(time.Second)
+			}
+			click(conns[0].Host)
+			if u.act.open.Peek() != "0" || !tt.HasText("复制域名") {
+				t.Fatal("detail did not open")
+			}
+			away := ui.Point{X: 500, Y: 40}
+			tt.MoveTo(away)
+			tt.Advance(time.Second)
+			if !u.act.hold.Peek() {
+				t.Fatal("open detail did not hold the order")
+			}
+
+			switch action {
+			case "close", "all":
+				click("×")
+				if u.act.conns.Peek()[0].Status != "closed" {
+					t.Fatal("× did not close the expanded connection")
+				}
+			case "bulk":
+				u.act.q.Set("drop")
+				tt.Advance(time.Second)
+				click("断开这 2 个")
+				click("确认断开 2 个？")
+				if u.act.count("active") != 2 || u.act.open.Peek() != "" {
+					t.Errorf("after bulk close: active %d, open %q", u.act.count("active"), u.act.open.Peek())
+				}
+				u.act.q.Set("")
+			case "closed":
+				next := slices.Clone(conns)
+				next[0].Status, next[0].End, next[0].DownRate = "closed", time.Now(), 0
+				u.act.apply(next, nil)
+			case "removed", "hover":
+				if action == "hover" {
+					box, _ := tt.Find(conns[0].Host)
+					tt.MoveTo(box.Center())
+				}
+				u.act.apply(conns[1:], nil)
+			case "search":
+				u.act.q.Set("keep")
+			case "empty":
+				u.act.apply(nil, nil)
+				tt.Advance(time.Second)
+				if u.act.open.Peek() != "" {
+					t.Error("empty table kept its detail")
+				}
+				u.act.apply(conns, nil)
+			case "logs":
+				click("日志")
+				escape(tt)
+				if u.closes != 1 || u.act.open.Peek() != "0" {
+					t.Errorf("Escape in logs: closes %d, open %q", u.closes, u.act.open.Peek())
+				}
+				click("连接")
+				if !tt.HasText("复制域名") || !u.act.hold.Peek() {
+					t.Error("returning to connections lost the detail")
+				}
+				click("日志")
+				u.act.apply(conns[1:], nil)
+				click("连接")
+			}
+			tt.Advance(time.Second)
+			if action != "all" && u.act.open.Peek() != "" {
+				t.Errorf("hidden detail still open: %q", u.act.open.Peek())
+			}
+			if action != "hover" {
+				tt.MoveTo(away)
+				tt.Advance(time.Second)
+			}
+
+			// Reverse the two surviving rates without changing the filter.
+			first, second := conns[1].Host, conns[2].Host
+			if !above(tt, first, second) {
+				t.Fatalf("initial order: %v", ys(tt, first, second))
+			}
+			next := slices.Clone(u.act.conns.Peek())
+			for i := range next {
+				if next[i].ID == "2" {
+					next[i].DownRate = 5000
+				}
+			}
+			u.act.apply(next, nil)
+			tt.Advance(time.Second)
+			if action == "hover" || action == "all" {
+				if !u.act.hold.Peek() || !above(tt, first, second) {
+					t.Errorf("order not held: %v", ys(tt, first, second))
+				}
+				if action == "all" {
+					if u.act.open.Peek() != "0" || !tt.HasText("复制域名") {
+						t.Error("closed connection lost its detail in All")
+					}
+					return
+				}
+				tt.MoveTo(away)
+				tt.Advance(time.Second)
+			}
+			if u.act.hold.Peek() || !above(tt, second, first) {
+				t.Errorf("order did not resume: hold %v, positions %v", u.act.hold.Peek(), ys(tt, second, first))
+			}
+			if action == "search" {
+				u.act.q.Set("")
+				tt.Advance(time.Second)
+				if u.act.open.Peek() != "" || tt.HasText("复制域名") {
+					t.Error("clearing the search reopened the detail")
+				}
+			}
+		})
+	}
+}
+
+// The result's line says the order is held only while it keeps a row
+// from where it sorts to now, not for the pointer alone.
+func TestActivityOrderHeldMark(t *testing.T) {
+	u := actUI(t)
+	conns := []Conn{
+		{ID: "1", Host: "first.keep", Status: "active", DownRate: 3000},
+		{ID: "2", Host: "second.keep", Status: "active", DownRate: 2000},
+	}
+	u.act.apply(conns, nil)
+	tt := ui.NewTester(u.view, 1060, 760)
+	tt.Advance(time.Second)
+	box, _ := tt.Find("first.keep")
+	tt.MoveTo(box.Center())
+	tt.Advance(time.Second)
+	if !u.act.hold.Peek() || tt.HasText("顺序暂不更新") {
+		t.Fatalf("pointer alone: hold %v, mark %v", u.act.hold.Peek(), tt.HasText("顺序暂不更新"))
+	}
+	next := slices.Clone(conns)
+	next[1].DownRate = 5000
+	u.act.apply(next, nil)
+	tt.Advance(time.Second)
+	if !above(tt, "first.keep", "second.keep") || !tt.HasText("顺序暂不更新") {
+		t.Fatalf("held order: positions %v, mark %v", ys(tt, "first.keep", "second.keep"), tt.HasText("顺序暂不更新"))
+	}
+	tt.MoveTo(ui.Point{X: 500, Y: 40})
+	tt.Advance(time.Second)
+	if !above(tt, "second.keep", "first.keep") || tt.HasText("顺序暂不更新") {
+		t.Fatalf("released: positions %v, mark %v", ys(tt, "second.keep", "first.keep"), tt.HasText("顺序暂不更新"))
+	}
+}
+
+func TestActivityDetailOffscreen(t *testing.T) {
+	u := actUI(t)
+	conns := demoConns(time.Now())
+	conns[0].Host, conns[0].DownRate = "leader.example", 1<<24
+	u.act.apply(conns, nil)
+	tt := ui.NewTester(u.view, 1060, 760)
+	tt.Advance(time.Second)
+	first := conns[0]
+	if err := tt.Click(actTarget(first)); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	box, ok := tt.Find(actTarget(first))
+	if !ok || !tt.HasText("复制域名") {
+		t.Fatal("missing expanded first row")
+	}
+	tt.Scroll(box.Center(), 0, 4000)
+	tt.Advance(time.Second)
+	tt.MoveTo(ui.Point{X: 500, Y: 40})
+	tt.Advance(time.Second)
+	if row, ok := tt.Find(actTarget(first)); ok && row.Y+row.H >= 0 {
+		t.Fatalf("first row still in view at %v", row)
+	}
+	// Another connection overtakes it while the detail is out of view.
+	next := slices.Clone(conns)
+	next[1].DownRate = 1 << 25
+	u.act.apply(next, nil)
+	tt.Advance(time.Second)
+	if u.act.rows.Peek()[0].ID != first.ID || u.act.open.Peek() != first.ID || !u.act.hold.Peek() {
+		t.Errorf("offscreen detail: open %q, hold %v", u.act.open.Peek(), u.act.hold.Peek())
+	}
+}
+
+// Escape closes an expanded log only while the Logs tab is shown.
+func TestActivityLogEscapeScopedToTab(t *testing.T) {
+	u := actUI(t)
+	u.act.showLogs()
+	tt := ui.NewTester(u.view, 1060, 760)
+	tt.Advance(time.Second)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Advance(time.Second)
+	}
+	const logText = "东京 02 健康检查超时（连续第 3 次）"
+	click(logText)
+	open := u.act.logOpen.Peek()
+	if open == 0 || !tt.HasText("复制这一行") {
+		t.Fatalf("log detail did not open: logOpen %d", open)
+	}
+
+	click("连接")
+	if u.act.open.Peek() != "" {
+		t.Fatalf("unexpected open connection: %q", u.act.open.Peek())
+	}
+	// Click blank space so no text field holds focus.
+	tt.ClickAt(ui.Point{X: 1040, Y: 740})
+	tt.Advance(time.Second)
+	escape(tt)
+	if u.closes != 1 || u.act.logOpen.Peek() != open {
+		t.Errorf("Escape in connections: closes %d, logOpen %d (want %d)", u.closes, u.act.logOpen.Peek(), open)
+	}
+
+	click("日志")
+	if u.act.logOpen.Peek() != open || !tt.HasText("复制这一行") {
+		t.Fatalf("returning to logs lost the detail: logOpen %d", u.act.logOpen.Peek())
+	}
+	escape(tt)
+	if u.act.logOpen.Peek() != 0 || u.closes != 1 || tt.HasText("复制这一行") {
+		t.Errorf("Escape in logs: closes %d, logOpen %d", u.closes, u.act.logOpen.Peek())
+	}
+	noUntracked(t, tt)
 }

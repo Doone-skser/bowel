@@ -64,11 +64,12 @@ func failureKind(t NodeTest, check nameCheck, known bool) string {
 
 // namesUnresolved says most of a provider's failed nodes failed because
 // their names did not resolve: 80% of them, and at least two, so that one
-// odd node does not make the provider look misconfigured.
+// odd node does not make the provider look misconfigured. The nodes whose
+// servers bowel doesn't know (FromConfig) never say why, and don't count.
 func namesUnresolved(nodes []NodeView, provider string) bool {
 	failed, dns := 0, 0
 	for _, n := range nodes {
-		if n.Provider != provider || !n.Tested || n.Delay > 0 || n.Refused {
+		if n.Provider != provider || n.FromConfig || !n.Tested || n.Delay > 0 || n.Refused {
 			continue
 		}
 		failed++

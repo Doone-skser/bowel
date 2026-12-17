@@ -225,7 +225,14 @@ func BuildConfig(in Input) ([]byte, error) {
 	// IPv6 leaks): it is set up once, before the app knows of a network
 	// changed while it sleeps, and the core reads what it is handed.
 	systemTunIPv6 := TunFD > 0 && ipv6Leaks
-	coreIPv6 := ipv6 || ipv6Leaks && in.Tun && (systemTunIPv6 || in.locks())
+	// Strict-route on Windows refuses every IPv6 connection of the machine,
+	// ::1 included, while the TUN has no IPv6 address (strictBlocksIPv6): so
+	// with Auto it has one, also where the network has no IPv6 (#622). Off
+	// keeps to IPv4 on purpose, the core's own connections included, which
+	// don't keep to the dns section's ipv6: under strict-route that costs
+	// ::1, until sing-tun lets loopback through itself.
+	strictIPv6 := strictBlocksIPv6 && in.Tun && o.StrictRoute && o.IPv6 != IPv6Off
+	coreIPv6 := ipv6 || ipv6Leaks && in.Tun && (systemTunIPv6 || in.locks()) || strictIPv6
 	dev := in.Dev
 	// The core ignores rules outside rule mode, and with them the way to
 	// this machine's own networks; see rulesFor.
@@ -510,8 +517,17 @@ func BuildConfig(in Input) ([]byte, error) {
 			}
 			tun["dns-hijack"] = []string{"any:53"}
 		}
-		if len(dev.TunExclude) > 0 {
-			tun["route-exclude-address"] = dev.TunExclude
+		exclude := dev.TunExclude
+		if strictIPv6 && !ipv6 && !in.locks() {
+			// The network has no IPv6, and the TUN has its address for
+			// strict-route alone: were it to take the internet's IPv6 too,
+			// an app that holds such an address would wait for a timeout
+			// where it now has no route and goes on to IPv4 (#484). Under a
+			// lock the TUN keeps it, or it would go around the lock.
+			exclude = append(slices.Clone(exclude), "2000::/3")
+		}
+		if len(exclude) > 0 {
+			tun["route-exclude-address"] = exclude
 		}
 		if in.Gateway && gatewayFakeIPOnly {
 			tun["route-address"] = []string{fakeIPPrefix(o.FakeIPRange)}
@@ -820,7 +836,14 @@ func templateRouting(in Input, o Options, dev devnet.Overlay, cfg map[string]any
 			if lockMode && !locked {
 				target = other
 			}
-			lines := []string{withTarget(l.Core(), target)}
+			var lines []string
+			quic := blocksQUIC(in.Routes, l.Route, target)
+			if quic {
+				if block, ok := quicBlock(l.Core()); ok {
+					lines = append(lines, block)
+				}
+			}
+			lines = append(lines, withTarget(l.Core(), target))
 			if locked && target != "REJECT" {
 				if hold, ok := udpHold(l.Core()); ok {
 					lines = append(lines, hold)
@@ -832,7 +855,7 @@ func templateRouting(in Input, o Options, dev devnet.Overlay, cfg map[string]any
 			}
 			rest = append(rest, lines...)
 			if devAt >= 0 && heldFor(in.Routes, r.ID) {
-				held = append(held, heldLine{l, target, locked && target != "REJECT"})
+				held = append(held, heldLine{l, target, locked && target != "REJECT", quic})
 			}
 		}
 	}
@@ -847,6 +870,9 @@ func templateRouting(in Input, o Options, dev devnet.Overlay, cfg map[string]any
 	match := routes.Group(def)
 	if def.Direct {
 		match = "DIRECT"
+	}
+	if !lockMode && blocksQUIC(in.Routes, def.ID, match) {
+		rest = append(rest, quicLine)
 	}
 	if lockMode {
 		return groups, slices.Concat(mine, ownRules(dev), stunLines(in, o), rest, []string{"MATCH," + other}), nil
@@ -955,6 +981,13 @@ func ownRules(dev devnet.Overlay) []string {
 // (VpnService.Builder.allowFamily), and bowel's gives it IPv4 alone.
 var ipv6Leaks = runtime.GOOS != "android"
 
+// strictBlocksIPv6 says whether strict-route refuses all IPv6 while the TUN
+// has no IPv6 address. On Windows sing-tun does it with a firewall rule that
+// makes no exception for loopback: TCP to ::1 fails with 10013, and with it
+// programs that only talk to themselves there, as VMware Horizon does. With
+// an address there is no such rule.
+var strictBlocksIPv6 = runtime.GOOS == "windows"
+
 // gatewayFakeIPOnly says whether TUN takes only the fake IPs while the
 // gateway is on. On Windows the LAN's adapter must forward for the
 // gateway (Windows forwards only what arrives on an adapter that
@@ -1025,6 +1058,49 @@ func udpHold(rule string) (string, bool) {
 		return "", false
 	}
 	return "AND,((NETWORK,UDP),(" + sub + ")),REJECT", true
+}
+
+// quicPort is the port QUIC goes to as browsers and most apps send it:
+// HTTP/3's. QUIC on another port is not told from other UDP.
+const quicPort = "443"
+
+// quicBlock is the line that goes right before a rule of a group that
+// refuses its QUIC (Route.BlocksQUIC): the rule's UDP 443 is refused
+// before the rule takes it, and the site falls back to TCP, which the rule
+// sends by the group's node. The exit lock's hold (udpHold) still goes
+// after the rule: this one is the group's QUIC, that one the UDP its node
+// can't carry. False for a rule it can't be written for: one of TCP alone
+// has no QUIC, and a value logicSafe can't write is left unwrapped. Every
+// kind a group holds (domains, keywords, GeoSite, addresses, GeoIP, apps,
+// ports, rule sets) can be: TestQUICBlockAccepted has the core take them.
+func quicBlock(rule string) (string, bool) {
+	if network, ports, ok := routes.PortRule(rule); ok && network != "" {
+		if network == "tcp" {
+			return "", false
+		}
+		rule = "DST-PORT," + ports
+	}
+	sub, ok := logicSafe(rule)
+	if !ok {
+		return "", false
+	}
+	return "AND,((NETWORK,UDP),(DST-PORT," + quicPort + "),(" + sub + ")),REJECT", true
+}
+
+// quicLine is the line that refuses the default route's QUIC, before
+// MATCH, which has no rule of its own to wrap.
+const quicLine = "AND,((NETWORK,UDP),(DST-PORT," + quicPort + ")),REJECT"
+
+// blocksQUIC says whether route id's QUIC is refused where its rules send
+// it to target: by its group alone. A rule sent elsewhere (REJECT, DIRECT,
+// where a mode or a lock send everything) is the group's no longer.
+func blocksQUIC(all []routes.Route, id, target string) bool {
+	for _, r := range all {
+		if r.ID == id {
+			return r.BlocksQUIC() && target == routes.Group(r)
+		}
+	}
+	return false
 }
 
 // logicSafe is rule as it can stand inside a logic rule, which the core
@@ -1117,6 +1193,9 @@ func tsnetProxy(name string, t devnet.Tsnet) map[string]any {
 	if t.ControlURL != "" {
 		p["control-url"] = t.ControlURL
 	}
+	if t.AcceptRoutes {
+		p["accept-routes"] = true
+	}
 	return p
 }
 
@@ -1202,8 +1281,9 @@ func lockedDNS(in Input, o Options) map[string][]string {
 		}
 		via := make([]string, len(servers))
 		for j, s := range servers {
-			// The core reads the part after # as the proxy, unescaped.
-			via[j] = s + "#" + strings.ReplaceAll(group, "%", "%25")
+			// The core reads the part after # as the proxy, unescaped,
+			// and an IPv6 server before it only in brackets.
+			via[j] = devnet.CoreServer(s) + "#" + strings.ReplaceAll(group, "%", "%25")
 		}
 		out[key] = via
 	}

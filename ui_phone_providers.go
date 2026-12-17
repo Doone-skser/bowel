@@ -765,7 +765,7 @@ func (u *UI) provPhoneNode(p *pal, r provNode, group string, cols phoneNodeCols)
 	}
 	var cut ui.Reader[bool]
 	row.Children(func() {
-		if n.Composite {
+		if !r.ticks() {
 			ui.Box().Style(style.Width(phoneTap), style.Height(phoneTap), style.NoShrink(true))
 		} else {
 			label := i18n.T("不再使用：路由组不会选它，订阅更新后仍保持", "Take out of use: route groups won't pick it, also after the subscription updates")

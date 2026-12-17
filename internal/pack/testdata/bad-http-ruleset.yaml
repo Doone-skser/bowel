@@ -1,0 +1,2 @@
+names: {en: HTTP}
+rulesets: [http://rules.example.com/list.yaml]

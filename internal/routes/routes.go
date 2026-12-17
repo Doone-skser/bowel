@@ -84,6 +84,13 @@ func (r Route) Follows() bool {
 	return r.Policy.Follow && !r.Policy.Direct && !r.Locked && CanFollow(r.ID)
 }
 
+// BlocksQUIC says whether r's UDP 443 is refused (Policy.BlockQUIC): only
+// while it goes out by a node, its own or the default route's when it
+// follows that one. Direct QUIC is let be, and 直连 and 拦截 have no node.
+func (r Route) BlocksQUIC() bool {
+	return r.Policy.BlockQUIC && !r.Direct && ChoosesExit(r.ID)
+}
+
 // OwnExit says whether a route that goes direct by the user's choice keeps
 // a group of its own in the core, holding DIRECT alone: the core then names
 // the group for its connections, as it does for one that uses nodes. The

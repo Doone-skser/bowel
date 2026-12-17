@@ -1,0 +1,558 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bowel.dev/packs/schema.json",
+  "title": "Bowel pack (service pack or group pack)",
+  "description": "A pack adds a service to Bowel (sites, rule sets and applications, with a recommended exit), or a route group and the services in it. It is data: no nodes, no DNS servers, no ports, no scripts. YAML or JSON. Check with `bowel pack check <file>`, and with --gallery for the gallery's stricter rules. Bowel's own check also reads each site's syntax, keeps services' ids apart and limits the file to 256 KB.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Optional: a pointer to this schema, for editors.",
+      "type": "string"
+    },
+    "format": {
+      "description": "The file format's version: 1. Left out, it is 1. Bowel refuses a version it doesn't know.",
+      "const": 1
+    },
+    "id": {
+      "description": "The pack's id: [a-z0-9-], 2-32 characters. Needed in the gallery, where it is unique and never changes.",
+      "$ref": "#/$defs/id"
+    },
+    "version": {
+      "description": "The pack's semantic version (1.2.0). Needed in the gallery; an update only moves to a higher one.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "minApp": {
+      "description": "The oldest Bowel that can use the pack.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "names": {
+      "description": "The pack's name by language. A service pack's is its service's name.",
+      "$ref": "#/$defs/names"
+    },
+    "name": {
+      "description": "The name in one language, as the first service packs wrote it: write names or name.",
+      "$ref": "#/$defs/name"
+    },
+    "notes": {
+      "description": "A sentence about the pack by language, shown in the gallery.",
+      "$ref": "#/$defs/notes"
+    },
+    "author": {
+      "description": "Who made the pack.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "homepage": {
+      "description": "The pack's page.",
+      "$ref": "#/$defs/webLink"
+    },
+    "domains": {
+      "description": "A service pack's sites.",
+      "$ref": "#/$defs/domains"
+    },
+    "rulesets": {
+      "description": "A service pack's rule sets.",
+      "$ref": "#/$defs/rulesets"
+    },
+    "apps": {
+      "description": "A service pack's applications.",
+      "$ref": "#/$defs/apps"
+    },
+    "url": {
+      "description": "What a dedicated window opens, for a service pack whose policy asks for one.",
+      "$ref": "#/$defs/webLink"
+    },
+    "policy": {
+      "description": "A service pack's recommended exit: applied once, when imported, after the user confirms it.",
+      "$ref": "#/$defs/servicePolicy"
+    },
+    "group": {
+      "description": "A group pack's route group, which importing it adds.",
+      "$ref": "#/$defs/group"
+    },
+    "services": {
+      "description": "A group pack's services, which go into its group.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/service"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "#/$defs/named"
+    },
+    {
+      "oneOf": [
+        {
+          "description": "A service pack: one service.",
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "group"
+                ]
+              },
+              {
+                "required": [
+                  "services"
+                ]
+              }
+            ]
+          },
+          "$ref": "#/$defs/matches"
+        },
+        {
+          "description": "A group pack: a group and its services, each with its own sites.",
+          "required": [
+            "group",
+            "services"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "domains"
+                ]
+              },
+              {
+                "required": [
+                  "rulesets"
+                ]
+              },
+              {
+                "required": [
+                  "apps"
+                ]
+              },
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "policy"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "if": {
+        "required": [
+          "policy"
+        ],
+        "properties": {
+          "policy": {
+            "required": [
+              "entry"
+            ],
+            "properties": {
+              "entry": {
+                "const": "window"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "url"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    },
+    "names": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "zh",
+          "en",
+          "ja",
+          "zh-Hant"
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/name"
+      },
+      "anyOf": [
+        {
+          "required": [
+            "zh"
+          ]
+        },
+        {
+          "required": [
+            "en"
+          ]
+        }
+      ]
+    },
+    "notes": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "zh",
+          "en",
+          "ja",
+          "zh-Hant"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "anyOf": [
+        {
+          "required": [
+            "zh"
+          ]
+        },
+        {
+          "required": [
+            "en"
+          ]
+        }
+      ]
+    },
+    "named": {
+      "description": "A name: names, or name, not both.",
+      "anyOf": [
+        {
+          "required": [
+            "names"
+          ]
+        },
+        {
+          "required": [
+            "name"
+          ]
+        }
+      ],
+      "not": {
+        "required": [
+          "names",
+          "name"
+        ]
+      }
+    },
+    "matches": {
+      "description": "A service matches something: sites, rule sets or applications.",
+      "anyOf": [
+        {
+          "required": [
+            "domains"
+          ]
+        },
+        {
+          "required": [
+            "rulesets"
+          ]
+        },
+        {
+          "required": [
+            "apps"
+          ]
+        }
+      ]
+    },
+    "webLink": {
+      "type": "string",
+      "pattern": "^https?://[^/\\s]+"
+    },
+    "domains": {
+      "description": "Sites, at most 500 (more go in a rule set): example.com is it and every name under it; full:example.com that name only; keyword:example any name with it in; an address or prefix (1.2.3.0/24, 2001:db8::/32); geo:x a GeoSite list; geoip:x a GeoIP list.",
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "string",
+        "pattern": "^(geo:[A-Za-z0-9_.!@-]+|geoip:[A-Za-z0-9_.!-]+|keyword:[^\\s,:/]+|(full:)?[^\\s,/:*.][^\\s,/:*]*\\.[^\\s,/:*]*[^\\s,/:*.]|[0-9.]+(/[0-9]+)?|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*(/[0-9]+)?)$"
+      }
+    },
+    "rulesets": {
+      "description": "Rule sets, at most 8: HTTPS links, downloaded and updated as imported rule sets are. A GitHub or gist page is read as its raw file.",
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "pattern": "^https://[^/\\s]+"
+      }
+    },
+    "program": {
+      "description": "A program's name, without its folder.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[^/\\\\,\\x00-\\x1f\\x7f\\s]([^/\\\\,\\x00-\\x1f\\x7f]*[^/\\\\,\\x00-\\x1f\\x7f\\s])?$"
+    },
+    "apps": {
+      "description": "Applications by platform, at most 16 on each. Each means all of that application's traffic.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "windows": {
+          "description": "Program names: ChatGPT.exe.",
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/program"
+          }
+        },
+        "linux": {
+          "description": "Program names.",
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/program"
+          }
+        },
+        "macos": {
+          "description": "An app's name (ChatGPT.app), or {name, id} with its bundle id, which finds it when renamed or its name is localised.",
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/program"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "description": "The app's name.",
+                    "$ref": "#/$defs/program"
+                  },
+                  "id": {
+                    "description": "The bundle id: com.openai.chat.",
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "android": {
+          "description": "Package names: com.openai.chatgpt.",
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+          }
+        }
+      }
+    },
+    "region": {
+      "description": "A country's two-letter code in capitals: US.",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/region"
+      }
+    },
+    "lock": {
+      "description": "出口锁定: the service's traffic never leaves another way when its exit is down.",
+      "type": "boolean"
+    },
+    "strategy": {
+      "description": "How nodes are chosen, by region, since a pack can't know the user's nodes: {fixed: US} one node, picked when imported; {region: [US, JP]} the fastest in these; {order: [US, JP]} one in each, in this order.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "fixed": {
+          "$ref": "#/$defs/region"
+        },
+        "region": {
+          "$ref": "#/$defs/regions"
+        },
+        "order": {
+          "$ref": "#/$defs/regions"
+        }
+      }
+    },
+    "udp": {
+      "description": "Only nodes that carry UDP.",
+      "type": "boolean"
+    },
+    "dnsPolicy": {
+      "description": "Names are looked up through the node. lock: true does it already.",
+      "const": "node"
+    },
+    "ipv6": {
+      "description": "IPv6 is refused. lock: true does it already.",
+      "const": "refuse"
+    },
+    "quic": {
+      "description": "Whether QUIC is let through or blocked.",
+      "enum": [
+        "allow",
+        "block"
+      ]
+    },
+    "entry": {
+      "description": "The way in it needs: tun asks to turn TUN on; window offers a dedicated window opening url.",
+      "enum": [
+        "tun",
+        "window"
+      ]
+    },
+    "servicePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "description": "Where the service goes: new, a group of its own named after it, or a built-in group's id (ai, media, dev, direct, reject, default). Anything else is asked when imported.",
+          "type": "string",
+          "minLength": 1
+        },
+        "lock": {
+          "$ref": "#/$defs/lock"
+        },
+        "strategy": {
+          "$ref": "#/$defs/strategy"
+        },
+        "udp": {
+          "$ref": "#/$defs/udp"
+        },
+        "dns": {
+          "$ref": "#/$defs/dnsPolicy"
+        },
+        "ipv6": {
+          "$ref": "#/$defs/ipv6"
+        },
+        "quic": {
+          "$ref": "#/$defs/quic"
+        },
+        "entry": {
+          "$ref": "#/$defs/entry"
+        }
+      }
+    },
+    "groupPolicy": {
+      "description": "A service pack's policy without group: a group pack always makes its own group.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lock": {
+          "$ref": "#/$defs/lock"
+        },
+        "strategy": {
+          "$ref": "#/$defs/strategy"
+        },
+        "udp": {
+          "$ref": "#/$defs/udp"
+        },
+        "dns": {
+          "$ref": "#/$defs/dnsPolicy"
+        },
+        "ipv6": {
+          "$ref": "#/$defs/ipv6"
+        },
+        "quic": {
+          "$ref": "#/$defs/quic"
+        },
+        "entry": {
+          "$ref": "#/$defs/entry"
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "names": {
+          "description": "The group's name by language.",
+          "$ref": "#/$defs/names"
+        },
+        "name": {
+          "description": "The group's name in one language: write names or name.",
+          "$ref": "#/$defs/name"
+        },
+        "policy": {
+          "description": "The group's exit, which decides its services'.",
+          "$ref": "#/$defs/groupPolicy"
+        }
+      },
+      "$ref": "#/$defs/named"
+    },
+    "service": {
+      "description": "A service of a group pack: a service pack's body without policy, since the group decides the exit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "description": "The service's id, unique in the pack. Installed, it is <pack id>/<service id>.",
+          "$ref": "#/$defs/id"
+        },
+        "names": {
+          "description": "The service's name by language.",
+          "$ref": "#/$defs/names"
+        },
+        "name": {
+          "description": "The service's name in one language: write names or name.",
+          "$ref": "#/$defs/name"
+        },
+        "domains": {
+          "$ref": "#/$defs/domains"
+        },
+        "rulesets": {
+          "$ref": "#/$defs/rulesets"
+        },
+        "apps": {
+          "$ref": "#/$defs/apps"
+        },
+        "url": {
+          "description": "What a dedicated window opens.",
+          "$ref": "#/$defs/webLink"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/named"
+        },
+        {
+          "$ref": "#/$defs/matches"
+        }
+      ]
+    }
+  }
+}

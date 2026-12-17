@@ -144,6 +144,11 @@ type provNode struct {
 	used   int    // how many routes use it now
 }
 
+// ticks says whether the row can be taken out of use: a composite node is
+// the one its provider has, which 删除 takes, and a node of the config's own
+// proxy-providers isn't bowel's to leave out.
+func (r provNode) ticks() bool { return !r.n.Composite && !r.n.FromConfig }
+
 func provCC(n NodeView) string { return countryCode(nodeFlag(n)) }
 
 // provRowsOf are provider pv's nodes and those taken out of use, as rows.
@@ -823,7 +828,7 @@ func (u *UI) provManyCheck(p *pal, key string, rows func() []provNode) {
 				on++
 			}
 		}
-		return state{on == len(rs) && on > 0, on > 0, len(rs) == 0}
+		return state{on == len(rs) && on > 0, on > 0, !slices.ContainsFunc(rs, provNode.ticks)}
 	}, func(st state) {
 		label := i18n.T("这些都不再使用", "Take these out of use")
 		if !st.all {
@@ -833,7 +838,7 @@ func (u *UI) provManyCheck(p *pal, key string, rows func() []provNode) {
 		b.OnClick(func() {
 			var names []string
 			for _, r := range ui.Untrack(rows) {
-				if r.hidden != st.all && !r.n.Composite {
+				if r.hidden != st.all && r.ticks() {
 					names = append(names, r.n.Name)
 				}
 			}
@@ -903,8 +908,8 @@ func (u *UI) provNodeRow(p *pal, r provNode, group string) {
 	row.Children(func() {
 		provCols(u,
 			func() {
-				if n.Composite {
-					return // it is the one node: 删除 takes it
+				if !r.ticks() {
+					return
 				}
 				label := i18n.T("不再使用：路由组不会选它，订阅更新后仍保持", "Take out of use: route groups won't pick it, also after the subscription updates")
 				if r.hidden {

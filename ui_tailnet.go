@@ -4,7 +4,8 @@ package main
 // (app_tailnet.go), as the Flutter app's Tailscale page had it — the
 // switch, the node's name, control server, MagicDNS domain and auth key,
 // logging in through the browser, logging out, logging in by itself with
-// the VPN, and what the core said of the node.
+// the VPN, the subnet routes it accepts (issue 474), and what the core
+// said of the node.
 //
 // The file's name sorts after ui_settings.go and ui_phone_settings.go on
 // purpose: its init adds to settingsSections, which ui_settings.go's init
@@ -143,6 +144,16 @@ func (u *UI) tailnetSection(p *pal, _ settings.Settings) {
 			}
 			u.optSwitch(p, "tn-auto", i18n.T("自动登录", "Log in automatically"), i18n.T("开 VPN 时自动连上 tailnet，不用每次点登录", "Brings the tailnet up with the VPN, so Log in is not needed each time"), func() bool { return t().AutoLogins() }, func(s *settings.Settings, on bool) {
 				s.Tailnet.AutoLogin = &on
+			})
+			u.optSwitch(p, "tn-routes", i18n.T("接受子网路由", "Accept subnet routes"), i18n.T("通过 tailnet 里的子网路由器访问它后面的局域网设备", "Reach the LAN devices behind the tailnet's subnet routers"), func() bool { return t().AcceptRoutes }, func(s *settings.Settings, on bool) {
+				s.Tailnet.AcceptRoutes = on
+			})
+			optSub(p, func() bool { return t().AcceptRoutes }, func() {
+				optWide(p, i18n.T("子网", "Subnets"), i18n.T("子网路由器发布、并在后台批准了的 IPv4 网段，如 192.168.50.0/24。Bowel 读不到批准了哪些，所以要在这里填。这些网段在所有模式下都走内置节点，优先于局域网直连；其余流量照旧。", "IPv4 networks the subnet routers advertise and the admin approved, as 192.168.50.0/24. Bowel can't read which were approved, so list them here. They go by the built-in node in every mode, ahead of the LAN's direct connections; the rest goes as before."), func() {
+					u.optList(p, "tn-subnets", i18n.T("子网", "Subnets"), func() []string { return t().Subnets }, func(v []string) {
+						u.setOpt(func(s *settings.Settings) { s.Tailnet.Subnets = settings.TidySubnets(v) })
+					})
+				})
 			})
 			if !searching() {
 				u.tailnetLogBlock(p)

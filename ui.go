@@ -79,6 +79,7 @@ type UI struct {
 	drop dropState
 	// link is a bowel:// link waiting to be confirmed (ui_link.go).
 	link linkAsk
+	pack packAsk // a service pack asked about (ui_pack_import.go)
 	// nearLink is a Bowel's code the camera opened Bowel with, waiting
 	// to be confirmed (ui_link_nearby.go).
 	nearLink nearbyLinkAsk
@@ -129,6 +130,7 @@ func newUI(a *App) *UI {
 		gw:          newGatewayUI(),
 		near:        newNearbyUI(),
 		link:        newLinkAsk(),
+		pack:        newPackAsk(),
 		nearLink:    newNearbyLinkAsk(),
 		prov:        newProvidersUI(a),
 	}
@@ -722,6 +724,7 @@ func (u *UI) window(p *pal) {
 		u.lockDialog(p)
 		u.dropDialog(p)
 		u.linkDialog(p)
+		u.packDialog(p)
 		u.nearbyLinkDialog(p)
 		ui.Show(tvNative, func() {
 			u.tvNearbyAsk(p) // for a remote (ui_tv_nearby.go)

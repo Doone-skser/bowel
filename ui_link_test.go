@@ -114,3 +114,48 @@ func TestLinkWhere(t *testing.T) {
 		t.Errorf("linkWhere = %q", got)
 	}
 }
+
+// A bowel://add-pack link goes to the pack import, never to the
+// subscription dialog; a bowel://add-provider link still does.
+func TestLinkDispatchByKind(t *testing.T) {
+	pk, err := provider.ParseAddLink("bowel://add-pack?url=https%3A%2F%2Fpacks.example.com%2Fp.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := snapUI()
+	u.openAddLink(pk, nil)
+	u.link.add = func(context.Context, string) (ProviderView, error) {
+		t.Error("a pack link added a subscription")
+		return ProviderView{}, nil
+	}
+	tt := dialogParts(u.linkDialog)
+	tt.Advance(time.Second)
+	if hasTextPart(tt, "添加订阅") || u.link.link.URL == pk.URL {
+		t.Errorf("a pack link opened the subscription dialog: %q", tt.Texts())
+	}
+	if hasTextPart(tt, "添加") && tt.Click("添加") == nil {
+		t.Error("a pack link offers 添加")
+	}
+
+	sub, err := provider.ParseAddLink("bowel://add-provider?url=https%3A%2F%2Fsub.example.com%2Fs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u = snapUI()
+	u.openAddLink(sub, nil)
+	tt = dialogParts(u.linkDialog)
+	tt.Advance(time.Second)
+	if !hasTextPart(tt, "添加订阅") || !hasTextPart(tt, "sub.example.com") {
+		t.Errorf("a subscription link didn't ask to add it: %q", tt.Texts())
+	}
+
+	// A refused link says why, whatever it asked for.
+	_, err = provider.ParseAddLink("bowel://add-pack?url=http%3A%2F%2Fpacks.example.com%2Fp.yaml")
+	u = snapUI()
+	u.openAddLink(provider.AddLink{}, err)
+	tt = dialogParts(u.linkDialog)
+	tt.Advance(time.Second)
+	if !hasTextPart(tt, "打不开这个链接") || !hasTextPart(tt, "服务包") {
+		t.Errorf("a refused pack link gave no reason: %q", tt.Texts())
+	}
+}

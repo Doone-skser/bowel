@@ -43,8 +43,10 @@ func TestNamesUnresolved(t *testing.T) {
 		node("c", 0, true, failDNS), node("c", 50, true, ""),
 		// d: refusals are the site's doing, not the node's.
 		node("d", 0, true, failDNS), node("d", 0, true, failDNS), {Provider: "d", Tested: true, Refused: true},
+		// e: the config's own subscriptions' nodes can't say why they failed.
+		node("e", 0, true, failDNS), node("e", 0, true, failDNS), {Provider: "e", Tested: true, FromConfig: true},
 	}
-	for p, want := range map[string]bool{"a": true, "b": false, "c": false, "d": true, "none": false} {
+	for p, want := range map[string]bool{"a": true, "b": false, "c": false, "d": true, "e": true, "none": false} {
 		if got := namesUnresolved(nodes, p); got != want {
 			t.Errorf("%s: %v, want %v", p, got, want)
 		}

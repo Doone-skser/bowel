@@ -53,6 +53,40 @@ private const val TAG = "droidvpn"
 
 fun makeVPN(): VPN = AndroidVPN()
 
+private const val ACTION_CAPTIVE_PORTAL_SIGN_IN = "android.net.conn.CAPTIVE_PORTAL" // ConnectivityManager's
+
+// The AOSP app and the one in Google's network modules, only for a phone
+// where the lookup finds nothing: a vendor's system that hides the app from
+// others or has it turned off, or one that fails the lookup. The VPN takes
+// a package by name even when this app can't see it, and the system passes
+// over one the phone doesn't have.
+private val CAPTIVE_PORTAL_FALLBACK = listOf("com.android.captiveportallogin", "com.google.android.captiveportallogin")
+
+// captivePortalApps is the system's app for signing in to a Wi-Fi network (a
+// hotel's, an airport's), which the VPN always leaves out (#529). The system
+// checks the network itself, outside any VPN, and opens this app when the
+// network asks for a sign-in: through the VPN the page doesn't load, as the
+// network lets nothing out before the sign-in, and Bowel's DNS answers with
+// addresses only the core knows.
+//
+// They are the system apps that take the intent the system opens the page
+// with (<queries> in the manifest lets this app see them): only system apps,
+// as any app can say it takes it, and not one with an icon on the launcher,
+// such as a browser on some phones, whose every page would then leave the
+// VPN too.
+internal fun captivePortalApps(pm: PackageManager): List<String> {
+    val found = try {
+        pm.queryIntentActivities(Intent(ACTION_CAPTIVE_PORTAL_SIGN_IN), PackageManager.MATCH_SYSTEM_ONLY)
+            .map { it.activityInfo.packageName }
+            .distinct()
+            .filter { pm.getLaunchIntentForPackage(it) == null && pm.getLeanbackLaunchIntentForPackage(it) == null }
+    } catch (e: Exception) {
+        Log.w(TAG, "captive portal apps: $e")
+        emptyList()
+    }
+    return found.ifEmpty { CAPTIVE_PORTAL_FALLBACK }
+}
+
 // The VPN's notification (the speeds, the mode, Disconnect) shows only with
 // the permission from Android 13 on, which the Flutter app asked for as its
 // VPN started: so here. Only with a window to ask in; the system itself
@@ -636,6 +670,11 @@ class TunService : VpnService() {
             .addRoute("0.0.0.0", 0)
             .addDnsServer("198.18.0.2")
             .addDisallowedApplication(packageName)
+        // Out of the user's list (o.excluded), as Bowel itself is: never
+        // shown there, and a list copied to another phone stays as it was.
+        for (p in captivePortalApps(packageManager)) {
+            try { b.addDisallowedApplication(p) } catch (_: PackageManager.NameNotFoundException) {}
+        }
         for (p in o.excluded) {
             try { b.addDisallowedApplication(p) } catch (_: PackageManager.NameNotFoundException) {}
         }

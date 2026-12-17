@@ -24,7 +24,9 @@ Bowel 每 20 秒读一次客户端的状态，读到下面这些就直接连接�
 - `100.64.0.0/10` 和 `fd7a:115c:a1e0::/48` 的地址
 - MagicDNS 的名字：域名后缀从客户端的状态里读，Headscale 的 `base_domain` 和 `ts.net` 一样处理，不用手填
 - 短主机名，例如 `ssh mybox`
-- 子网路由，以及管理员配的 Split DNS 域名
+- 子网路由，以及管理员配的 Split DNS 域名（同时从 `tailscale dns status` 读取，关闭 Tailscale 的 `--accept-dns` 后也生效）
+
+开启 TUN 时如果 Tailscale 开着「Use Tailscale DNS」（`--accept-dns=true`），「设置 › 开发者网络」会展示探测到的 **Tailscale MagicDNS** 与 **Tailscale Split DNS** 状态，并提示关闭「Use Tailscale DNS」（`tailscale set --accept-dns=false`），以免 TUN 下按域名分流失效；关闭后 Bowel 会继续自动处理 MagicDNS 和 Split DNS。
 
 出口节点（exit node）会接管全部流量，见下面的[接管全部流量的 VPN](#接管全部流量的-vpn)。具体怎么做的见 [developer networks](../dev-network.md)（英文）。
 
@@ -63,6 +65,22 @@ Android 同一时间只能有一个 VPN，Bowel 开着时，官方的 Tailscale�
 「自动登录」默认打开：开 VPN 时自动连上 tailnet，不用每次点「登录」。
 
 登录后，`100.64.0.0/10`、`*.ts.net` 和填的 MagicDNS 域名下的名字，在三种模式下都走内置节点，其余流量照旧。Bowel 自己从 tailnet 里取订阅时也走它。
+
+### 接受子网路由
+
+tailnet 里有子网路由器时（一台机器用 `tailscale up --advertise-routes=192.168.50.0/24` 发布网段，并在后台批准），手机可以通过它访问后面没装 Tailscale 的设备，比如家里的 NAS。
+
+1. 打开「接受子网路由」，默认是关的。
+2. 在下面的「子网」里填这些网段，一项一个，例如 `192.168.50.0/24`。Bowel 读不到 tailnet 批准了哪些路由，所以要手填，和后台批准的保持一致。
+
+打开后，内置节点接受子网路由器的路由，填的网段在三种模式下都走内置节点，而且排在局域网直连前面：填了 `192.168.50.0/24`，`192.168.50.x` 走 tailnet，`192.168.1.x` 这类其他私有地址照旧直连，其余流量也照旧。
+
+- 只能填 IPv4 网段：Android 上 Bowel 的 VPN 只接 IPv4，IPv6 网段到不了内置节点。
+- 填的地址按网段保存：`192.168.50.7/24` 存成 `192.168.50.0/24`。单台设备写 `/32`。
+- 不能填 `0.0.0.0/0`，也不能填和 tailnet 自己的 `100.64.0.0/10` 重叠的网段（这一段本来就走 tailnet）。
+- 手机所在的 Wi-Fi 和填的网段相同时，比如两边都是 `192.168.1.0/24`，这个网段整个走 tailnet，手机身边局域网的设备就连不上了。远端的网段最好和常用的 Wi-Fi 不同。
+- 后台撤销了某条路由，或者子网路由器离线，这个网段仍然走 tailnet，会连不上；要恢复直连，在这里删掉它或关掉开关。
+- 子网里的设备用 IP 访问：远端局域网自己的域名（比如 `nas.lan`）Bowel 解析不到。
 
 ### 换控制服务器
 

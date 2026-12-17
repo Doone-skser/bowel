@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/oboo/moho/internal/i18n"
+	"github.com/oboo/moho/internal/pack"
 )
 
 // dropState is a backup dropped on the window, waiting for its password:
@@ -32,7 +34,15 @@ func (u *UI) dropFiles(paths []string) {
 			u.drop.path.Set(path)
 			u.drop.pass.Set("")
 			u.drop.open.Set(true)
-		case ".yaml", ".yml", ".txt", ".conf":
+		case ".yaml", ".yml", ".txt", ".conf", ".json":
+			// A service pack goes to its confirmation, not to Providers.
+			if data, err := os.ReadFile(path); err == nil && len(data) <= pack.MaxSize && isPack(path, data) {
+				u.askPack(path)
+				continue
+			}
+			if strings.EqualFold(filepath.Ext(path), ".json") {
+				continue
+			}
 			name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 			go func(path, name string) {
 				if err := u.app.addFileAs(path, name); err != nil {

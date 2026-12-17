@@ -1,11 +1,14 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/oboo/moho/internal/devnet"
+	"github.com/oboo/moho/internal/mcp"
 	"github.com/oboo/moho/internal/settings"
 )
 
@@ -150,5 +153,57 @@ func TestTailnetRemoveOthers(t *testing.T) {
 	es, _ := os.ReadDir(root)
 	if len(es) != 1 || es[0].Name() != "keep" {
 		t.Errorf("left %v", es)
+	}
+}
+
+// 接受子网路由 through MCP (and so the CLI and TUI, which change settings
+// through it): the networks are kept as network addresses, a list that
+// would take everything is refused, and the node takes what is listed,
+// ahead of the LAN's DIRECT (issue 474).
+func TestTailnetAcceptRoutesSettings(t *testing.T) {
+	a, _ := nodeApp(t)
+	withCore(t, a) // the node stays out of the core: canTailnet is off yet
+	srv := a.mcpServer()
+	update := func(node string) error {
+		_, err := callTool(t, srv, &mcp.Session{}, "update_settings",
+			map[string]any{"changes": map[string]json.RawMessage{"tailnet": json.RawMessage(node)}})
+		return err
+	}
+	if err := update(`{"acceptRoutes":true,"subnets":["192.168.50.7/24"," 10.20.0.0/16",""]}`); err != nil {
+		t.Fatal(err)
+	}
+	tn := a.settings.Get().Tailnet
+	if !tn.AcceptRoutes || !slices.Equal(tn.Subnets, []string{"192.168.50.0/24", "10.20.0.0/16"}) || tn.Hostname != "box" {
+		t.Fatalf("saved %+v", tn)
+	}
+	for _, bad := range []string{`["0.0.0.0/0"]`, `["100.64.0.0/10"]`, `["fd00::/64"]`, `["nas.lan"]`} {
+		if err := update(`{"subnets":` + bad + `}`); err == nil {
+			t.Errorf("%s taken", bad)
+		}
+	}
+	if got := a.settings.Get().Tailnet.Subnets; len(got) != 2 {
+		t.Errorf("a refused list changed it: %q", got)
+	}
+
+	onTailnet(t)
+	o := overlayOf(a.settings.Get(), devnet.Env{})
+	if n := tailnetOverlayOf(t, o); n == nil || !n.AcceptRoutes || len(n.Routes) != 2 {
+		t.Fatalf("the node: %+v", n)
+	}
+	for host, target := range map[string]string{"192.168.50.7": devnet.TailscaleOutbound, "10.20.1.1": devnet.TailscaleOutbound, "192.168.1.9": devnet.Direct} {
+		if r, ok := o.Match(host); !ok || r.Target != target {
+			t.Errorf("%s goes by %+v, want %s", host, r, target)
+		}
+	}
+	// Off, the list stays and nothing of it is used.
+	if _, err := a.settings.Update(func(s *settings.Settings) { s.Tailnet.AcceptRoutes = false }); err != nil {
+		t.Fatal(err)
+	}
+	o = overlayOf(a.settings.Get(), devnet.Env{})
+	if n := tailnetOverlayOf(t, o); n == nil || n.AcceptRoutes || len(n.Routes) != 0 {
+		t.Errorf("off, the node: %+v", n)
+	}
+	if r, _ := o.Match("192.168.50.7"); r.Target != devnet.Direct {
+		t.Errorf("off, 192.168.50.7 goes by %+v", r)
 	}
 }

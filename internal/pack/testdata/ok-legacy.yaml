@@ -1,0 +1,16 @@
+# The example of product-ia §9.8: no metadata, name and not names.
+name: ChatGPT
+domains: [chatgpt.com, openai.com, oaistatic.com, oaiusercontent.com, sora.com]
+apps:
+  windows: [ChatGPT.exe]
+  macos: [{name: ChatGPT.app, id: com.openai.chat}]
+  android: [com.openai.chatgpt]
+policy:
+  group: new
+  lock: true
+  strategy: {fixed: US}
+  udp: true
+  dns: node
+  ipv6: refuse
+  quic: allow
+  entry: tun

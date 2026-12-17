@@ -311,6 +311,23 @@ func TestDNSIssue(t *testing.T) {
 			t.Errorf("issue = %+v", is)
 		}
 	})
+	t.Run("Tailscale DNS", func(t *testing.T) {
+		a := dnsApp(t, twoServices())
+		a.syncDNS(context.Background(), true, true)
+		a.dev.env.DefaultDNS = []string{"100.100.100.100"}
+		a.dev.env.Tailscale = devnet.Tailscale{Installed: true, State: "Running", Iface: "utun9", AcceptDNS: true, DNSKnown: true}
+		a.dev.dnsOutside = true
+		a.dev.at = time.Now().Add(time.Second)
+		is := a.dnsIssue(a.settings.Get(), running)
+		if is == nil || !strings.Contains(is.Detail, "--accept-dns=false") {
+			t.Fatalf("issue = %+v", is)
+		}
+		// Another server is not Tailscale's, Use Tailscale DNS on or not.
+		a.dev.env.DefaultDNS = []string{"10.0.0.53"}
+		if is := a.dnsIssue(a.settings.Get(), running); is == nil || strings.Contains(is.Detail, "Tailscale") {
+			t.Fatalf("issue = %+v", is)
+		}
+	})
 	t.Run("TUN off", func(t *testing.T) {
 		a := dnsApp(t, twoServices())
 		lanEnv(a)

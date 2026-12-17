@@ -55,15 +55,28 @@ func (a *App) onOpenURL(raw string) {
 	}
 	l, err := provider.ParseAddLink(raw)
 	// The link is not logged: a subscription's address carries its token.
-	if err != nil {
+	switch {
+	case err != nil:
 		log.Println("link:", err)
-	} else {
+	case l.Kind == provider.LinkPack:
+		log.Println("link: import a service pack from", l.Host)
+	default:
 		log.Println("link: add a subscription from", l.Host)
 	}
 	a.showWindow()
 	if u := a.uiRef(); u != nil {
-		u.askLink(l, err)
+		u.openAddLink(l, err)
 	}
+}
+
+// openAddLink asks about what ParseAddLink read: a service pack goes to
+// the pack import's confirmation, the rest to the link dialog.
+func (u *UI) openAddLink(l provider.AddLink, err error) {
+	if err == nil && l.Kind == provider.LinkPack {
+		u.askPack(l.URL)
+		return
+	}
+	u.askLink(l, err)
 }
 
 func newLinkAsk() linkAsk { return linkAsk{open: ui.NewSignal(false), asked: ui.NewSignal(0)} }

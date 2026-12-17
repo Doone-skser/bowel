@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -31,13 +32,14 @@ type ruleSetDraft struct {
 	err       *ui.Signal[string]
 	dup       *ui.Signal[*routes.Service]
 	importing *ui.Signal[bool]
+	isPack    *ui.Signal[bool] // the source is a service pack (errIsPack)
 }
 
 func newRuleSetDraft() ruleSetDraft {
 	return ruleSetDraft{
 		open: ui.NewSignal(false), text: ui.NewSignal(""),
 		checking: ui.NewSignal(false), checked: ui.NewSignal[*ruleset.Checked](nil), err: ui.NewSignal(""),
-		dup: ui.NewSignal[*routes.Service](nil), importing: ui.NewSignal(false),
+		dup: ui.NewSignal[*routes.Service](nil), importing: ui.NewSignal(false), isPack: ui.NewSignal(false),
 	}
 }
 
@@ -51,6 +53,7 @@ func (u *UI) openRuleSetImport() {
 	d.err.Set("")
 	d.dup.Set(nil)
 	d.importing.Set(false)
+	d.isPack.Set(false)
 	d.open.Set(true)
 }
 
@@ -74,6 +77,7 @@ func (u *UI) checkDraft(src string) {
 	d.checked.Set(nil)
 	d.err.Set("")
 	d.dup.Set(nil)
+	d.isPack.Set(false)
 	d.checking.Set(false)
 	if sv, dup := routes.FindSource(u.builtNow(), src); src != "" && dup {
 		d.dup.Set(&sv)
@@ -97,6 +101,7 @@ func (u *UI) checkDraft(src string) {
 			}
 			d.checking.Set(false)
 			d.checked.Set(c)
+			d.isPack.Set(errors.Is(err, errIsPack))
 			if err != nil {
 				d.err.Set(err.Error())
 			}
@@ -159,8 +164,11 @@ func (u *UI) ruleSetImport(p *pal, all []routes.Route, r routes.Route) {
 			dup      *routes.Service
 			err      string
 			checked  *ruleset.Checked
+			isPack   bool
 		}
-		ui.DynamicOn(func() state { return state{d.checking.Get(), d.dup.Get(), d.err.Get(), d.checked.Get()} }, func(at state) {
+		ui.DynamicOn(func() state {
+			return state{d.checking.Get(), d.dup.Get(), d.err.Get(), d.checked.Get(), d.isPack.Get()}
+		}, func(at state) {
 			switch {
 			case at.checking:
 				shimmer(ui.Text(i18n.T("正在下载并检查…", "Downloading and checking…")).Style(style.FontSize(textMeta), style.TextColor(p.mute)), true, p).Style(style.NoShrink(true))
@@ -170,6 +178,17 @@ func (u *UI) ruleSetImport(p *pal, all []routes.Route, r routes.Route) {
 					ui.Textf(i18n.T("已经导入到「%s」了", "Already imported to %s"), u.routeNow(sv.Group).Name).Style(style.FontSize(textMeta), style.TextColor(p.ink2))
 					ui.ButtonBase().Key("see").OnClick(func() { u.closeRuleSetImport(); u.openRoutes(sv.Group, sv.ID) }).Children(func() {
 						ui.Text(i18n.T("查看", "View")).Style(style.FontSize(textMeta), style.FontWeight(600), style.Underline(true), style.TextColor(p.ink), style.NoWrap(true))
+					})
+				})
+			case at.isPack: // pasted here, it goes on to the pack's confirmation
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+					ui.Text(i18n.T("这是一个服务包，不是规则集。", "This is a service pack, not a rule set.")).Style(style.FontSize(textMeta), style.TextColor(p.ink2))
+					ui.ButtonBase().Key("as-pack").OnClick(func() {
+						src := strings.TrimSpace(d.text.Peek())
+						u.closeRuleSetImport()
+						u.askPackFor(src, r.ID)
+					}).Children(func() {
+						ui.Text(i18n.T("按服务包导入", "Import as a service pack")).Style(style.FontSize(textMeta), style.FontWeight(600), style.Underline(true), style.TextColor(p.ink), style.NoWrap(true))
 					})
 				})
 			case at.err != "":

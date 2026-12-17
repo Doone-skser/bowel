@@ -416,7 +416,7 @@ func (t *tui) helpLines() []string {
 		secs = append(secs, section{n.String(), t.pageHints(i, true)})
 		if i == tabHome {
 			g := t.groupHints(true) // on two lines, as wide as they are
-			secs = append(secs, section{i18n.T("路由组", "Route groups"), g[:3]}, section{"", g[3:]}, section{i18n.T("选节点", "Choosing a node"), pickerHints()[1:]})
+			secs = append(secs, section{i18n.T("路由组", "Route groups"), g[:4]}, section{"", g[4:]}, section{i18n.T("选节点", "Choosing a node"), pickerHints()[1:]})
 		}
 	}
 	width := 0

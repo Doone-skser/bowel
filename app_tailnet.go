@@ -58,7 +58,8 @@ func tsnetOf(t settings.Tailnet) devnet.Tsnet {
 	if host == "" {
 		host = tailnetHostname
 	}
-	return devnet.Tsnet{Hostname: host, AuthKey: t.AuthKey, ControlURL: t.Control(), Domain: t.Domain, StateDir: tailnetStateDir(t)}
+	return devnet.Tsnet{Hostname: host, AuthKey: t.AuthKey, ControlURL: t.Control(), Domain: t.Domain, StateDir: tailnetStateDir(t),
+		AcceptRoutes: t.AcceptRoutes, Routes: t.Routes()}
 }
 
 // tailnetStateDir is the node's state folder, relative to the core's.

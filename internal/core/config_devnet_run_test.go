@@ -76,6 +76,43 @@ func TestCoreAcceptsOverlay(t *testing.T) {
 	}
 }
 
+// The core accepts developer networks' IPv6 DNS servers, asked through
+// Tailscale-net or a VPN's outbound, with and without a port. Unbracketed,
+// "fd7a:115c:a1e0::53#Tailscale-net" made it refuse the whole config
+// ("DNS NameServer[1] format error: ... too many colons in address").
+func TestCoreAcceptsIPv6Resolvers(t *testing.T) {
+	bin, geo := bundledMihomo(t)
+	dir := coreDir(t, geo)
+	env := devEnv()
+	env.VPNs = []devnet.Tunnel{{Iface: "utun5", Kind: "vpn", Prefixes: []netip.Prefix{netip.MustParsePrefix("10.8.0.0/16")}}}
+	// As devnet reads them from `scutil --dns`: bare on port 53,
+	// host:port on another.
+	env.Resolvers = append(env.Resolvers,
+		devnet.Resolver{Domain: "lan", Servers: []string{"100.100.100.100", "fd7a:115c:a1e0::53"}, Iface: "utun4"},
+		devnet.Resolver{Domain: "corp.example", Servers: []string{"[fd00:8::53]:5353"}, Iface: "utun5"},
+		devnet.Resolver{Domain: "lab.example", Servers: []string{"fd00:9::53", "fe80::1%en0"}},
+	)
+	env.Tailscale.SplitDNS = []devnet.SplitDNS{{Domain: "int.example", Servers: []string{"fd7a:115c:a1e0::9"}}}
+	dev := devnet.Compile(devnet.Options{}, env)
+	in := devInput("rule", dev)
+	b, err := BuildConfig(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"[fd7a:115c:a1e0::53]#" + devnet.TailscaleOutbound, "[fd00:8::53]:5353#VPN-utun5", "[fd7a:115c:a1e0::9]#" + devnet.TailscaleOutbound} {
+		if !bytes.Contains(b, []byte(want)) {
+			t.Errorf("config lacks %s:\n%s", want, b)
+		}
+	}
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command(bin, "-t", "-d", dir, "-f", path).CombinedOutput(); err != nil {
+		t.Errorf("%v\n%s\n%s", err, out, b)
+	}
+}
+
 // answerDNS answers every A question with 127.0.0.1, on a port of its own.
 func answerDNS(t *testing.T) string {
 	t.Helper()

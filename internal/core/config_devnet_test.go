@@ -220,3 +220,30 @@ func TestDevNetworkLocalDNS(t *testing.T) {
 		t.Errorf("+.lan without TUN: %v", got)
 	}
 }
+
+func TestDevNetworkTailscaleSplitDNS(t *testing.T) {
+	env := devEnv()
+	env.Tailscale.Subnets = []netip.Prefix{netip.MustParsePrefix("10.1.0.0/16")}
+	env.Tailscale.SplitDNS = []devnet.SplitDNS{
+		{Domain: "corp.example.com", Servers: []string{"10.1.1.1"}},
+		{Domain: "override.example.com", Servers: []string{"10.1.1.2"}},
+	}
+	in := devInput("rule", devnet.Compile(devnet.Options{}, env))
+	in.Tun = true
+	in.NameserverPolicy = []string{"+.override.example.com=1.1.1.1"}
+	cfg := build(t, in)
+	dns, _ := cfg["dns"].(map[string]any)
+	policy, _ := dns["nameserver-policy"].(map[string]any)
+	if got := strs(policy["+.corp.example.com"]); !slices.Equal(got, []string{"10.1.1.1#Tailscale-net"}) {
+		t.Errorf("+.corp.example.com: %v", got)
+	}
+	if got := strs(policy["+.override.example.com"]); !slices.Equal(got, []string{"1.1.1.1"}) {
+		t.Errorf("user policy should override Tailscale Split DNS: %v", got)
+	}
+	if !slices.Contains(strs(dns["fake-ip-filter"]), "+.corp.example.com") {
+		t.Errorf("fake-ip-filter missing +.corp.example.com: %v", dns["fake-ip-filter"])
+	}
+	if !slices.Contains(strs(cfg["rules"]), "DOMAIN-SUFFIX,corp.example.com,Tailscale-net") {
+		t.Errorf("rules missing corp.example.com by Tailscale-net: %v", cfg["rules"])
+	}
+}

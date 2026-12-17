@@ -57,11 +57,11 @@
 | MagicDNS 全名 | 状态里的 suffix | fake-ip 过滤，DNS 分流到 `100.100.100.100#Tailscale-net`，规则走 `Tailscale-net` |
 | 短主机名（`ssh mybox`、`http://mybox/`） | 状态里的 peers | 写入 hosts（有 IPv4 就只写 IPv4），加 `DOMAIN` 规则和绕过项 |
 | Headscale 或自定义域名 | 状态里的 suffix | 同 MagicDNS，不写死 `ts.net` |
-| Split DNS（管理员配的内网域名） | `scutil --dns` | 对应域名分流，出站绑 Tailscale |
+| Split DNS（管理员配的内网域名） | `tailscale dns status`、`scutil --dns` | 对应域名分流，出站绑 Tailscale；`tailscale dns status` 读到的问它自己的上游，落在 Tailscale 网段或子网路由内的上游绑 `#Tailscale-net` |
 | 子网路由（subnet router） | 路由表上 Tailscale 网卡的非主机路由 | `IP-CIDR` 走 `Tailscale-net`。只认路由表，没开 accept-routes 时不会误判 |
 | 出口节点（exit node） | 状态 | 和 TUN 抢默认路由，不做兼容，在设置页明确警告 |
 | `100.64/10` 的系统路由被别的工具占走 | 路由表上非 scoped 的路由不在 Tailscale 网卡 | 名字和 IPv4 段不进绕过列表，也不排除出 TUN，全部交给 `Tailscale-net` |
-| 网卡号变化、重启、切网络 | 每 20 秒探测 | 结果变了才重载配置 |
+| 网卡号变化、重启、切网络 | 每 20 秒探测 | 结果变了才重载配置。其他 VPN 的网卡反复变化时先不跟着变，见第 9 节 |
 | CLI 不可用 | `utun` 上有 CGNAT 地址，且 DNS 指向 `100.100.100.100` | 按运行中处理，只是没有 peers |
 
 **为什么需要绑定网卡的出站。** TUN 打开后，mihomo 的 DIRECT 只在目标落在某张网卡的网段内时才选那张网卡，否则绑默认网卡。Tailscale 的地址是 /32，不包含对端，于是 DIRECT 会从 en0 出去。这只影响已经进了 mihomo 的流量，比如 TUN 和系统代理同时开、或者 `curl -x`。
@@ -103,6 +103,12 @@ DNS 分流、hosts、fake-ip 过滤都是用户自己写的优先。
 
 - 其他代理软件的 TUN（路由里有默认路由或 `128.0/1`）不算 VPN，不绑定，设置页会提示有冲突。
 - 只有 IPv6 链路本地地址的 `utun`（iCloud 中继、接力）会被过滤掉。
+- 隧道网卡反复变化时，不会每次都重载。重载会断开经过订阅节点的连接，而 Xcode 的设备配对会每隔几十秒新建、拆除一个 `utun`，每次网段都不同。规则如下，实现在 `internal/devnet/tunnels_settle.go`：
+  - 按网卡名分别计数，网段或绑定在它上面的分流 DNS 变了都算一次变化。30 分钟内的前 4 次变化立即生效，平时连接、断开 VPN 不用等。
+  - 超过 4 次后，这张网卡在配置里保持原样，等它连续 5 分钟没有变化再按当时的状态更新。其他网卡不受影响。
+  - 如果这时配置里没有它，而它以 30 分钟内出现过的同样网段重新连上（比如网络不稳、反复重连的 VPN），会立即生效，之后短暂断开也保留。
+  - 如果网卡名后来归了 Tailscale 或占着默认路由的 TUN（包括 Bowel 自己的），之前保留的网段立即去掉，免得流量绕回 TUN。
+  - 开始保持和恢复更新时各记一行日志。
 - 探测失败或生成的配置被 mihomo 拒绝时，退回只用静态目录，不会把网络弄断。
 - Windows 上目录和 Tailscale 探测可用，系统路由和分流 DNS 探测只实现了 macOS。
 - 移动端不走这套配置。

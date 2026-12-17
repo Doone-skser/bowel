@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -436,7 +437,7 @@ func TestPhonePanelAndroid(t *testing.T) {
 			t.Errorf("%s taken: %s", name, msg)
 		}
 	}
-	if a.settings.Get().Tailnet != tn {
+	if !reflect.DeepEqual(a.settings.Get().Tailnet, tn) {
 		t.Errorf("a refused form changed it: %+v", a.settings.Get().Tailnet)
 	}
 	// Another control server logs out: the key and the node's state go.
@@ -451,6 +452,33 @@ func TestPhonePanelAndroid(t *testing.T) {
 	}
 	if msg, bad := pp.submit(tail("clearKey", "1")); bad || a.settings.Get().Tailnet.AuthKey != "" {
 		t.Errorf("cleared: %s %+v", msg, a.settings.Get().Tailnet)
+	}
+
+	// 接受子网路由: the switch as the person left it, the networks one a
+	// line or comma, kept as network addresses; a bad one keeps the list.
+	if page := pp.body("tail"); !strings.Contains(page, `name="acceptRoutes"`) || !strings.Contains(page, `name="subnets"`) {
+		t.Error("no subnet routes on the page")
+	}
+	if msg, bad := pp.submit(tail("acceptRoutes", "1", "subnets", "192.168.50.7/24\r\n10.20.0.0/16, ")); bad {
+		t.Fatal(msg)
+	}
+	if tn = a.settings.Get().Tailnet; !tn.AcceptRoutes || strings.Join(tn.Subnets, " ") != "192.168.50.0/24 10.20.0.0/16" {
+		t.Errorf("subnets saved as %+v", tn)
+	}
+	if !strings.Contains(pp.body("tail"), "192.168.50.0/24\n10.20.0.0/16</textarea>") || !strings.Contains(pp.body("tail"), `name="wasAcceptRoutes" value="1"`) {
+		t.Error("the page doesn't show the subnets one a line, or the switch on")
+	}
+	for _, bad := range []string{"0.0.0.0/0", "100.64.0.0/10", "fd00::/64", "nas.lan", "192.168.50.0/24 " + strings.Repeat("1", recvSubnetMax+1), "10.0.0.0/8\x00"} {
+		if msg, ok := pp.submit(tail("acceptRoutes", "1", "wasAcceptRoutes", "1", "subnets", bad)); !ok {
+			t.Errorf("%q taken: %s", bad, msg)
+		}
+	}
+	if got := a.settings.Get().Tailnet.Subnets; len(got) != 2 {
+		t.Errorf("a refused list changed it: %q", got)
+	}
+	// Unticked on a page that showed it on: off, the list kept.
+	if msg, bad := pp.submit(tail("wasAcceptRoutes", "1", "subnets", "192.168.50.0/24\n10.20.0.0/16")); bad || a.settings.Get().Tailnet.AcceptRoutes || len(a.settings.Get().Tailnet.Subnets) != 2 {
+		t.Errorf("turned off: %s %+v", msg, a.settings.Get().Tailnet)
 	}
 
 	// Elsewhere the sections and their forms are not there.
@@ -487,5 +515,19 @@ func TestRecvTailnet(t *testing.T) {
 	}
 	if got := recvTailnet(url.Values{"clearKey": {"1"}}, on, "", "", "", "tskey-new"); got.AuthKey != "tskey-new" {
 		t.Errorf("a key written loses to 清除: %+v", got)
+	}
+}
+
+// A bowel://add-pack link sent to the TV is refused with a reason and adds
+// nothing; a bad bowel:// link says what's wrong with it.
+func TestRecvAddLinkPack(t *testing.T) {
+	a := &App{}
+	err := a.recvAddLink("bowel://add-pack?url=https%3A%2F%2Fpacks.example.com%2Fp.yaml")
+	if err == nil || !strings.Contains(err.Error(), "电视") {
+		t.Errorf("a pack link on the TV: %v; want it refused", err)
+	}
+	err = a.recvAddLink("bowel://add-provider?url=http%3A%2F%2Fsub.example.com%2Fs")
+	if err == nil || !strings.Contains(err.Error(), "https") {
+		t.Errorf("an http subscription in a bowel link: %v; want it refused", err)
 	}
 }

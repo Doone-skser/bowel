@@ -236,7 +236,7 @@ TUN 在首页「接管」卡片里开关，这里是它的参数。
 | 容器和虚拟机 | `host.docker.internal`、Kubernetes 的 `.svc` 和 OrbStack 的 `.orb.local` |
 | 指向本机的公共域名 | `nip.io`、`sslip.io`、`lvh.me` 这类解析到内网地址的服务 |
 | Tailscale 和组网 | 对端、MagicDNS、子网路由和短主机名，运行时自动识别 |
-| 其他 VPN 和分流 DNS | 读取本机的 VPN 路由和 `/etc/resolver` 这类分流配置 |
+| 其他 VPN 和分流 DNS | 读取本机的 VPN 路由和 `/etc/resolver` 这类分流配置。某张 VPN 网卡 30 分钟内变化超过 4 次时，等它 5 分钟不变再更新 |
 
 只有确实要让某类内网流量也走代理时（比如经节点访问一个 `100.64.0.0/10` 里的服务），才关掉对应的场景。
 

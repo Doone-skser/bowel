@@ -23,6 +23,17 @@ Bowel 是 macOS、Windows、Linux 和 Android 上的 <a href="https://github.com
 </p>
 
 <p align="center">
+  <a href="https://willingforce.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/willingforce/banner-dark.png">
+      <img src="assets/willingforce/banner.png" width="440" alt="Operated by willingforce">
+    </picture>
+  </a>
+  <br>
+  <sub>由 Willingforce LLC 运营 (<a href="https://willingforce.com">https://willingforce.com</a>)</sub>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="site/shots/home-zh-dark.webp">
     <img src="site/shots/home-zh.webp" width="880" alt="Bowel 主窗口">
@@ -264,7 +275,7 @@ Bowel 原名 Moho。Go 模块仍是 `github.com/oboo/moho`，Bundle ID 仍是 `d
 
 ## 许可证
 
-Bowel 采用 [PolyForm Noncommercial License 1.0.0](LICENSE) 授权，仅限非商业用途。如需商业授权，请[提交 issue](https://github.com/21stware/bowel/issues)。
+Bowel 采用 [PolyForm Noncommercial License 1.0.0](LICENSE) 授权，仅限非商业用途。商业授权由运营 Bowel 的 Willingforce LLC 提供：请发邮件至 [support@willingforce.com](mailto:support@willingforce.com)，或[提交 issue](https://github.com/21stware/bowel/issues)。
 
 Linux 发行版、软件仓库和应用商店可以依照[打包豁免](PACKAGING-EXCEPTION.md)从源码编译并分发 Bowel，分发方是否为商业机构都可以。最终用户拿到的 Bowel 仍仅限非商业用途。豁免以英文原文为准。
 

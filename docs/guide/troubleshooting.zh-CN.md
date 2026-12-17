@@ -139,6 +139,7 @@ TUN 开着，但系统的 DNS 查询绕过了它，于是按域名的规则只�
 - **没能把系统的 DNS 服务器指向 TUN：…**：Bowel 去改系统的 DNS 没有成功。点「重试」；按钮是「授权」时，授权一次。
 - **系统的 DNS 服务器 … 是局域网地址，查询不进 TUN，而「接管系统 DNS」关着。**：系统在问路由器这类局域网里的 DNS 服务器，TUN 不接管发往局域网的流量。点「接管」，或者在「设置 › TUN」里打开「接管系统 DNS」。
 - **系统的 DNS 服务器 … 是局域网地址，查询不进 TUN。把它改成公网地址（如 1.0.0.1），或启用 systemd-resolved。**：在这台电脑上 Bowel 没办法替你改，按提示自己改。
+- **Bowel 已经设置了各网络服务的 DNS，但系统仍在用 Tailscale DNS（…）。请在 Tailscale 中关闭「Use Tailscale DNS」（或运行 `tailscale set --accept-dns=false`），关闭后 Bowel 会继续自动处理 MagicDNS 和 Split DNS。**：Tailscale 接管了系统 DNS 并绕过了 TUN。在 Tailscale 菜单中取消「Use Tailscale DNS」或运行该命令即可，MagicDNS 和 Split DNS 仍由 Bowel 自动处理。
 - **Bowel 已经设置了各网络服务的 DNS，但系统仍在用 …（可能来自 VPN 或描述文件）。**：有 VPN 或描述文件在决定系统用哪个 DNS。关掉那个 VPN，或者在系统设置里看看装了哪些描述文件。
 
 ### ufw 或 firewalld 开着：协议栈是 … 时，防火墙可能拦下 TUN 上不走代理端口的 TCP，表现为超时

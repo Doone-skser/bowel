@@ -113,3 +113,86 @@ func TestWithTsnetAlone(t *testing.T) {
 		t.Errorf("merge with nothing:\n%s\nwant\n%s", a.Fingerprint(), b.Fingerprint())
 	}
 }
+
+// The networks behind the tailnet's subnet routers go to the node ahead of
+// the catalog's private networks, which send the rest of 192.168.0.0/16
+// and the like DIRECT as before (issue 474). Off, they are not there.
+func TestWithTsnetRoutes(t *testing.T) {
+	dev := Compile(Options{Extra: []string{"10.8.0.0/16"}}, Env{})
+	routes := []netip.Prefix{netip.MustParsePrefix("192.168.50.0/24"), netip.MustParsePrefix("10.8.3.0/24"), netip.MustParsePrefix("172.16.0.0/12")}
+	o := dev.WithTsnet(Tsnet{Hostname: "bowel-android", AcceptRoutes: true, Routes: routes})
+	want := map[string]string{
+		"192.168.50.7": TailscaleOutbound,
+		"192.168.1.5":  Direct,
+		"10.8.3.9":     TailscaleOutbound, // narrower than the user's own 10.8.0.0/16
+		"10.8.4.9":     Direct,
+		"10.1.2.3":     Direct,
+		"172.20.0.1":   TailscaleOutbound, // the catalog's whole range, taken whole
+		"100.100.1.2":  TailscaleOutbound,
+	}
+	for host, target := range want {
+		if r, ok := o.Match(host); !ok || r.Target != target {
+			t.Errorf("%s goes by %+v (%v), want %s", host, r, ok, target)
+		}
+	}
+	// In the core the first rule that matches wins: each network's own
+	// rule comes before every wider one of the catalog's that holds it.
+	at := func(text string) int {
+		return slices.IndexFunc(o.Rules, func(r Rule) bool { return r.Text == text })
+	}
+	for _, pair := range [][2]string{
+		{"IP-CIDR,192.168.50.0/24,no-resolve", "IP-CIDR,192.168.0.0/16,no-resolve"},
+		{"IP-CIDR,10.8.3.0/24,no-resolve", "IP-CIDR,10.8.0.0/16,no-resolve"},
+		{"IP-CIDR,10.8.3.0/24,no-resolve", "IP-CIDR,10.0.0.0/8,no-resolve"},
+		{"IP-CIDR,172.16.0.0/12,no-resolve", "IP-CIDR,172.16.0.0/12,no-resolve"},
+	} {
+		mine, theirs := at(pair[0]), slices.IndexFunc(o.Rules, func(r Rule) bool { return r.Text == pair[1] && r.Target == Direct })
+		if mine < 0 || o.Rules[mine].Target != TailscaleOutbound {
+			t.Errorf("no rule %s to the node in %v", pair[0], o.Rules)
+		}
+		if theirs >= 0 && theirs < mine {
+			t.Errorf("%s (DIRECT) comes before %s", pair[1], pair[0])
+		}
+	}
+	if !o.Covers("IP-CIDR,192.168.50.128/25") || !o.Outbounds[0].Tsnet.AcceptRoutes {
+		t.Error("the node or Covers lost the routes")
+	}
+
+	// Off, the routes are not used, even when listed.
+	off := dev.WithTsnet(Tsnet{Routes: routes})
+	if r, ok := off.Match("192.168.50.7"); !ok || r.Target != Direct {
+		t.Errorf("off, 192.168.50.7 goes by %+v", r)
+	}
+	if n := len(off.Rules); n != len(dev.WithTsnet(Tsnet{}).Rules) {
+		t.Errorf("off, %d rules", n)
+	}
+}
+
+// An IPv6 network goes as IP-CIDR6, and a network the tailnet has anyway
+// is not listed twice.
+func TestTsnetOverlayRoutes(t *testing.T) {
+	o := TsnetOverlay(Tsnet{AcceptRoutes: true, Routes: []netip.Prefix{
+		netip.MustParsePrefix("fd00:50::/64"), netip.MustParsePrefix("100.64.0.0/10"), netip.MustParsePrefix("192.168.50.1/24"),
+	}})
+	var texts []string
+	for _, r := range o.Rules {
+		if r.Target != TailscaleOutbound {
+			t.Errorf("rule %+v", r)
+		}
+		texts = append(texts, r.Text)
+	}
+	for _, want := range []string{"IP-CIDR6,fd00:50::/64,no-resolve", "IP-CIDR,192.168.50.0/24,no-resolve"} {
+		if !slices.Contains(texts, want) {
+			t.Errorf("no %s in %v", want, texts)
+		}
+	}
+	n := 0
+	for _, s := range texts {
+		if strings.Contains(s, "100.64.0.0/10") {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("100.64.0.0/10 %d times in %v", n, texts)
+	}
+}

@@ -24,7 +24,9 @@ Bowel reads the client's state every 20 seconds and sends these direct, in rule,
 - addresses in `100.64.0.0/10` and `fd7a:115c:a1e0::/48`
 - MagicDNS names: the suffix comes from the client's state, so Headscale's `base_domain` is treated as `ts.net` is, with nothing to fill in
 - short host names, as in `ssh mybox`
-- subnet routes, and the Split DNS domains an admin set
+- subnet routes, and the Split DNS domains an admin set (also read from `tailscale dns status`, so they keep working with `--accept-dns=false`)
+
+When TUN is on and Tailscale has **Use Tailscale DNS** (`--accept-dns=true`) enabled, Developer networks shows the detected **Tailscale MagicDNS** and **Tailscale Split DNS** rows and warns to turn off **Use Tailscale DNS** (`tailscale set --accept-dns=false`) so domain-based routing under TUN keeps working while Bowel handles MagicDNS and Split DNS automatically.
 
 An exit node takes all traffic: see [VPNs that take all traffic](#vpns-that-take-all-traffic) below. How all this is done is in [developer networks](../dev-network.md).
 
@@ -63,6 +65,22 @@ Open Settings › Tailscale, under Devices & data.
 Log in automatically, on by default, brings the tailnet up with the VPN, so Log in isn't needed each time.
 
 Once logged in, `100.64.0.0/10`, `*.ts.net` and the names under the MagicDNS domain go through the built-in node in every mode, and everything else as before. Bowel fetches subscriptions that live on the tailnet through it too.
+
+### Accept subnet routes
+
+When the tailnet has a subnet router (a machine that advertises a network with `tailscale up --advertise-routes=192.168.50.0/24`, approved in the admin console), the phone can reach the devices behind it that don't run Tailscale, such as a NAS at home.
+
+1. Turn on Accept subnet routes. It is off by default.
+2. Under it, list the networks in Subnets, one an entry, such as `192.168.50.0/24`. Bowel can't read which routes the tailnet approved, so they are written here, matching what was approved.
+
+Once it is on, the built-in node accepts the subnet routers' routes, and the networks listed go through it in every mode, ahead of the LAN's direct connections: with `192.168.50.0/24` listed, `192.168.50.x` goes by the tailnet while `192.168.1.x` and other private addresses stay direct, and everything else goes as before.
+
+- IPv4 networks only: Bowel's VPN on Android carries IPv4 alone, so an IPv6 network wouldn't reach the node.
+- An address is kept as its network: `192.168.50.7/24` is saved as `192.168.50.0/24`. For one device, write `/32`.
+- `0.0.0.0/0` isn't taken, nor a network that overlaps the tailnet's own `100.64.0.0/10`, which goes by the tailnet anyway.
+- When the phone's Wi-Fi is the same network as one listed, say both are `192.168.1.0/24`, all of it goes by the tailnet and the devices on the phone's own LAN can't be reached. A remote network is best kept apart from the Wi-Fi you use.
+- If a route is revoked in the admin console or the subnet router goes offline, the network still goes by the tailnet and fails to connect. To have it direct again, remove it here or turn the switch off.
+- Reach the subnet's devices by IP: Bowel can't resolve the remote LAN's own names, such as `nas.lan`.
 
 ### Changing the control server
 

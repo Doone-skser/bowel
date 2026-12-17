@@ -1,0 +1,2 @@
+names: {en: No group}
+services: [{id: one, names: {en: One}, domains: [one.example]}]

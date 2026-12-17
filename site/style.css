@@ -282,6 +282,7 @@ html:lang(ja) .slogan { word-break: keep-all; }
 .foot p { margin: 0; }
 .foot .brand { color: var(--ink); font-size: 15px; }
 .foot .brand img { border-radius: 5px; }
+.foot .op { margin-top: 6px; font-size: 12.5px; }
 .foot a:not(.brand) { color: var(--ink2); text-underline-offset: 3px; }
 
 /* Entrance */

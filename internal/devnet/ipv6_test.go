@@ -218,3 +218,17 @@ func TestProbeTakesFirstSuccess(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 }
+
+// TUN's strict-route on Windows refuses port 53 to this process, so a
+// target on it would never answer while TUN runs (#622).
+func TestProbeTargetsNotDNS(t *testing.T) {
+	for _, target := range ipv6Targets {
+		a, err := netip.ParseAddrPort(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.Port() == 53 || !ipv6Public.Contains(a.Addr()) {
+			t.Errorf("%s: want a public IPv6 address and a port other than 53", target)
+		}
+	}
+}

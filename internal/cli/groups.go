@@ -1,7 +1,7 @@
 package cli
 
 // Route groups without the window: `bowel route new`, `move`, `strategy`,
-// `order`, `scope`, `direct`, `follow`, `sites`, `rename`, `remove` and `show`, and
+// `order`, `scope`, `direct`, `follow`, `quic`, `sites`, `rename`, `remove` and `show`, and
 // `bowel routing`, which says whose groups are used. Each is a call of a
 // tool of the app's (app_mcp_groups.go), the ones agents call.
 
@@ -32,6 +32,7 @@ type groupView struct {
 	Follow    bool   `json:"follow"`
 	Reject    bool   `json:"reject"`
 	Locked    bool   `json:"locked"`
+	BlockQuic bool   `json:"blockQuic"`
 	Node      string `json:"node"`
 	NodeLabel string `json:"nodeLabel"`
 	Broken    string `json:"broken"`
@@ -140,6 +141,9 @@ func groupCommands() []*Command {
 		{Name: "follow", Args: i18n.T("<路由> <on|off>", "<route> <on|off>"), Min: 2, Max: 2,
 			Short:    words{"让路由组跟随默认路由当前的出口（节点策略保留），或改回用自己的", "Send a route group's traffic out the way the default route goes now (its strategy is kept), or back by its own"},
 			Examples: []string{"bowel route follow media on", "bowel route follow media off"}, Run: runRouteFollow},
+		{Name: "quic", Args: i18n.T("<路由> <on|off>", "<route> <on|off>"), Min: 2, Max: 2,
+			Short:    words{"拦下路由组的 QUIC（UDP 443），网页改用 TCP 走节点；部分语音、实时功能可能受影响。直接连接时不起作用", "Block a route group's QUIC (UDP 443), so its sites fall back to TCP through its node; some voice and real-time features may be affected. No effect while it goes direct"},
+			Examples: []string{"bowel route quic ai on", "bowel route quic ai off"}, Run: runRouteQUIC},
 		{Name: "sites", Aliases: []string{"targets"}, Args: i18n.T("<路由> [地址...]", "<route> [url...]"), Min: 1, Max: -1,
 			Flags:    []Flag{{Name: "reset", Kind: "bool", Help: words{"恢复默认的测速站点", "Put the default test sites back"}}},
 			Short:    words{"查看或设置测速站点：第一个是主目标，延迟和自动选择都按它", "Show or set the test sites: the first is the main one, which delays and auto go by"},
@@ -364,6 +368,13 @@ func (c *Ctx) printGroup(g groupView) {
 			now += " · " + c.paint(red, i18n.T("现在连不上", "can't connect now"))
 		}
 		add(i18n.T("现在", "Now"), now)
+		if g.BlockQuic {
+			v := i18n.T("开：QUIC 改用 TCP 走节点", "On: QUIC falls back to TCP through the node")
+			if g.Direct {
+				v = c.paint(gray, i18n.T("开（直接连接时不起作用）", "On (no effect while it goes direct)"))
+			}
+			add(i18n.T("拦下 QUIC", "Block QUIC"), v)
+		}
 	}
 	for i, s := range g.Sites {
 		k := ""
@@ -596,6 +607,31 @@ func runRouteFollow(c *Ctx) error {
 		return usagef(c.path, i18n.T("只能是 on 或 off，不是 %s", "It is on or off, not %s"), on)
 	}
 	return c.setStrategy(map[string]any{"route": c.args[0], "follow": on == "on"})
+}
+
+func runRouteQUIC(c *Ctx) error {
+	on := c.args[1]
+	if on != "on" && on != "off" {
+		return usagef(c.path, i18n.T("只能是 on 或 off，不是 %s", "It is on or off, not %s"), on)
+	}
+	var out groupsAnswer
+	raw, err := c.get("set_route_strategy", map[string]any{"route": c.args[0], "blockQuic": on == "on"}, &out)
+	if err != nil {
+		return err
+	}
+	msg := ""
+	if g, ok := out.group(""); ok {
+		switch {
+		case !g.BlockQuic:
+			msg = g.Name + ": " + i18n.T("不再拦下 QUIC", "QUIC no longer blocked")
+		case g.Direct:
+			msg = g.Name + ": " + i18n.T("已拦下 QUIC；它现在直接连接，改回走节点后生效", "QUIC blocked; it goes direct now, so this applies once it goes by a node again")
+		default:
+			msg = g.Name + ": " + i18n.T("已拦下 QUIC，网页改用 TCP 走节点", "QUIC blocked: its sites fall back to TCP through the node")
+		}
+	}
+	c.changed(raw, "", msg)
+	return nil
 }
 
 func runRouteSites(c *Ctx) error {

@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/oboo/moho/internal/i18n"
+	"github.com/oboo/moho/internal/provider"
 )
 
 // recvEnd is why a linkReceiver is no longer listening.
@@ -497,8 +498,20 @@ func cleanLink(raw string) (string, bool) {
 	return strings.Join(words, "\n"), true
 }
 
-// recvAddLink adds a link sent from a phone as a pasted one is added.
+// recvAddLink adds a link sent from a phone as a pasted one is added. A
+// bowel://add-provider link adds its subscription; a bowel://add-pack link
+// is refused: the TV has no pack import.
 func (a *App) recvAddLink(link string) error {
+	if strings.HasPrefix(strings.ToLower(link), provider.LinkScheme+":") && !strings.ContainsAny(link, "\n") {
+		l, err := provider.ParseAddLink(link)
+		if err != nil {
+			return err
+		}
+		if l.Kind == provider.LinkPack {
+			return errors.New(i18n.T("在电视上还不能导入服务包，请在电脑或手机上打开这个链接", "Service packs can't be imported on a TV yet: open this link on a computer or phone"))
+		}
+		link = l.URL
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	_, err := a.addProvider(ctx, link)

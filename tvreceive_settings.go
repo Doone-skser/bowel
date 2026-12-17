@@ -242,6 +242,14 @@ func (pp *phonePanel) tailnet(open string, s settings.Settings) string {
 	if t.AuthKey != "" {
 		inner += `<label class="check"><input type="checkbox" name="clearKey" value="1">` + he(i18n.T("清除已设置的 auth key", "Clear the auth key set")) + `</label>`
 	}
+	routes, wasRoutes := "", ""
+	if t.AcceptRoutes {
+		routes, wasRoutes = " checked", "1"
+	}
+	inner += `<label class="check"><input type="checkbox" name="acceptRoutes" value="1"` + routes + `>` + he(i18n.T("接受子网路由", "Accept subnet routes")) + `</label>` +
+		`<input type="hidden" name="wasAcceptRoutes" value="` + wasRoutes + `">` +
+		phArea("subnets", i18n.T("子网", "Subnets"), strings.Join(t.Subnets, "\n"), "192.168.50.0/24", 3,
+			i18n.T("一行一个，填 tailnet 里子网路由器发布的网段。开启「接受子网路由」后，这些网段走内置 Tailscale。", "One a line: the networks the tailnet's subnet routers advertise. With Accept subnet routes on, they go by the built-in Tailscale."))
 	return phSection("tail", "Tailscale", phForm("tailnet", "tail", inner, i18n.T("保存", "Save")), "", open == "tail")
 }
 
@@ -658,6 +666,10 @@ const (
 	recvAppsMax = 1000
 	// recvPackageMax is Android's longest package name.
 	recvPackageMax = 255
+	// recvSubnetsMax is the most networks the Tailscale form takes, and
+	// recvSubnetMax the longest one ("255.255.255.255/32").
+	recvSubnetsMax = 256
+	recvSubnetMax  = 18
 )
 
 // recvPrintable says whether s has no control characters, which no field
@@ -673,7 +685,7 @@ func (pp *phonePanel) saveTailnet(form url.Values) (string, bool) {
 	domain := strings.TrimSpace(form.Get("domain"))
 	key := strings.TrimSpace(form.Get("authKey"))
 	switch {
-	case !recvPrintable(host + control + domain + key):
+	case !recvPrintable(host + control + domain + key + strings.Join(recvSubnets(form), "")):
 		return i18n.T("不认识这个表单，请刷新页面", "That form isn't known. Reload the page."), true
 	case len(host) > recvHostMax: // what it may hold, Settings.Validate says
 		return i18n.T("设备名只能用字母、数字和连字符", "The device name may only have letters, digits and hyphens"), true
@@ -683,6 +695,13 @@ func (pp *phonePanel) saveTailnet(form url.Values) (string, bool) {
 		return i18n.T("MagicDNS 域名的写法不对，例如 tail.example.com", "Malformed MagicDNS domain: write it as tail.example.com"), true
 	case len(key) > recvKeyMax:
 		return i18n.T("auth key 太长", "The auth key is too long"), true
+	case len(recvSubnets(form)) > recvSubnetsMax:
+		return fmt.Sprintf(i18n.T("最多 %d 个子网", "At most %d subnets"), recvSubnetsMax), true
+	}
+	for _, x := range recvSubnets(form) {
+		if len(x) > recvSubnetMax {
+			return fmt.Sprintf(i18n.T("「%s」不是网段：写成 192.168.50.0/24 这样，单台设备写 /32", "%s isn't a network: write it as 192.168.50.0/24, or /32 for one device"), recvShort(x)), true
+		}
 	}
 	id := newTailnetStateID()
 	moved := false
@@ -700,13 +719,20 @@ func (pp *phonePanel) saveTailnet(form url.Values) (string, bool) {
 	return i18n.T("Tailscale 设置已保存", "Tailscale settings saved"), false
 }
 
-// recvTailnet is t with the Tailscale form's fields, trimmed: the switch
-// only when the person changed it on the page (wasOn is what the page
-// showed, so a stale page doesn't flip it back), the key only when one is
-// written or 清除 is checked.
+// recvTailnet is t with the Tailscale form's fields, trimmed: the
+// switches only when the person changed them on the page (wasOn and
+// wasAcceptRoutes are what the page showed, so a stale page doesn't flip
+// them back), the key only when one is written or 清除 is checked, the
+// subnets when the page had their field.
 func recvTailnet(form url.Values, t settings.Tailnet, host, control, domain, key string) settings.Tailnet {
 	if on := form.Get("on") == "1"; on != (form.Get("wasOn") == "1") {
 		t.On = on
+	}
+	if on := form.Get("acceptRoutes") == "1"; on != (form.Get("wasAcceptRoutes") == "1") {
+		t.AcceptRoutes = on
+	}
+	if _, ok := form["subnets"]; ok {
+		t.Subnets = recvSubnets(form)
 	}
 	t.Hostname, t.ControlURL, t.Domain = host, control, domain
 	switch {
@@ -716,6 +742,12 @@ func recvTailnet(form url.Values, t settings.Tailnet, host, control, domain, key
 		t.AuthKey = ""
 	}
 	return t
+}
+
+// recvSubnets are the networks written in the Tailscale form, split as
+// the apps' list is; Settings.Validate checks each.
+func recvSubnets(form url.Values) []string {
+	return slices.DeleteFunc(recvAppsSplit.Split(form.Get("subnets"), -1), func(x string) bool { return x == "" })
 }
 
 // recvAppsSplit is what separates package names in the list, as the

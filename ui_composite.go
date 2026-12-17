@@ -39,10 +39,13 @@ func newChainForm() chainForm {
 
 // chainSegments are the providers a composite node can take a segment
 // from: plain ones that are on and have nodes, by id, and their nodes.
+// Those only the core has read (FromConfig) are none of them.
 func chainSegments(snap Snapshot) (ids []string, nodes map[string][]NodeView) {
 	nodes = map[string][]NodeView{}
 	for _, n := range snap.Nodes {
-		nodes[n.Provider] = append(nodes[n.Provider], n)
+		if !n.FromConfig {
+			nodes[n.Provider] = append(nodes[n.Provider], n)
+		}
 	}
 	for _, pv := range snap.Providers {
 		if pv.Chain == nil && pv.Enabled && len(nodes[pv.ID]) > 0 {

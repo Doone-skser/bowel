@@ -1,0 +1,23 @@
+# The group pack of pack-format.md §2.2, with its English note quoted:
+# unquoted, the comma in it ends the value in a flow mapping.
+format: 1
+id: games-voice
+version: 1.0.0
+names: {zh: 游戏与语音, en: Games and voice}
+notes: {zh: 只用能走 UDP 的节点，自动选最快的, en: "UDP-capable nodes only, the fastest first"}
+group:
+  names: {zh: 游戏与语音, en: Games and voice}
+  policy:
+    strategy: {region: [JP, HK]}
+    udp: true
+services:
+  - id: discord
+    names: {zh: Discord, en: Discord}
+    domains: [discord.com, discord.gg, discordapp.com, discordapp.net, discord.media]
+    apps:
+      windows: [Discord.exe]
+      macos: [{name: Discord.app}]
+      android: [com.discord]
+  - id: steam-store
+    names: {zh: Steam 商店, en: Steam Store}
+    domains: [steampowered.com, steamcommunity.com, steamstatic.com]

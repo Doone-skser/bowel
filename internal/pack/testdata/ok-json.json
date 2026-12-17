@@ -1,0 +1,9 @@
+{
+	"format": 1,
+	"id": "telegram",
+	"version": "0.1.0",
+	"names": {"en": "Telegram", "ja": "Telegram"},
+	"domains": ["telegram.org", "t.me", "telegra.ph", "geoip:telegram"],
+	"apps": {"windows": ["Telegram.exe"], "macos": ["Telegram.app"], "android": ["org.telegram.messenger"]},
+	"policy": {"group": "default", "strategy": {"order": ["SG", "JP"]}, "quic": "block"}
+}

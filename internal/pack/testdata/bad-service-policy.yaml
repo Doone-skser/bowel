@@ -1,0 +1,3 @@
+names: {en: Group}
+group: {names: {en: Group}}
+services: [{id: one, names: {en: One}, domains: [one.example], policy: {lock: true}}]

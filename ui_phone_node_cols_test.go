@@ -370,7 +370,9 @@ func TestPhoneNodeLongPress(t *testing.T) {
 // Picking a range by hand on a phone ticks the nodes chosen, after their
 // numbers, and strikes through those left out.
 func TestPhoneNodePicking(t *testing.T) {
-	u, tt, _ := phoneRowsPage(t, "auto", 360, 1200, false)
+	// Tall enough that nothing scrolls: a scroll bar would be ink where
+	// the tick goes.
+	u, tt, _ := phoneRowsPage(t, "auto", 360, 1300, false)
 	u.home.picking.Set("media")
 	phoneSettle(tt)
 	// ink counts the pixels of r that aren't its corner's color.
@@ -595,6 +597,10 @@ func TestPhoneNodeHeadTakesTaps(t *testing.T) {
 		if !ok || head.Y < 0 {
 			t.Fatalf("%s: no head: %q", page, tt.Texts())
 		}
+		// The pointer that scrolled may rest on a row whose name is cut,
+		// whose whole name then shows: off it, as the taps leave it.
+		tt.MoveTo(ui.Point{X: 180, Y: head.Y})
+		phoneSettle(tt)
 		for _, a := range tt.AccessAll() { // a row under it takes the focus, the head doesn't
 			if b := a.Bounds; a.Name == "" && !a.Focusable && b.H < 60 && b.Y <= head.Y && b.Y+b.H >= head.Y+head.H && b.X <= head.X && b.X+b.W >= head.X+head.W {
 				t.Errorf("%s: a screen reader stops at the head with nothing to say: %+v", page, a)

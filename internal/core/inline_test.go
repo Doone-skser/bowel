@@ -31,7 +31,7 @@ func TestProviderPayload(t *testing.T) {
 	}
 	in := Input{
 		Providers: []ProviderRef{{ID: "abc", Path: "/store/abc.txt", Hidden: []string{"JP 01"}, Payload: payload}},
-		Routes:    routes.Template(), Mode: "rule", MixedPort: 17899, LogLevel: "info", TestURL: "http://t", ProbePort: 17900,
+		Routes:    routes.Template(), Mode: "rule", MixedPort: mustFree(t), LogLevel: "info", TestURL: "http://t", ProbePort: mustFree(t),
 	}
 	b, err := BuildConfig(in)
 	if err != nil {

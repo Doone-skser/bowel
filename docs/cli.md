@@ -37,6 +37,7 @@ bowel route strategy Netflix --by download --every 12   # choose by download spe
 bowel route sites Netflix https://www.netflix.com fast.com   # test sites, the main one first; --reset for the defaults
 bowel route direct Netflix on                     # out without a node; the strategy is kept for when it's off
 bowel route follow Netflix on                     # out the way Other goes now; the strategy is kept for when it's off
+bowel route quic Netflix on                       # block its QUIC (UDP 443): sites fall back to TCP through the node; no effect while it goes direct
 bowel route rename Netflix Video
 bowel route remove Video --to media               # its services and rules go to media (default unless given)
 bowel route restore media                         # bring back a deleted built-in group; with no name, list them
@@ -46,7 +47,7 @@ Fastest applies the region, Provider, and node filters together. Use `--except` 
 
 While a Provider's own config routes the traffic, the groups are that config's: these commands refuse, `bowel route use` still picks a member of one of its select groups, and `bowel routing bowel` goes back to Bowel's own groups, which are kept meanwhile. `bowel routing <provider>` uses that config's routing, and `bowel routing` says which is in use.
 
-In `bowel tui`, on a route's row of the overview, `s` sets its strategy, `J` and `K` move it down and up, `e` edits its test sites, `R` renames and `d` deletes it, `n` makes a new group and `u` restores a deleted built-in one; in its node list, `o` puts a node in the backup order or takes it out. Agents have the same as MCP tools (`list_route_groups`, `create_route_group`, `move_route_group`, `set_route_strategy`, `set_route_sites`, `rename_route_group`, `delete_route_group`, `restore_route_group`, `set_routing_source`), under the same policy as their other changes.
+In `bowel tui`, on a route's row of the overview, `s` sets its strategy, `J` and `K` move it down and up, `e` edits its test sites, `Q` turns Block QUIC on or off, `R` renames and `d` deletes it, `n` makes a new group and `u` restores a deleted built-in one; in its node list, `o` puts a node in the backup order or takes it out. Agents have the same as MCP tools (`list_route_groups`, `create_route_group`, `move_route_group`, `set_route_strategy`, `set_route_sites`, `rename_route_group`, `delete_route_group`, `restore_route_group`, `set_routing_source`), under the same policy as their other changes.
 
 ## A port per route group
 

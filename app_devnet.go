@@ -25,6 +25,10 @@ import (
 // devDetect reads the machine's networks. Tests replace it.
 var devDetect = (&devnet.Detector{}).Detect
 
+// devNow is when that was, for the tunnels that have to stay the same for a
+// while. Tests replace it.
+var devNow = time.Now
+
 // devEvery is how soon a network that came or went is noticed.
 const devEvery = 20 * time.Second
 
@@ -37,6 +41,8 @@ var ipv6Watch interface {
 type devState struct {
 	mu  sync.Mutex
 	env devnet.Env
+	// settle keeps a tunnel that comes and goes all the time out of env.
+	settle devnet.TunnelSettler
 	// tried is the overlay last given to the core, by its fingerprint, so
 	// that one it refused is not offered again every few seconds.
 	tried string
@@ -65,7 +71,10 @@ func (a *App) detectDev(limit time.Duration) devnet.Env {
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	s := a.settings.Get()
-	env := devDetect(ctx, meshOn(s))
+	env, notes := a.dev.settle.Settle(devDetect(ctx, meshOn(s)), devNow())
+	for _, n := range notes {
+		log.Println("developer networks:", n)
+	}
 	env.IPv6 = readIPv6(s, env.PrimaryIface)
 	env.LocalDNS = a.localDNS(s, env, true)
 	outside := dnsOutside(env.DefaultDNS, overlayOf(s, env).TunExclude)
@@ -197,8 +206,10 @@ func (a *App) devLoop() {
 }
 
 // devSync reads the machine again and applies what changed. A reload keeps
-// the connections there are, so it interrupts nothing, unless Auto changes
-// IPv6 under TUN: that makes the core open the TUN anew.
+// the connections that go direct but closes those through a subscription's
+// node (app_handover.go), so a tunnel that never stays the same must not
+// cause one each time: detectDev sees to that. When Auto changes IPv6 under
+// TUN, the core opens the TUN anew as well.
 func (a *App) devSync() {
 	env := a.detectDev(8 * time.Second)
 	s := a.settings.Get()
@@ -290,6 +301,12 @@ func (a *App) devReport(s settings.Settings, ownTun bool) DevNet {
 	}
 	if env.Tailscale.ExitNode != "" && s.Tun {
 		r.Warnings = append(r.Warnings, fmt.Sprintf(i18n.T("Tailscale 正在用出口节点 %s，它和 TUN 都要接管默认路由，请关掉其中一个", "Tailscale is using the exit node %s. It and TUN both take the default route, so turn one of them off"), env.Tailscale.ExitNode))
+	}
+	if env.Tailscale.Iface != "" && s.Tun && env.Tailscale.AcceptDNS {
+		r.Warnings = append(r.Warnings, i18n.T(
+			"Tailscale 已开启接管系统 DNS（Use Tailscale DNS），会导致 TUN 下按域名的分流规则失效。请在 Tailscale 中关闭「Use Tailscale DNS」（或运行 tailscale set --accept-dns=false）；关闭后 Bowel 会继续自动接管 MagicDNS 和 Split DNS 分流",
+			"Tailscale is taking over system DNS (Use Tailscale DNS), which breaks domain-based routing under TUN. Turn off \"Use Tailscale DNS\" in Tailscale (or run tailscale set --accept-dns=false); Bowel will continue handling MagicDNS and Split DNS automatically",
+		))
 	}
 	foreign := slices.Clone(env.DefaultTunnels)
 	if ownTun {

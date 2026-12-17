@@ -58,6 +58,15 @@ func mcpApp(t *testing.T) (a *App, asks *int, answer *[2]bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A port of its own: a tool that applies the config starts a core,
+	// which must not take the installed app's.
+	port, err := core.FreePort()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.settings.Update(func(s *settings.Settings) { s.MixedPort = port }); err != nil {
+		t.Fatal(err)
+	}
 	return a, asks, answer
 }
 

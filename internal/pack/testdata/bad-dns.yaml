@@ -1,0 +1,3 @@
+names: {en: DNS}
+domains: [example.com]
+dns: {nameserver: [8.8.8.8]}

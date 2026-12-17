@@ -1,6 +1,9 @@
 package mihomo
 
-import "os"
+import (
+	"os"
+	"strings"
+)
 
 // What a core's garbage collector starts with. It collects once garbage is
 // half of what lives, not as much again, which is where most of the memory
@@ -25,4 +28,29 @@ func Env() []string {
 		env = append(env, "GOGC="+gcGrowth)
 	}
 	return env
+}
+
+// Limits are the GOMEMLIMIT and GOGC a core was started with. They hold
+// until it ends: a running process's environment can't be changed.
+type Limits struct {
+	Mem string `json:"mem,omitempty"` // "" when the limits are not known
+	GC  string `json:"gc,omitempty"`
+}
+
+// Known is whether they say anything: every core Env started has a
+// GOMEMLIMIT.
+func (l Limits) Known() bool { return l.Mem != "" }
+
+// LimitsIn are the limits that env, a core's environment, starts it with.
+// The last of a name counts, as when a process is started with it.
+func LimitsIn(env []string) (l Limits) {
+	for _, kv := range env {
+		switch k, v, _ := strings.Cut(kv, "="); k {
+		case "GOMEMLIMIT":
+			l.Mem = v
+		case "GOGC":
+			l.GC = v
+		}
+	}
+	return l
 }

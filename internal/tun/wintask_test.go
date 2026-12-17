@@ -2,7 +2,9 @@ package tun
 
 import (
 	"errors"
+	"net"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -373,5 +375,34 @@ func TestStartCanceled(t *testing.T) {
 	var err error = startCanceled{}
 	if !errors.Is(err, ErrCanceled) || err.Error() == ErrCanceled.Error() || !strings.Contains(err.Error(), "关掉再打开 TUN") {
 		t.Errorf("canceled: %v", err)
+	}
+}
+
+// The core's check for IPv6 is skipped on a machine whose adapters have
+// IPv6 but no address beyond link-local (#622), and left alone where they
+// have none: there the TUN could not be given the address at all.
+func TestCoreEnv(t *testing.T) {
+	const skip, pipe = "SKIP_SYSTEM_IPV6_CHECK=true", "LISTEN_NAMEDPIPE_SDDL=x"
+	for _, c := range []struct {
+		name  string
+		addrs []string
+		want  []string
+	}{
+		{"an IPv4 network", []string{"127.0.0.1/8", "::1/128", "192.168.1.2/24", "fe80::1/64"}, []string{"A=b", pipe, skip}},
+		{"IPv6 too", []string{"::1/128", "192.168.1.2/24", "fe80::1/64", "2400:db8::5/64"}, []string{"A=b", pipe, skip}},
+		{"IPv6 turned off", []string{"127.0.0.1/8", "::1/128", "169.254.3.4/16", "192.168.1.2/24"}, []string{"A=b", pipe}},
+		{"addresses not read", nil, []string{"A=b", pipe}},
+	} {
+		var addrs []net.Addr
+		for _, a := range c.addrs {
+			ip, n, err := net.ParseCIDR(a)
+			if err != nil {
+				t.Fatal(err)
+			}
+			addrs = append(addrs, &net.IPNet{IP: ip, Mask: n.Mask})
+		}
+		if got := coreEnv([]string{"A=b"}, pipe, addrs); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
 	}
 }

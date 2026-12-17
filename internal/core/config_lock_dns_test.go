@@ -241,6 +241,116 @@ func TestLockTakesIPv6(t *testing.T) {
 	}
 }
 
+// TestStrictRouteTakesIPv6: on Windows strict-route refuses all IPv6, ::1
+// too, while the TUN has no IPv6 address, so with Auto the core has IPv6
+// (#622) and DNS keeps to what Auto found; Off stays IPv4 alone. Where Auto
+// found none, the internet's IPv6 stays out of the TUN (#484), but not
+// under a lock.
+func TestStrictRouteTakesIPv6(t *testing.T) {
+	defer func(was bool) { strictBlocksIPv6 = was }(strictBlocksIPv6)
+	users := []routes.UserRule{{Kind: routes.KindApp, Value: "ChatGPT.exe", Route: "ai"}}
+	for _, c := range []struct {
+		name                   string
+		other, loose, off      bool // another system, strict-route off, TUN off
+		lock                   bool
+		mode                   IPv6Mode
+		usable                 bool
+		ipv6, dnsIPv6, exclude bool
+	}{
+		{name: "auto without", mode: IPv6Auto, ipv6: true, exclude: true},
+		{name: "auto with", mode: IPv6Auto, usable: true, ipv6: true, dnsIPv6: true},
+		{name: "off", mode: IPv6Off},
+		{name: "on", mode: IPv6On, ipv6: true, dnsIPv6: true},
+		{name: "locked, auto without", lock: true, mode: IPv6Auto, ipv6: true},
+		{name: "locked, off", lock: true, mode: IPv6Off, ipv6: true},
+		{name: "strict-route off, auto without", loose: true, mode: IPv6Auto},
+		{name: "strict-route off, off", loose: true, mode: IPv6Off},
+		{name: "strict-route off, locked", loose: true, lock: true, mode: IPv6Auto, ipv6: true},
+		{name: "TUN off, auto without", off: true, mode: IPv6Auto},
+		{name: "TUN off, off", off: true, mode: IPv6Off},
+		{name: "another system, auto without", other: true, mode: IPv6Auto},
+		{name: "another system, off", other: true, mode: IPv6Off},
+		{name: "another system, locked", other: true, lock: true, mode: IPv6Auto, ipv6: true},
+	} {
+		strictBlocksIPv6 = !c.other
+		all := routes.Build(routes.Plan{}, users)
+		if c.lock {
+			all = lockedWith(users)
+		}
+		// Room to spare, which an append in place would write to.
+		own := append(make([]string, 0, 4), "10.0.0.0/8", "fc00::/7")
+		in := Input{
+			Routes: all, UserRules: users, Mode: "rule", Tun: !c.off, IPv6Usable: c.usable, MixedPort: 7899, ProbePort: 7900,
+			TestURL: "x", Providers: []ProviderRef{{ID: "a", Path: "a.yaml"}}, Dev: devnet.Overlay{TunExclude: own},
+		}
+		in.Options.IPv6, in.Options.StrictRoute = c.mode, !c.loose
+		b, err := BuildConfig(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var cfg struct {
+			IPv6 bool `yaml:"ipv6"`
+			DNS  struct {
+				IPv6 bool `yaml:"ipv6"`
+			} `yaml:"dns"`
+			Tun struct {
+				Exclude []string `yaml:"route-exclude-address"`
+			} `yaml:"tun"`
+		}
+		if err := yaml.Unmarshal(b, &cfg); err != nil {
+			t.Fatal(err)
+		}
+		if cfg.IPv6 != c.ipv6 || cfg.DNS.IPv6 != c.dnsIPv6 {
+			t.Errorf("%s: ipv6 %v, dns ipv6 %v; want %v, %v", c.name, cfg.IPv6, cfg.DNS.IPv6, c.ipv6, c.dnsIPv6)
+		}
+		var want []string
+		if !c.off {
+			want = []string{"10.0.0.0/8", "fc00::/7"}
+		}
+		if c.exclude {
+			want = append(want, "2000::/3")
+		}
+		if !slices.Equal(cfg.Tun.Exclude, want) {
+			t.Errorf("%s: the TUN excludes %v, not %v", c.name, cfg.Tun.Exclude, want)
+		}
+		if spare := own[:3][2]; spare != "" {
+			t.Errorf("%s: the overlay's own list got %s", c.name, spare)
+		}
+	}
+}
+
+// The real core takes the TUN strict-route gets where Auto found no IPv6,
+// with networks of the machine's own left out of it or not, and Off's.
+func TestStrictRouteIPv6Accepted(t *testing.T) {
+	defer func(was bool) { strictBlocksIPv6 = was }(strictBlocksIPv6)
+	strictBlocksIPv6 = true
+	bin, geo := bundledMihomo(t)
+	dir := coreDir(t, geo)
+	for _, mode := range []IPv6Mode{IPv6Off, IPv6Auto} {
+		for _, own := range [][]string{nil, {"10.0.0.0/8", "fc00::/7"}} {
+			in := devInput("rule", devnet.Overlay{TunExclude: own})
+			in.Tun, in.Options.IPv6, in.Options.StrictRoute = true, mode, true
+			b, err := BuildConfig(in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.Contains(string(b), "2000::/3"); got != (mode == IPv6Auto) {
+				t.Errorf("%s, own %v: 2000::/3 left out of the TUN: %v", mode, own, got)
+			}
+			if got := strings.Contains(string(b), "\nipv6: true\n"); got != (mode == IPv6Auto) {
+				t.Errorf("%s, own %v: the core has IPv6: %v", mode, own, got)
+			}
+			path := filepath.Join(dir, "config.yaml")
+			if err := os.WriteFile(path, b, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if out, err := exec.Command(bin, "-t", "-d", dir, "-f", path).CombinedOutput(); err != nil {
+				t.Errorf("%s, own %v: %v\n%s\n%s", mode, own, err, out, b)
+			}
+		}
+	}
+}
+
 // The real core takes the policy a locked group gets, and the TUN with
 // IPv6 while IPv6 is off.
 func TestLockedDNSAccepted(t *testing.T) {
@@ -277,6 +387,35 @@ func TestLockedDNSAccepted(t *testing.T) {
 		if out, err := exec.Command(bin, "-t", "-d", dir, "-f", cfgPath).CombinedOutput(); err != nil {
 			t.Errorf("tun=%v: %v\n%s\n%s", tun, err, out, b)
 		}
+	}
+}
+
+// A fallback server on IPv6 is asked through a locked group bracketed: the
+// core reads "2001:4860:4860::8888#AI 服务" as a host and port and refuses
+// the whole config ("too many colons in address").
+func TestLockedDNSIPv6Fallback(t *testing.T) {
+	users := []routes.UserRule{{Kind: routes.KindSuffix, Value: "held.bowel-test.dev", Route: "ai"}}
+	in := devInput("rule", devnet.Overlay{})
+	in.Routes, in.UserRules = lockedWith(users), users
+	in.Options.Fallback = []string{"2001:4860:4860::8888", "[2606:4700:4700::1111]:53", "fe80::1%en0", "9.9.9.9"}
+	_, _, policy := lockDNSConfig(t, in)
+	want := []string{"[2001:4860:4860::8888]#AI 服务", "[2606:4700:4700::1111]:53#AI 服务", "[fe80::1%25en0]#AI 服务", "9.9.9.9#AI 服务"}
+	if got := policy["+.held.bowel-test.dev"]; !slices.Equal(got, want) {
+		t.Errorf("asks %v, not %v", got, want)
+	}
+
+	bin, geo := bundledMihomo(t)
+	dir := coreDir(t, geo)
+	b, err := BuildConfig(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command(bin, "-t", "-d", dir, "-f", path).CombinedOutput(); err != nil {
+		t.Errorf("%v\n%s\n%s", err, out, b)
 	}
 }
 

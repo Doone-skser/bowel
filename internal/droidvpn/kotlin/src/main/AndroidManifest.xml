@@ -79,5 +79,10 @@
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
         </intent>
+        <!-- The system's Wi-Fi sign-in app, which the VPN always leaves out
+             (captivePortalApps in Droidvpn.kt). -->
+        <intent>
+            <action android:name="android.net.conn.CAPTIVE_PORTAL"/>
+        </intent>
     </queries>
 </manifest>

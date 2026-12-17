@@ -164,6 +164,7 @@ func TestSetDeviceRouteTool(t *testing.T) {
 	l := fakeLAN(t)
 	l.set(func(l *lanFake) { l.neigh[addr("192.168.1.50")] = tvMAC })
 	a, asks, answer := mcpApp(t)
+	t.Cleanup(a.shutdown) // a device's route applies the config, which starts a core
 	srv := a.mcpServer()
 	s := &mcp.Session{}
 	set := func(device, route string) (map[string]any, error) {

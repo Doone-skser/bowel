@@ -1,0 +1,2 @@
+names: {en: App}
+apps: {macos: [{name: ChatGPT.app, id: "com openai"}]}

@@ -6,6 +6,8 @@ package tun
 import (
 	"errors"
 	"fmt"
+	"net"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -384,6 +386,28 @@ func launchArgs(args []string) (launch, bool) {
 		return launch{app: app, core: args[2], args: args[3:]}, true
 	}
 	return launch{}, false
+}
+
+// coreEnv is the environment the launcher starts the core with: env, the
+// rights on its pipe (mihomo.PipeEnv), and, by addrs, the addresses this
+// machine has, whether the core may skip its own look at them.
+//
+// mihomo gives the TUN no IPv6 address, whatever the config says, while no
+// adapter has one beyond link-local, as on a network with IPv4 alone; and
+// strict-route then refuses even ::1 (core.BuildConfig, #622). Skipping
+// that check leaves it to the config. But where IPv6 is turned off in
+// Windows the address can't be set, and the core gives up the whole TUN:
+// so the check is skipped only where an adapter has a link-local address,
+// which every adapter with IPv6 has, whatever its network.
+func coreEnv(env []string, pipe string, addrs []net.Addr) []string {
+	env = append(slices.Clone(env), pipe)
+	if slices.ContainsFunc(addrs, func(a net.Addr) bool {
+		n, ok := a.(*net.IPNet)
+		return ok && n.IP.To4() == nil && n.IP.IsLinkLocalUnicast()
+	}) {
+		env = append(env, "SKIP_SYSTEM_IPV6_CHECK=true")
+	}
+	return env
 }
 
 // besideLauncher is whether core is in the launcher's own directory, the

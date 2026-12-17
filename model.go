@@ -60,6 +60,8 @@ type Snapshot struct {
 	RuleCount int           `json:"ruleCount"`
 	// RuleSets are the rule sets whose file is there, by service id.
 	RuleSets map[string]RuleSetView `json:"ruleSets,omitempty"`
+	// Packs are the installed service packs, by pack id.
+	Packs map[string]PackView `json:"packs,omitempty"`
 	// Pending lists actions being applied, for loading states:
 	// "entry:sys", "entry:tun", "mode", "node:<route>", "test:<route>",
 	// "provider:<id>", "providers", "retake", "add".
@@ -377,6 +379,11 @@ type NodeView struct {
 	// Entry is a composite node's entry as it is now, by what people read:
 	// the node a new connection goes out through. "" when not known.
 	Entry string `json:"entry,omitempty"`
+	// FromConfig says the node comes from the proxy-providers of its
+	// provider's own config, whose routing is in use. Only the core has read
+	// it: bowel doesn't know its server, can't take it out of use, and can't
+	// make a composite node of it.
+	FromConfig bool `json:"fromConfig,omitempty"`
 }
 
 // NodeTest is how a node did on a route's main target. Refused: the test

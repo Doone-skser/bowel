@@ -452,6 +452,7 @@ func (u *UI) tvHome(p *pal) {
 			return label
 		}).Style(style.FontSize(tvSmall), style.FontWeight(600), tvInk(p, p.mute), style.Padding(tvGap+12, 2, 6+tvAir, 2))
 		u.tvGroups(p)
+		u.tvRestoreGroups(p) // ui_tv_restore.go
 		u.tvFullLink(p, i18n.T("全部分组与规则", "All groups and rules"))
 	})
 }

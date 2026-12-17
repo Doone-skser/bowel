@@ -37,6 +37,8 @@ Settings › Background & VPN › "Apps that skip Bowel" is an exclusion list: a
 - A change applies the next time the VPN connects; while the VPN is on, it reconnects at once.
 - The list doesn't choose a node for an app. To send an app through a route group or node of your choice, add an "App" rule to that route group, which needs Android 10 or later; see [Routing by app](routes.md#routing-by-app). An app already on the list can't be given an "App" rule; for an app with a rule that is put on the list afterwards, Bowel says the rule no longer matches.
 - Bowel has no mode that proxies only chosen apps.
+- The system's Wi-Fi sign-in page, which hotels and airports use, always skips Bowel, so you can sign in to such a network with the VPN on. It isn't on the list and doesn't need to be added.
+- The list shows the apps with an icon on the launcher. To leave out an app without one, such as a system app, import its package name (below).
 
 ### Import and export
 

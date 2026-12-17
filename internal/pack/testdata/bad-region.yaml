@@ -1,0 +1,3 @@
+names: {en: Region}
+domains: [example.com]
+policy: {strategy: {region: [us]}}

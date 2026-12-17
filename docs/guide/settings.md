@@ -236,7 +236,7 @@ Keeps local development, the LAN, containers, Tailscale and company VPNs clear o
 | Containers and VMs | `host.docker.internal`, Kubernetes `.svc` and OrbStack `.orb.local` |
 | Public names for local addresses | Services such as `nip.io`, `sslip.io` and `lvh.me` that resolve to local addresses |
 | Tailscale and mesh networks | Peers, MagicDNS, subnet routes and short names, detected as they change |
-| Other VPNs and split DNS | Reads this Mac's VPN routes and split DNS, such as `/etc/resolver` |
+| Other VPNs and split DNS | Reads this Mac's VPN routes and split DNS, such as `/etc/resolver`. A VPN interface that changes more than 4 times in 30 minutes is updated only after it has stayed the same for 5 minutes |
 
 Turn a scenario off only when you do want that kind of internal traffic to go through the proxy (such as reaching a service in `100.64.0.0/10` through a node).
 

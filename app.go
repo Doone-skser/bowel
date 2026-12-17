@@ -39,6 +39,7 @@ import (
 	"github.com/oboo/moho/internal/locate"
 	"github.com/oboo/moho/internal/mihomo"
 	"github.com/oboo/moho/internal/monitor"
+	"github.com/oboo/moho/internal/pack"
 	"github.com/oboo/moho/internal/procinfo"
 	"github.com/oboo/moho/internal/provider"
 	"github.com/oboo/moho/internal/routes"
@@ -55,6 +56,7 @@ type App struct {
 	settings  *settings.Store
 	providers *provider.Store
 	ruleSets  *ruleset.Store
+	packs     *pack.Store // installed service packs (app_packs.go)
 	core      *core.Manager
 	mon       *monitor.Monitor
 	revive    *reviver // starts a core that quit by itself
@@ -243,6 +245,12 @@ func newApp() (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The core reads none of a pack's files: its rules come in the config,
+	// its rule sets are in the rule sets' directory.
+	packs, err := pack.OpenStore(filepath.Join(data, "packs"))
+	if err != nil {
+		return nil, err
+	}
 	bin := bundledCore()
 	tun.CoreDir = filepath.Join(data, "core") // where the core runs, below
 	tunBin := tun.Path(data, core.TunName(filepath.Base(bin)))
@@ -274,7 +282,7 @@ func newApp() (*App, error) {
 		return nil, err
 	}
 	a := &App{
-		dataDir: data, settings: st, providers: ps, ruleSets: sets, core: cm,
+		dataDir: data, settings: st, providers: ps, ruleSets: sets, packs: packs, core: cm,
 		mon:  monitor.New(filepath.Join(data, "stats.json")),
 		loc:  locate.New(filepath.Join(data, "locations.json")),
 		http: &http.Client{Transport: directWhenProxyIsDown(netproxy.Transport())}, coreBin: bin, tunBin: tunBin, probePort: probe,
@@ -288,6 +296,8 @@ func newApp() (*App, error) {
 	a.loadDownloadPicks()
 	a.tunStale.Store(stale)
 	cm.SafePaths = []string{provDir, sets.Dir()} // for a core that is the app's child; see storeDir
+	a.usePacks()
+	a.keepPacks()
 	a.keepRuleSets()
 	a.mon.SkipGroup = core.ProbeGroup // the location probe's own traffic
 	a.mon.FindProcess = procinfo.New().Find
@@ -729,6 +739,7 @@ func (a *App) loop() {
 			a.autoUpdateProviders(time.Now())
 		case <-slow.C:
 			a.autoUpdateRuleSets()
+			a.autoUpdatePacks()
 			a.locateExits(false)
 		}
 	}
@@ -1871,6 +1882,7 @@ func (a *App) updateSettingsAnd(fn func(*settings.Settings), reapply bool) error
 	old := a.settings.Get()
 	next := old.Clone()
 	fn(&next)
+	next.Tidy()
 	if err := next.Validate(); err != nil {
 		return err
 	}
@@ -2496,6 +2508,7 @@ func (a *App) updateAll(ctx context.Context) error {
 func (a *App) autoUpdate() {
 	a.autoUpdateProviders(time.Now())
 	a.autoUpdateRuleSets()
+	a.autoUpdatePacks()
 }
 
 // autoUpdateProviders downloads the subscriptions that are due, and has the
@@ -3232,7 +3245,7 @@ func (a *App) snapshot() Snapshot {
 	snap := Snapshot{
 		Update: a.updateView(), UpdateInfo: a.updateInfo(),
 		Mode: s.Mode, Pending: pending, Version: mygo.App.Version(), RuleCount: a.ruleCount(s),
-		Settings: s, ConfigPath: a.core.ConfigPath(), OpenAtLogin: openAtLogin, LoginNeedsAdmin: loginAdmin, RuleSets: a.ruleSetViews(s),
+		Settings: s, ConfigPath: a.core.ConfigPath(), OpenAtLogin: openAtLogin, LoginNeedsAdmin: loginAdmin, RuleSets: a.ruleSetViews(s), Packs: a.packViews(s),
 		ControllerTCP: a.core.TCPAddr(),
 		CanUndoImport: a.canUndoImport(),
 		Core:          Core{State: string(cs.State), Version: cs.Version, Memory: a.mon.Now().Memory, Error: cs.Error},
@@ -3307,9 +3320,11 @@ func (a *App) snapshot() Snapshot {
 	for _, p := range a.providers.List() {
 		composite[p.ID] = p.Chain != nil
 	}
-	view := func(name string) NodeView {
+	// provider is told, not read from the name: the nodes of a config's own
+	// proxy-providers are its source's, and carry no marker that says so.
+	view := func(name, provider string) NodeView {
 		p := px[name]
-		v := NodeView{Name: name, Display: a.label(provNodes, name), Provider: providerOf(name), Type: p.Type, UDP: p.UDP, History: []int{}}
+		v := NodeView{Name: name, Display: a.label(provNodes, name), Provider: provider, FromConfig: providerOf(name) == "", Type: p.Type, UDP: p.UDP, History: []int{}}
 		v.Routes = make(map[string]NodeTest, len(mains))
 		var check nameCheck
 		checked, known := false, false
@@ -3357,7 +3372,7 @@ func (a *App) snapshot() Snapshot {
 			continue
 		}
 		for _, n := range provNodes[p.ID] {
-			snap.Nodes = append(snap.Nodes, view(n))
+			snap.Nodes = append(snap.Nodes, view(n, p.ID))
 		}
 	}
 
@@ -3431,7 +3446,7 @@ func (a *App) snapshot() Snapshot {
 	// Exit and the user's place.
 	if def := a.route(routes.Default); !def.Direct || def.Policy.Direct && s.Mode == "global" {
 		if n := a.listedNode(nodeNow(px, def, cs), provNodes); n != "" && n != "DIRECT" {
-			snap.Exit = &Exit{Node: n, Where: view(n).Where}
+			snap.Exit = &Exit{Node: n, Where: view(n, providerOf(n)).Where}
 		}
 	}
 	if you != nil {

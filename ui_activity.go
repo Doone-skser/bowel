@@ -129,6 +129,9 @@ type activityUI struct {
 	hold     *ui.Signal[bool]
 	held     []Conn
 	heldSort string
+	// heldBack is whether the hold has kept the rows from the order
+	// they sort to now: the result's line says so (actOrderHeld).
+	heldBack bool
 }
 
 // newActivityUI is the page as it opens: the active connections, by rate.
@@ -338,13 +341,24 @@ func (u *UI) actFiltered() []Conn {
 	a := &u.act
 	sorted := a.sig() + "\x00" + a.sort.Get() + "\x00" + strconv.FormatBool(a.asc.Get())
 	rows := u.actFilter(uiNow())
+	a.heldBack = false
 	if a.hold.Get() && sorted == a.heldSort {
 		// Only the numbers changed: the rows stay where they are, new
 		// ones under them, until the pointer leaves.
-		rows = holdOrder(rows, a.held, func(c Conn) string { return c.ID })
+		held := holdOrder(rows, a.held, func(c Conn) string { return c.ID })
+		a.heldBack = !slices.EqualFunc(rows, held, func(x, y Conn) bool { return x.ID == y.ID })
+		rows = held
 	}
 	a.held, a.heldSort = rows, sorted
 	return rows
+}
+
+// actOrderHeld is whether the rows are held out of the order they sort
+// to now, followed: they would have moved but for the pointer or an
+// open detail.
+func (u *UI) actOrderHeld() bool {
+	u.actRows()
+	return u.act.heldBack
 }
 
 // actRows is actFiltered, followed: the page's memo while it shows.
@@ -580,12 +594,16 @@ func (u *UI) actDeskPage(p *pal) {
 	a := &u.act
 	// Escape closes an open connection's detail; with none open it puts
 	// the window away (view). An open popover of the filter closes first.
-	ui.DynamicOn(func() bool { return u.onPage("activity") && a.open.Get() != "" && !a.pop.Get() }, func(on bool) {
+	ui.DynamicOn(func() bool {
+		return u.onPage("activity") && a.tab.Get() == actTabConns && a.open.Get() != "" && !a.pop.Get()
+	}, func(on bool) {
 		if on {
 			escAway(func() { a.open.Set("") })
 		}
 	})
-	ui.DynamicOn(func() bool { return u.onPage("activity") && a.logOpen.Get() != 0 && !a.pop.Get() }, func(on bool) {
+	ui.DynamicOn(func() bool {
+		return u.onPage("activity") && a.tab.Get() == actTabLogs && a.logOpen.Get() != 0 && !a.pop.Get()
+	}, func(on bool) {
 		if on {
 			escAway(func() { a.logOpen.Set(0) })
 		}
@@ -952,6 +970,20 @@ func (u *UI) actTable(p *pal) {
 		}
 		return out
 	}, nil)
+	// A detail belongs to its row, even offscreen. Once the row leaves
+	// the filtered table, the detail must no longer hold the order.
+	ui.Watch(func() bool {
+		id := a.open.Get()
+		if id == "" {
+			return false
+		}
+		_, present := byID.Get()[id]
+		return !present
+	}, func(gone, _ bool) {
+		if gone {
+			a.open.Set("")
+		}
+	})
 	// A row on its way out shows its last numbers.
 	live := func(cn Conn) func() Conn {
 		last := cn

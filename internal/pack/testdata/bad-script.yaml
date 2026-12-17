@@ -1,0 +1,3 @@
+names: {en: Script}
+domains: [example.com]
+script: {code: "def main(ctx, md): return 'DIRECT'"}

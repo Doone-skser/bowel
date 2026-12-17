@@ -2,6 +2,7 @@ package tun
 
 import (
 	"errors"
+	"net"
 	"os"
 	"os/exec"
 	"runtime"
@@ -97,7 +98,8 @@ func Launch(args []string) int {
 	if err != nil {
 		return launchNoApp
 	}
-	core.Env = append(mihomo.Env(), acl)
+	addrs, _ := net.InterfaceAddrs() // unread, the core makes its own check
+	core.Env = coreEnv(mihomo.Env(), acl, addrs)
 	if err := core.Start(); err != nil {
 		return launchNoCore
 	}

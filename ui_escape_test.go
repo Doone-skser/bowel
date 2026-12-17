@@ -44,16 +44,38 @@ func TestEscapePutsTheWindowAway(t *testing.T) {
 	noUntracked(t, tt)
 }
 
+func escapeWithOpenConnection(t *testing.T) (*UI, *ui.Tester) {
+	t.Helper()
+	u := actUI(t)
+	tt := ui.NewTester(u.view, 1060, 760)
+	tt.Advance(time.Second)
+	if err := tt.Click("api.anthropic.com:443"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	if !tt.HasText("复制域名") {
+		t.Fatal("connection detail did not open")
+	}
+	return u, tt
+}
+
+// With the expanded connection gone there is no detail to close.
+func TestEscapeAfterConnectionLeaves(t *testing.T) {
+	u, tt := escapeWithOpenConnection(t)
+	u.act.apply(nil, nil)
+	tt.Advance(time.Second)
+	tt.ClickAt(ui.Point{X: 1040, Y: 740})
+	escape(tt)
+	if u.closes != 1 {
+		t.Fatal("Escape did not hide the window after the connection left")
+	}
+}
+
 // TestEscapeInTheLog: an open connection closes first; a text field keeps
 // Escape while it has the focus (a search field clears on it), and the
 // window has it again once the focus leaves.
 func TestEscapeInTheLog(t *testing.T) {
-	u := fixtureUI()
-	u.page.Set("activity")
-	tt := ui.NewTester(u.view, 1060, 760)
-	tt.Advance(time.Second)
-	u.act.open.Set("x")
-	tt.Frame()
+	u, tt := escapeWithOpenConnection(t)
 	escape(tt)
 	if u.act.open.Peek() != "" || u.closes != 0 {
 		t.Fatalf("Escape with a connection open: open %q closes %d", u.act.open, u.closes)
@@ -80,7 +102,6 @@ func TestEscapeInTheLog(t *testing.T) {
 	}
 	// Words that match a value (the app Arc) list it: Escape clears
 	// them all the same, and the list goes with them.
-	u.act.apply(actFixtureConns(), nil)
 	tt.Type("arc")
 	tt.Advance(time.Second)
 	if !tt.HasText("筛选为") {

@@ -1,0 +1,3 @@
+names: {en: Ports}
+domains: [example.com]
+ports: [6881-6889]

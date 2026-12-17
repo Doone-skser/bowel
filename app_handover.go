@@ -18,6 +18,17 @@ package main
 // is: the system proxy keeps pointing at the port, so for that second
 // connections fail and do not leak, though what TUN carries goes direct.
 //
+// A core known to have been started with other memory limits than this
+// version's (mihomo.Env) is replaced as well: they are in its environment,
+// which can't be changed while it runs, and a core under a limit too low
+// for it collects garbage without pause (issue 614). The marker says what
+// they were, and where an earlier version's does not, the process's own
+// environment is read. A core whose limits neither tells is taken over.
+// So is any while TUN is on, whatever its limits, and on purpose: replacing
+// it would send what TUN carries out directly for about a second, a locked
+// route group's traffic included, which is worse than a busy core. It
+// keeps its limits until it is next started for another reason.
+//
 // Under TUN the core runs with rights the app does not have: on macOS and
 // Linux a copy that is setuid root, which the app may still signal. Its
 // TUN device, its routes and the system's DNS servers, which point into
@@ -53,6 +64,8 @@ import (
 
 	"github.com/oboo/moho/internal/core"
 	"github.com/oboo/moho/internal/i18n"
+	"github.com/oboo/moho/internal/mihomo"
+	"github.com/oboo/moho/internal/procinfo"
 	"github.com/oboo/moho/internal/tun"
 )
 
@@ -75,6 +88,9 @@ type handover struct {
 	// version takes over only the core it would start itself.
 	Bin string    `json:"bin"`
 	At  time.Time `json:"at"`
+	// Limits are what the core was started with, by whichever version did.
+	// Versions up to 0.5.7 did not say.
+	Limits mihomo.Limits `json:"limits,omitzero"`
 	// ID names this hand-over's claim (claimHandover).
 	ID string `json:"id"`
 }
@@ -87,7 +103,10 @@ var osHandover = struct {
 	// ask asks the user whether to stop the proxy that was left running,
 	// and is true only when they said so.
 	ask func() bool
-}{guard: startGuard, ask: askStopLeftCore}
+	// environ is the environment a process was started with, nil when it
+	// can't be read.
+	environ func(pid int) []string
+}{guard: startGuard, ask: askStopLeftCore, environ: procinfo.Environ}
 
 func handoverPath(dataDir string) string { return filepath.Join(dataDir, handoverMarker) }
 
@@ -182,7 +201,7 @@ func (a *App) handOver() bool {
 	// The marker first: a core that runs on with nothing naming it would
 	// be no one's.
 	dropClaims(a.dataDir)
-	h := handover{PID: st.PID, Bin: a.core.BinPath(), At: time.Now(), ID: randomID()}
+	h := handover{PID: st.PID, Bin: a.core.BinPath(), At: time.Now(), ID: randomID(), Limits: a.core.Limits()}
 	if err := writeHandover(a.dataDir, h); err != nil {
 		log.Println("handover:", err)
 		return false
@@ -193,7 +212,7 @@ func (a *App) handOver() bool {
 			return false
 		}
 		// The core was replaced in between: name the one that was let go.
-		h.PID, h.Bin = pid, a.core.BinPath()
+		h.PID, h.Bin, h.Limits = pid, a.core.BinPath(), a.core.Limits()
 		if err := writeHandover(a.dataDir, h); err != nil {
 			log.Println("handover:", err)
 		}
@@ -214,9 +233,10 @@ func (a *App) handOver() bool {
 }
 
 // takeOverCore takes the core the last version left running, if it left
-// one and it is the core this version would run. Before the first config
-// is applied, which then reloads that core where it would have started
-// one; a core it does not take is replaced by that start.
+// one and it is the core this version would run, with limits it may keep.
+// Before the first config is applied, which then reloads that core where
+// it would have started one; a core it does not take is replaced by that
+// start.
 func (a *App) takeOverCore() {
 	platformTakeOver(a) // Android: the VPN's, when the system ended the app
 	h, ok := claimHandover(a.dataDir)
@@ -225,15 +245,40 @@ func (a *App) takeOverCore() {
 	}
 	bin := a.core.BinPath()
 	took := false
-	if h.Bin == bin {
+	if h.Bin == bin && a.keepLimits(&h) {
 		// The version the file states now: on Linux and Windows an update
 		// replaced the bundled core in place, and a core of another version
 		// than this app ships is not taken over. Not knowing it, neither.
 		if want := tun.Version(bin); want != "" {
+			a.core.SetLimits(h.Limits)
 			took = a.core.TakeOver(h.PID, want)
 		}
 	}
 	log.Printf("handover: core %d (%s) left %s ago, taken over: %v", h.PID, h.Bin, time.Since(h.At).Round(time.Second), took)
+}
+
+// keepLimits is whether the core h names may run on with the limits it was
+// started with, which it puts in h when h does not say and they can be
+// read: not when they are known to differ from what this version would
+// start it with, the user's own GOMEMLIMIT and GOGC included, unless TUN
+// is on (see the top). The copy TUN runs on is setuid root on macOS and
+// Linux, so its environment can't be read; it may run with TUN off too.
+func (a *App) keepLimits(h *handover) bool {
+	if !h.Limits.Known() {
+		h.Limits = mihomo.LimitsIn(osHandover.environ(h.PID))
+	}
+	want := mihomo.LimitsIn(mihomo.Env())
+	switch {
+	case !h.Limits.Known():
+		log.Printf("handover: core %d does not tell its memory limits, keeping it", h.PID)
+	case h.Limits == want:
+	case a.tunWanted(a.settings.Get()):
+		log.Printf("handover: core %d was started with %+v, now %+v; keeping it, as TUN is on", h.PID, h.Limits, want)
+	default:
+		log.Printf("handover: core %d was started with %+v, now %+v; replacing it", h.PID, h.Limits, want)
+		return false
+	}
+	return true
 }
 
 // runHandoverGuard is the guard: it ends once the new version has taken

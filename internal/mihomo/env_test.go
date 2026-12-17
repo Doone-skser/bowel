@@ -17,4 +17,7 @@ func TestEnvKeepsTheUsers(t *testing.T) {
 	if env := Env(); slices.Contains(env, "GOMEMLIMIT="+memLimit) || slices.Contains(env, "GOGC="+gcGrowth) {
 		t.Errorf("bowel's limits replace the user's: %v", env)
 	}
+	if l := LimitsIn(Env()); l != (Limits{"1GiB", "200"}) {
+		t.Errorf("limits of that environment: %+v", l)
+	}
 }

@@ -2,9 +2,12 @@ package routes
 
 import (
 	"encoding/json"
+	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func groupOf(t *testing.T, all []Route, id string) Route {
@@ -900,7 +903,7 @@ func TestRestoreGroup(t *testing.T) {
 	if got := p.Restorable(); !slices.Equal(got, []string{"media"}) {
 		t.Fatalf("restorable %q, want media", got)
 	}
-	if !p.RestoreGroup(users, "media") {
+	if !p.RestoreGroup(users, "media", Restore{}) {
 		t.Fatal("media not restored")
 	}
 	all := Build(p, users)
@@ -928,11 +931,11 @@ func TestRestoreGroup(t *testing.T) {
 	if slices.ContainsFunc(p.Services, func(s ServiceConf) bool { return s.ID == "youtube" }) {
 		t.Errorf("YouTube's entry stayed: %+v", p.Services)
 	}
-	if len(p.Restorable()) != 0 || p.RestoreGroup(users, "media") {
+	if len(p.Restorable()) != 0 || p.RestoreGroup(users, "media", Restore{}) {
 		t.Error("media restored twice")
 	}
 	for _, id := range []string{Default, "direct", Reject, g, "nope"} {
-		if p.RestoreGroup(users, id) {
+		if p.RestoreGroup(users, id, Restore{}) {
 			t.Errorf("%s restored", id)
 		}
 	}
@@ -940,13 +943,13 @@ func TestRestoreGroup(t *testing.T) {
 	// as a new group would.
 	p.DeleteGroup(users, "dev", Default)
 	p.RenameGroup(g, "开发")
-	if !p.RestoreGroup(users, "dev") || Title(groupOf(t, Build(p, users), "dev")) != "开发 2" {
+	if !p.RestoreGroup(users, "dev", Restore{}) || Title(groupOf(t, Build(p, users), "dev")) != "开发 2" {
 		t.Errorf("dev came back as %q", Title(groupOf(t, Build(p, users), "dev")))
 	}
 	// With none of the template's movable groups before it left, it goes
 	// after 拦截, as shipped.
 	p.DeleteGroup(users, "ai", Default)
-	if !p.RestoreGroup(users, "ai") || !slices.Equal(p.GroupOrder()[:3], []string{Default, Reject, "ai"}) {
+	if !p.RestoreGroup(users, "ai", Restore{}) || !slices.Equal(p.GroupOrder()[:3], []string{Default, Reject, "ai"}) {
 		t.Errorf("ai came back at %q", p.GroupOrder())
 	}
 }
@@ -1011,5 +1014,217 @@ func TestGroupsFollowDefault(t *testing.T) {
 	}
 	if err := p.Check(); err != nil {
 		t.Error(err)
+	}
+}
+
+// at sets Now to t for the test.
+func at(t *testing.T, when time.Time) {
+	t.Helper()
+	was := Now
+	Now = func() time.Time { return when }
+	t.Cleanup(func() { Now = was })
+}
+
+// TestRemovedRecord: deleting a template group keeps it as it was: its
+// name, policy with 拦下 QUIC, exit lock, the time, the group before it and
+// where the rules of its 我添加的 went. A group of the user's leaves none,
+// and the plan keeps the record through JSON and Clone.
+func TestRemovedRecord(t *testing.T) {
+	day := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	at(t, day)
+	var p Plan
+	g := p.AddGroup(nil, "我的")
+	p.RenameGroup("media", "视频")
+	p.SetStrategy("media", ModeOrder, "hk")
+	p.ChangePolicy("media", func(q *Policy) { q.Order = []string{"hk", "jp"} })
+	p.SetBlockQUIC("media", true)
+	p.SetLocked("media", true)
+	users := []UserRule{
+		{Kind: KindSuffix, Value: "mine.example", Route: "media"},
+		{Kind: KindSuffix, Value: "yt.example", Route: "media", Service: "youtube"},
+	}
+	if !p.DeleteGroup(users, "media", "dev") {
+		t.Fatal("media not deleted")
+	}
+	if len(p.Removed) != 1 {
+		t.Fatalf("removed %+v", p.Removed)
+	}
+	r := p.Removed[0]
+	if r.Group.ID != "media" || r.Group.Name != "视频" || !r.Group.Locked || !r.Group.Policy.BlockQUIC ||
+		r.Group.Policy.Mode != ModeOrder || !slices.Equal(r.Group.Policy.Order, []string{"hk", "jp"}) {
+		t.Errorf("group kept as %+v", r.Group)
+	}
+	if !r.At.Equal(day) || r.After != "ai" {
+		t.Errorf("kept at %v after %q", r.At, r.After)
+	}
+	if want := []UserRule{{Kind: KindSuffix, Value: "mine.example", Route: "dev"}}; !slices.Equal(r.Handed, want) {
+		t.Errorf("handed %+v, want %+v", r.Handed, want)
+	}
+	if got, ok := p.Deleted("media"); !ok || got.Group.Name != "视频" {
+		t.Errorf("Deleted: %+v %v", got, ok)
+	}
+	// A group of the user's leaves nothing to restore.
+	p.DeleteGroup(users, g, Default)
+	if len(p.Removed) != 1 {
+		t.Errorf("a group of the user's was kept: %+v", p.Removed)
+	}
+	// Dropped with its rules: kept, with nothing handed on.
+	users, _, _ = p.DropGroup(users, "dev", Default)
+	if d, ok := p.Deleted("dev"); !ok || len(d.Handed) != 0 {
+		t.Errorf("dropped dev kept as %+v %v", d, ok)
+	}
+	if err := p.Check(); err != nil {
+		t.Error(err)
+	}
+	b, err := json.Marshal(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back Plan
+	if err := json.Unmarshal(b, &back); err != nil || !reflect.DeepEqual(back.Removed, p.Removed) {
+		t.Errorf("through JSON: %+v, %v", back.Removed, err)
+	}
+	c := p.Clone()
+	c.Removed[0].Group.Policy.Order[0] = "x"
+	c.Removed[0].Handed[0].Value = "x"
+	if p.Removed[0].Group.Policy.Order[0] != "hk" || p.Removed[0].Handed[0].Value != "mine.example" {
+		t.Error("Clone shares the record")
+	}
+	if b, _ := json.Marshal(Plan{}); strings.Contains(string(b), "removed") {
+		t.Errorf("an empty plan says %s", b)
+	}
+}
+
+// TestRemovedKeeps: at most MaxRemoved records, the newest; one older than
+// KeepRemoved goes at the next delete, and is not used meanwhile. A
+// group deleted again keeps only its latest record.
+func TestRemovedKeeps(t *testing.T) {
+	day := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	at(t, day)
+	var p Plan
+	for i := range MaxRemoved + 5 { // from a later version, say: not the template's
+		p.Removed = append(p.Removed, RemovedGroup{Group: GroupConf{ID: fmt.Sprintf("x%d", i)}, At: day.Add(-time.Duration(MaxRemoved+5-i) * time.Hour)})
+	}
+	p.DeleteGroup(nil, "ai", Default)
+	if len(p.Removed) != MaxRemoved || p.Removed[MaxRemoved-1].Group.ID != "ai" || p.Removed[0].Group.ID != "x6" {
+		t.Fatalf("kept %d, first %q, last %q", len(p.Removed), p.Removed[0].Group.ID, p.Removed[len(p.Removed)-1].Group.ID)
+	}
+	if err := p.Check(); err != nil {
+		t.Errorf("records of groups this version doesn't know: %v", err)
+	}
+	// Deleted again after a restore: one record, the latest.
+	p.RestoreGroup(nil, "ai", Restore{})
+	p.DeleteGroup(nil, "ai", Default)
+	if n := len(slices.DeleteFunc(slices.Clone(p.Removed), func(r RemovedGroup) bool { return r.Group.ID != "ai" })); n != 1 {
+		t.Errorf("ai kept %d times", n)
+	}
+
+	var q Plan
+	q.SetLocked("dev", true)
+	q.DeleteGroup(nil, "dev", Default)
+	at(t, day.Add(KeepRemoved+time.Hour))
+	if _, ok := q.Deleted("dev"); ok {
+		t.Error("a record past KeepRemoved is used")
+	}
+	q.DeleteGroup(nil, "ai", Default)
+	if len(q.Removed) != 1 || q.Removed[0].Group.ID != "ai" {
+		t.Errorf("past KeepRemoved still kept: %+v", q.Removed)
+	}
+	// Restored without a record: as before, on the fastest of every node.
+	if !q.RestoreGroup(nil, "dev", Restore{}) || q.Locked("dev") || q.Policy("dev").Mode != "" {
+		t.Errorf("dev came back as %+v locked %v", q.Policy("dev"), q.Locked("dev"))
+	}
+
+	// Malformed records are refused.
+	for _, bad := range [][]RemovedGroup{
+		{{Group: GroupConf{ID: ""}, At: day}},
+		{{Group: GroupConf{ID: Default}, At: day}},
+		{{Group: GroupConf{ID: "ai"}, At: day}, {Group: GroupConf{ID: "ai"}, At: day}},
+		{{Group: GroupConf{ID: "ai", Policy: Policy{Mode: "nope"}}, At: day}},
+	} {
+		if err := (Plan{Removed: bad}).Check(); err == nil {
+			t.Errorf("Check passed %+v", bad)
+		}
+	}
+}
+
+// TestRestoreApplies: a group restored from its record gets back its name,
+// policy, exit lock and 拦下 QUIC and its place after the group before it,
+// and the record goes. Picks of nodes that are gone are dropped: the fixed
+// node, those in the order and those of the range; the range's regions
+// stay. Nil keeps every pick.
+func TestRestoreApplies(t *testing.T) {
+	at(t, time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC))
+	var p Plan
+	p.RenameGroup("media", "视频")
+	p.ChangePolicy("media", func(q *Policy) {
+		*q = Policy{Mode: ModeFixed, Fixed: "gone", Order: []string{"a", "gone", "b"}, Nodes: []string{"gone"}, Regions: []string{"JP"}, BlockQUIC: true}
+	})
+	p.SetLocked("media", true)
+	p.MoveGroup("ai", "dev") // Default, Reject, media, dev, ai: after 拦截, not after AI 服务 as in the template
+	p.DeleteGroup(nil, "media", Default)
+	keep := p.Clone()
+	live := func(n string) bool { return n == "a" || n == "b" }
+	if !p.RestoreGroup(nil, "media", Restore{Node: live}) {
+		t.Fatal("media not restored")
+	}
+	if got := p.GroupOrder(); !slices.Equal(got[:5], []string{Default, Reject, "media", "dev", "ai"}) {
+		t.Errorf("order %q", got)
+	}
+	q := p.Policy("media")
+	if q.Mode != ModeFixed || q.Fixed != "" || !slices.Equal(q.Order, []string{"a", "b"}) || q.Nodes != nil || !slices.Equal(q.Regions, []string{"JP"}) || !q.BlockQUIC {
+		t.Errorf("policy came back as %+v", q)
+	}
+	if !p.Locked("media") || Title(groupOf(t, Build(p, nil), "media")) != "视频" {
+		t.Errorf("lock %v, name %q", p.Locked("media"), Title(groupOf(t, Build(p, nil), "media")))
+	}
+	if len(p.Removed) != 0 {
+		t.Errorf("the record stayed: %+v", p.Removed)
+	}
+	// Without the nodes known, every pick stays.
+	keep.RestoreGroup(nil, "media", Restore{})
+	if q := keep.Policy("media"); q.Fixed != "gone" || len(q.Order) != 3 || !slices.Equal(q.Nodes, []string{"gone"}) {
+		t.Errorf("policy without nodes known: %+v", q)
+	}
+	// Its name taken meanwhile: numbered.
+	p.DeleteGroup(nil, "media", Default)
+	p.RenameGroup("dev", "视频")
+	p.RestoreGroup(nil, "media", Restore{})
+	if n := Title(groupOf(t, Build(p, nil), "media")); n != "视频 2" {
+		t.Errorf("came back as %q", n)
+	}
+}
+
+// TestRestoreMovesBack: the rules handed on from its 我添加的 stay where
+// they went, unless MoveBack, which brings back those still there; one
+// moved on since, or put in a service, stays.
+func TestRestoreMovesBack(t *testing.T) {
+	at(t, time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC))
+	fresh := func() (Plan, []UserRule) {
+		var p Plan
+		users := []UserRule{
+			{Kind: KindSuffix, Value: "one.example", Route: "media"},
+			{Kind: KindSuffix, Value: "two.example", Route: "media"},
+			{Kind: KindSuffix, Value: "dev.example", Route: "dev"},
+		}
+		p.DeleteGroup(users, "media", "dev")
+		users[1].Route = "ai" // moved on since
+		return p, users
+	}
+	p, users := fresh()
+	if h := p.Handed(users, "media"); len(h) != 1 || h[0].Value != "one.example" {
+		t.Errorf("handed still there: %+v", h)
+	}
+	p.RestoreGroup(users, "media", Restore{})
+	if users[0].Route != "dev" || users[1].Route != "ai" {
+		t.Errorf("rules moved without MoveBack: %+v", users)
+	}
+	p, users = fresh()
+	p.RestoreGroup(users, "media", Restore{MoveBack: true})
+	if users[0].Route != "media" || users[1].Route != "ai" || users[2].Route != "dev" {
+		t.Errorf("with MoveBack: %+v", users)
+	}
+	if h := p.Handed(users, "media"); h != nil {
+		t.Errorf("handed after the restore: %+v", h)
 	}
 }

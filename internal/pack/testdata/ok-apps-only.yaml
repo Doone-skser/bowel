@@ -1,0 +1,8 @@
+# Only applications: all of their traffic.
+name: Code editors
+apps:
+  windows: [Code.exe, Cursor.exe]
+  macos: [Visual Studio Code.app, {name: Cursor.app, id: com.todesktop.230313mzl4w4u92}]
+  linux: [code, cursor]
+policy:
+  group: dev

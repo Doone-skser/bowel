@@ -36,6 +36,17 @@ Two more choices use none of the group's own nodes. Its node strategy is kept an
 
 Test all, in the node list, measures every node again.
 
+### Block QUIC
+
+A group that goes by a node has a Block QUIC switch under its strategy, off by default. On, the group's QUIC (UDP 443, which HTTP/3 uses) is refused, and sites and apps fall back to TCP, still through the group's node. When a node throttles or drops UDP, or carries none, this is often steadier.
+
+- It is this group's alone: other groups' QUIC, and direct QUIC, are untouched.
+- Some voice, video call and other real-time features use UDP 443 and may be affected.
+- Only UDP 443 counts; QUIC on another port is not among it.
+- While the group goes direct (or follows an Other that goes direct) it does nothing: the switch is hidden and the setting kept. Direct and Block have no such switch, and neither does a Provider config's own routing.
+- It goes with the exit lock: the lock refuses the UDP the node can't carry, this the group's QUIC.
+- From the command line: `bowel route quic <group> on`; agents use `blockQuic` of `set_route_strategy`.
+
 ## Test sites
 
 Delay depends on where it is measured, so each group has test sites of its own. Open Test sites in the group's node list:
@@ -116,6 +127,18 @@ Open a route group; on a service you can:
 - Matching traffic goes by the group it is in, tried where it stands like the group's other rules: groups above go first.
 - A rule set from a link updates daily, or with Update; a local file doesn't update by itself, and has Read again. When an update fails, the last rules stay in use.
 - It moves, turns off and goes like any other service; only its rules are kept by the source and can't be edited one by one.
+
+### Service packs
+
+A service pack is one service written down by someone else: its sites, its rule sets, the apps whose traffic is all of it, and what exit it needs. ＋ Import service pack (next to ＋ Import rule set) takes a link or a local `.yaml` / `.json` file; GitHub and gist page links work too. A service pack pasted into Import rule set, or dropped on the window, is recognised and offered as a pack.
+
+Nothing is added before you confirm. The panel shows where the pack comes from, the group it goes into (one named in the pack, a new group named after the service, or one you pick), the apps on each platform with what an app means (all of its traffic, wherever it connects), how many sites and rule sets and where the rule sets come from, and which rules now in other services it takes over, such as "chatgpt.com and 4 more are now in OpenAI and will be here after import". The exit it asks for (a region, the exit lock, blocking QUIC) is filled in and can be changed; it applies to the whole group. Settings this version doesn't support yet are listed as ignored. Cancel leaves nothing behind.
+
+- After import it is a service like the built-in ones: turn rules off one by one, move it, turn it off. Its apps are tried first, before rule sets and site rules.
+- It updates daily, or with Update. An update changes only the rules; the exit settings and your changes stay. Apps an update adds don't take effect until you agree on the service.
+- Delete service pack removes its file, rules and rule sets, and gives rules it took over back to the services they came from.
+- While routing comes from an imported config, packs are installed but paused, like the rest of Bowel's routing.
+- Backups carry service packs.
 
 ### Order, and rules that never match
 

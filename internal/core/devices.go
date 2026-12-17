@@ -37,12 +37,13 @@ func heldFor(all []routes.Route, id string) bool {
 }
 
 // heldLine is a line of a held group's part of the list, below the first
-// group that is not held, with the target it was given and whether a UDP
-// hold went after it.
+// group that is not held, with the target it was given, whether a UDP
+// hold went after it and whether its QUIC was refused before it.
 type heldLine struct {
 	line   routes.Line
 	target string
 	hold   bool
+	quic   bool
 }
 
 // deviceRules are the lines of the devices: top goes before every other
@@ -84,9 +85,19 @@ func deviceRules(in Input, held []heldLine, guard bool) (top, section []string) 
 			if t == target {
 				continue // it goes there anyway, and the device's own hold holds it
 			}
+			if h.quic {
+				section = append(section, "AND,(("+src+"),(NETWORK,UDP),(DST-PORT,"+quicPort+"),("+sub+")),REJECT")
+			}
 			section = append(section, "AND,(("+src+"),("+sub+")),"+t)
 			if h.hold {
 				section = append(section, "AND,(("+src+"),(NETWORK,UDP),("+sub+")),REJECT")
+			}
+		}
+		// The device is one of the group's members: its QUIC is the
+		// group's, refused before its rule as a rule's is.
+		if blocksQUIC(in.Routes, d.Route, target) {
+			if block, ok := quicBlock(src); ok {
+				section = append(section, block)
 			}
 		}
 		section = append(section, src+","+target)

@@ -180,7 +180,7 @@ func TestTUIGroups(t *testing.T) {
 	}
 	// Every key is in the help.
 	keys(ui, "?")
-	for _, want := range []string{"[n] New group", "[R] Rename", "[d] Delete group", "[e] Test sites", "[o] Backup order"} {
+	for _, want := range []string{"[n] New group", "[R] Rename", "[d] Delete group", "[e] Test sites", "[Q] Block QUIC", "[o] Backup order"} {
 		if !strings.Contains(text(ui), want) {
 			t.Errorf("the help lacks %q:\n%s", want, text(ui))
 		}
@@ -202,5 +202,26 @@ func TestTUIRestoreGroup(t *testing.T) {
 	keys(ui, "?")
 	if !strings.Contains(text(ui), "[u] Restore group") {
 		t.Errorf("the help lacks u:\n%s", text(ui))
+	}
+}
+
+// TestTUIBlockQUIC: Q on a route's row turns 拦下 QUIC on or off; on one
+// that goes direct it says why it does nothing, and calls nothing.
+func TestTUIBlockQUIC(t *testing.T) {
+	ui, calls := groupScreen(t)
+	keys(ui, "jjjjj") // AI
+	keys(ui, "Q")
+	if !slices.Contains(*calls, `set_route_strategy {"blockQuic":true,"route":"ai"}`) {
+		t.Errorf("Q on AI: %v", *calls)
+	}
+	if ui.w = 240; !strings.Contains(text(ui), "[Q] Block QUIC") {
+		t.Errorf("the bar lacks Q:\n%s", text(ui))
+	}
+	ui.w = 100
+	n := len(*calls)
+	keys(ui, "j") // Direct
+	keys(ui, "Q")
+	if slices.ContainsFunc((*calls)[n:], func(c string) bool { return strings.Contains(c, "blockQuic") }) || !strings.Contains(text(ui), "blocking QUIC does nothing") {
+		t.Errorf("Q on Direct: %v\n%s", (*calls)[n:], text(ui))
 	}
 }

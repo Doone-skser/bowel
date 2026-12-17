@@ -221,7 +221,8 @@ func TestCoreOutlivesTheApp(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(exe, "-test.run=^TestLetGoAndExit$", "-test.count=1", "-test.v")
-	cmd.Env = append(os.Environ(), letGoEnv+"="+dir)
+	// The core outlives that process, for this one: it ends with this one.
+	cmd.Env = append(os.Environ(), letGoEnv+"="+dir, testOwnerEnv+"="+strconv.Itoa(os.Getpid()))
 	out, err := cmd.Output()
 	var pid, port int
 	if m := regexp.MustCompile(`let go: pid=(\d+) port=(\d+)`).FindStringSubmatch(string(out)); m != nil {

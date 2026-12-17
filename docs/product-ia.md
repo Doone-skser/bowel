@@ -350,7 +350,7 @@ Moho
 | **谁发的** 应用 | 一个程序的全部流量，不管它连哪：遥测、更新、换了域名的接口都跟着走 | `PROCESS-NAME`；macOS 认整个 .app，用 `PROCESS-PATH-WILDCARD`；Android 上 `PROCESS-NAME` 认包名 | 桌面有（`KindApp`），Android 10 起也有（#234）；但只是规则编辑器里的一种规则，内置服务没有 |
 | **哪台设备** | 网关上的电视走流媒体节点；某台设备直连或拦截 | `SRC-IP-CIDR`（没有按硬件地址的规则） | 网关认得设备、会发地址（`app_devices.go`、`internal/dhcp`），但不按设备分流 |
 | **从哪进** 入口 | 给命令行工具、专用浏览器窗口一扇只通一个路由组的门 | 监听器的 `proxy:`（不经过规则）；`IN-PORT` `IN-NAME` `IN-TYPE` | 有专用端口（`core.ExtraPort`）：一个本机端口绑一个路由组，规则和模式都不看。只能用命令行设（`bowel settings set extraPorts`），界面里没有 |
-| **什么协议** | SSH 的 22 端口、BT 的 DHT 端口；拦下 QUIC；给语音和游戏挑能走 UDP 的节点 | `NETWORK` `DST-PORT` `SRC-PORT`，用 `AND` 组合 | 一部分：规则编辑器里的「端口」规则（`KindPort`，#372），写成 `DST-PORT` 或 `AND,((NETWORK,UDP),(DST-PORT,…))`，53、80、443 不能写；还没有服务 › 端口一栏。出口锁定在内部用 `AND,((NETWORK,UDP),(<规则>)),REJECT` 拦下节点带不了的 UDP |
+| **什么协议** | SSH 的 22 端口、BT 的 DHT 端口；拦下 QUIC；给语音和游戏挑能走 UDP 的节点 | `NETWORK` `DST-PORT` `SRC-PORT`，用 `AND` 组合 | 一部分：规则编辑器里的「端口」规则（`KindPort`，#372），写成 `DST-PORT` 或 `AND,((NETWORK,UDP),(DST-PORT,…))`，53、80、443 不能写；还没有服务 › 端口一栏。出口锁定在内部用 `AND,((NETWORK,UDP),(<规则>)),REJECT` 拦下节点带不了的 UDP；路由组的「拦下 QUIC」已做（#491，`routes.Policy.BlockQUIC`） |
 
 桌面和 Android 用的 mihomo（v1.19.34）都支持上面这些写法。
 

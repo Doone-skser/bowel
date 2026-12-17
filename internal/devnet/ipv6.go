@@ -42,8 +42,11 @@ const (
 var ipv6Public = netip.MustParsePrefix("2000::/3")
 
 // ipv6Targets are public resolvers, tried together so that one blocked on
-// this network doesn't count against it. Any that answers will do.
-var ipv6Targets = []string{"[2400:3200::1]:53", "[2606:4700:4700::1111]:53", "[2001:4860:4860::8888]:53"}
+// this network doesn't count against it. Any that answers will do. They are
+// tried on 443, where all three serve HTTPS, and not on 53: on Windows TUN
+// runs with strict-route, whose firewall rules refuse port 53 outside the
+// TUN to every process but the core, this one included (#622).
+var ipv6Targets = []string{"[2400:3200::1]:443", "[2606:4700:4700::1111]:443", "[2001:4860:4860::8888]:443"}
 
 // ipv6Iface is an interface with its public IPv6 addresses.
 type ipv6Iface struct {

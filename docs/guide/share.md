@@ -54,6 +54,12 @@ Clicking such a link (a button on a web page, a link in a chat) opens Bowel to a
 - A link that can't be used shows Can't open this link with the reason, such as "Only subscription addresses starting with https are taken".
 - It works on Windows, macOS, Linux and Android. On Windows the installer registers the scheme; a copy run without installing registers it itself the first time it starts.
 
-Agreed but not built yet: `bowel://add-pack?url=<service pack link>` to import a service pack (a set of site rules, rule sets and apps), which the current version answers with "This version of Bowel can't import service packs yet"; and a setting to let Bowel take `clash://install-config` as well, off by default.
+```text
+bowel://add-pack?url=<service pack link>
+```
+
+Opens Bowel to import a service pack (a set of site rules, rule sets and apps), under the same rules as `add-provider`: only `https://`, no user name or password, and nothing is added before you confirm in the import panel, which shows what the pack would take. See [Service packs](routes.md#service-packs).
+
+Agreed but not built yet: a setting to let Bowel take `clash://install-config` as well, off by default.
 
 If you have thoughts on the format, [open an issue](https://github.com/21stware/bowel/issues) on GitHub.

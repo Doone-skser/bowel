@@ -250,6 +250,70 @@ func TestImportedRoutingEndToEnd(t *testing.T) {
 	}
 }
 
+// TestImportedSubscriptionNodes: the nodes of the config's own
+// proxy-providers are its source's in the node list too, not only in its
+// count (#615). They keep the core's names, which carry no source, and are
+// no segment of a composite node: bowel's copy of the source lacks them.
+func TestImportedSubscriptionNodes(t *testing.T) {
+	a, _ := routingApp(t, nil)
+	plain := a.providers.List()[0].ID
+	sub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, "proxies:\n  - {name: R1, type: direct}\n  - {name: R2, type: direct}\n")
+	}))
+	t.Cleanup(sub.Close)
+	v, err := a.addProvider(context.Background(), `proxies:
+  - {name: Own, type: direct}
+proxy-providers:
+  remote: {type: http, url: `+sub.URL+`/nodes, interval: 3600}
+proxy-groups:
+  - {name: Select, type: select, proxies: [Own], use: [remote]}
+rules:
+  - MATCH,Select
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.setImportedRouting(v.ID); err != nil {
+		t.Fatal(err)
+	}
+	var snap Snapshot
+	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(200 * time.Millisecond) {
+		a.refresh()
+		if snap = a.snapshot(); provByID(snap.Providers, v.ID).Nodes == 3 {
+			break
+		}
+	}
+	names := func(nodes []NodeView) []string {
+		var out []string
+		for _, n := range nodes {
+			out = append(out, n.Name)
+		}
+		slices.Sort(out)
+		return out
+	}
+	own := "Own" + core.NodeSep + v.ID
+	if got, want := names(provNodesIn(snap.Nodes, v.ID)), []string{own, "R1", "R2"}; !slices.Equal(got, want) {
+		t.Errorf("the source's nodes: %q, want %q", got, want)
+	}
+	ordinary := provNodesIn(snap.Nodes, plain)
+	if len(ordinary) != 3 || len(snap.Nodes) != 6 {
+		t.Errorf("%d nodes of the ordinary subscription, want 3; %d in all, want 6", len(ordinary), len(snap.Nodes))
+	}
+	for _, n := range ordinary {
+		if providerOf(n.Name) != plain || n.FromConfig {
+			t.Errorf("an ordinary subscription's node changed: %+v", n)
+		}
+	}
+	for _, n := range mcpNodes(snap, routes.Default) {
+		if n.Provider == "" {
+			t.Errorf("list_nodes: %s has no provider", n.Name)
+		}
+	}
+	if _, nodes := chainSegments(snap); !slices.Equal(names(nodes[v.ID]), []string{own}) || len(nodes[plain]) != 3 {
+		t.Errorf("a composite node's segments: %q, %q", names(nodes[v.ID]), names(nodes[plain]))
+	}
+}
+
 // TestImportedConnectionNames: list_connections names a connection's route
 // and rule as the window's list does, not only by the route's id, which here
 // is g1, g2 and so on.

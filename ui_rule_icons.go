@@ -81,6 +81,8 @@ func serviceSource(s routes.Service) (*ui.SVG, string) {
 		return builtinIcon, i18n.T("内置", "Built-in")
 	case s.Source != "":
 		return ruleSetIcon, i18n.T("规则集", "Rule set")
+	case s.Pack != "":
+		return ruleSetIcon, i18n.T("服务包", "Service pack")
 	case s.Mine:
 		return mineIcon, i18n.T("你在「活动」里加的规则", "Rules you added in Activity")
 	}

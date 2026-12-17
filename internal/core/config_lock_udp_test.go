@@ -408,6 +408,9 @@ func udpThrough(t *testing.T, port int, to *net.UDPAddr, msg string, wait time.D
 	}
 	defer pc.Close()
 	pkt := append([]byte{0, 0, 0, 1}, to.IP.To4()...)
+	if to.IP.To4() == nil {
+		pkt = append([]byte{0, 0, 0, 4}, to.IP.To16()...)
+	}
 	pkt = binary.BigEndian.AppendUint16(pkt, uint16(to.Port))
 	if _, err := pc.Write(append(pkt, msg...)); err != nil {
 		t.Fatal(err)

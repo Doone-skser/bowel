@@ -17,20 +17,30 @@ import (
 	"github.com/oboo/moho/internal/core"
 	"github.com/oboo/moho/internal/i18n"
 	"github.com/oboo/moho/internal/mihomo"
+	"github.com/oboo/moho/internal/pack"
 	"github.com/oboo/moho/internal/routes"
 	"github.com/oboo/moho/internal/ruleset"
 	"github.com/oboo/moho/internal/settings"
 )
 
-// keepRuleSets clears out the files of sets no service names any more.
+// keepRuleSets clears out the files of sets no service or pack names any
+// more.
 func (a *App) keepRuleSets() {
+	a.ruleSets.Keep(a.ruleSetIDs(a.settings.Get()))
+}
+
+// ruleSetIDs are the rule sets s's services name, a pack's among them.
+func (a *App) ruleSetIDs(s settings.Settings) map[string]bool {
 	ids := map[string]bool{}
-	for _, sv := range a.settings.Get().Routing.Services {
+	for _, sv := range s.Routing.Services {
 		if sv.Source != "" {
 			ids[sv.ID] = true
 		}
 	}
-	a.ruleSets.Keep(ids)
+	for _, ps := range a.packSets(s) {
+		ids[ps.ID] = true
+	}
+	return ids
 }
 
 // ruleSetRefs are the sets the core should load.
@@ -44,17 +54,19 @@ func (a *App) ruleSetRefs(s settings.Settings) []core.RuleSetRef {
 			out = append(out, core.RuleSetRef{ID: sv.ID, Path: a.ruleSets.Path(sv.ID), Behavior: m.Behavior})
 		}
 	}
+	for _, ps := range a.packSets(s) {
+		if m, ok := a.ruleSets.Get(ps.ID); ok && !ps.Off {
+			out = append(out, core.RuleSetRef{ID: ps.ID, Path: a.ruleSets.Path(ps.ID), Behavior: m.Behavior})
+		}
+	}
 	return out
 }
 
 func (a *App) ruleSetViews(s settings.Settings) map[string]RuleSetView {
 	out := map[string]RuleSetView{}
-	for _, sv := range s.Routing.Services {
-		if sv.Source == "" {
-			continue
-		}
-		if m, ok := a.ruleSets.Get(sv.ID); ok {
-			out[sv.ID] = RuleSetView{Count: m.Count, Skipped: m.Skipped, UpdatedAt: m.UpdatedAt, Error: m.Error, Preview: a.ruleSets.Preview(sv.ID)}
+	for id := range a.ruleSetIDs(s) {
+		if m, ok := a.ruleSets.Get(id); ok {
+			out[id] = RuleSetView{Count: m.Count, Skipped: m.Skipped, UpdatedAt: m.UpdatedAt, Error: m.Error, Preview: a.ruleSets.Preview(id)}
 		}
 	}
 	return out
@@ -64,9 +76,30 @@ func (a *App) matchRuleSet(id, host, ip string) (string, bool) {
 	return a.ruleSets.Match(id, host, ip)
 }
 
-// checkRuleSet fetches a source and reads it, saving nothing.
+// checkRuleSet fetches a source and reads it, saving nothing. A service
+// pack, pasted where a rule set is asked for, is told apart (errIsPack).
 func (a *App) checkRuleSet(ctx context.Context, source string) (*ruleset.Checked, error) {
-	return ruleset.Fetch(ctx, a.http, source)
+	data, err := ruleset.FetchData(ctx, a.http, source)
+	if err != nil {
+		return nil, err
+	}
+	if isPack(source, data) {
+		return nil, errIsPack
+	}
+	return ruleset.Read(source, data)
+}
+
+// errIsPack says a source given as a rule set is a service pack.
+var errIsPack = errors.New(i18n.T("这是一个服务包，不是规则集", "This is a service pack, not a rule set"))
+
+// isPack says whether data, from source, is a service pack without a
+// mistake: no rule list or config is, as a pack has none of their fields.
+func isPack(source string, data []byte) bool {
+	if _, target := ruleset.Target(source); target != "" {
+		return false
+	}
+	p, fs := pack.Check(data, pack.Import)
+	return p != nil && fs.Errors() == 0 && p.Kind() == pack.KindService
 }
 
 // pickRuleSetFile asks for a file; "" if none was chosen.
@@ -120,22 +153,16 @@ func (a *App) updateRuleSet(ctx context.Context, id string) error {
 	done := a.begin("ruleset:" + id)
 	defer done()
 	defer a.emit()
-	var conf *routes.ServiceConf
-	s := a.settings.Get()
-	for i := range s.Routing.Services {
-		if sv := &s.Routing.Services[i]; sv.ID == id && sv.Source != "" {
-			conf = sv
-		}
-	}
-	if conf == nil {
+	source, off, ok := a.ruleSetSource(a.settings.Get(), id)
+	if !ok {
 		return errors.New(i18n.T("没有这个规则集", "No such rule set"))
 	}
 	_, had := a.ruleSets.Get(id)
-	if err := a.ruleSets.Update(ctx, a.http, id, conf.Source); err != nil {
+	if err := a.ruleSets.Update(ctx, a.http, id, source); err != nil {
 		return err
 	}
 	switch {
-	case conf.Off:
+	case off:
 		return nil
 	case !had: // the core's config doesn't name it yet
 		return a.applyConfig()
@@ -154,6 +181,14 @@ func (a *App) autoUpdateRuleSets() {
 		}
 		if err := a.updateRuleSet(context.Background(), sv.ID); err != nil {
 			log.Println("rule set:", sv.Name, err)
+		}
+	}
+	for _, ps := range a.packSets(a.settings.Get()) {
+		if ps.Off || ruleset.Local(ps.Source) || !a.ruleSets.Stale(ps.ID, now) {
+			continue
+		}
+		if err := a.updateRuleSet(context.Background(), ps.ID); err != nil {
+			log.Println("rule set:", ps.ID, err)
 		}
 	}
 }

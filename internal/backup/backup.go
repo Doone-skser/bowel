@@ -55,6 +55,11 @@ type Bundle struct {
 	// its id.
 	RuleSets     json.RawMessage
 	RuleSetFiles map[string][]byte
+	// Packs is the installed service packs' meta by id; PackFiles, each
+	// one's file. A file without them is read by a version without packs
+	// as before: it leaves what it doesn't know alone.
+	Packs     json.RawMessage
+	PackFiles map[string][]byte
 }
 
 // failure is an error said in the interface's language when it is shown.
@@ -129,6 +134,12 @@ func Encode(b Bundle, password string) ([]byte, error) {
 		{"providers/index.json", orJSON(b.Providers, "[]")},
 		{"rulesets/index.json", orJSON(b.RuleSets, "{}")},
 	}
+	if len(b.PackFiles) > 0 {
+		entries = append(entries, struct {
+			name string
+			data []byte
+		}{"packs/index.json", orJSON(b.Packs, "{}")})
+	}
 	for _, id := range sorted(b.ProviderFiles) {
 		if !ValidID(id) {
 			return nil, fmt.Errorf("backup: bad provider id %q", id)
@@ -146,6 +157,15 @@ func Encode(b Bundle, password string) ([]byte, error) {
 			name string
 			data []byte
 		}{"rulesets/" + id + ".yaml", b.RuleSetFiles[id]})
+	}
+	for _, id := range sorted(b.PackFiles) {
+		if !ValidID(id) {
+			return nil, fmt.Errorf("backup: bad pack id %q", id)
+		}
+		entries = append(entries, struct {
+			name string
+			data []byte
+		}{"packs/" + id + ".yaml", b.PackFiles[id]})
 	}
 	for _, e := range entries {
 		if err := add(e.name, e.data); err != nil {
@@ -197,7 +217,9 @@ func SameContent(a, b Bundle) bool {
 		bytes.Equal(orJSON(a.Providers, "[]"), orJSON(b.Providers, "[]")) &&
 		bytes.Equal(orJSON(a.RuleSets, "{}"), orJSON(b.RuleSets, "{}")) &&
 		sameFiles(a.ProviderFiles, b.ProviderFiles) &&
-		sameFiles(a.RuleSetFiles, b.RuleSetFiles)
+		sameFiles(a.RuleSetFiles, b.RuleSetFiles) &&
+		bytes.Equal(orJSON(a.Packs, "{}"), orJSON(b.Packs, "{}")) &&
+		sameFiles(a.PackFiles, b.PackFiles)
 }
 
 // Holds says whether the file data, opened with password, holds the same
@@ -259,7 +281,7 @@ func Decode(data []byte, password string) (Bundle, error) {
 	if err != nil {
 		return b, ErrNotBackup
 	}
-	b.ProviderFiles, b.RuleSetFiles = map[string][]byte{}, map[string][]byte{}
+	b.ProviderFiles, b.RuleSetFiles, b.PackFiles = map[string][]byte{}, map[string][]byte{}, map[string][]byte{}
 	total, seen := 0, map[string]bool{}
 	var man []byte
 	for _, f := range zr.File {
@@ -284,15 +306,22 @@ func Decode(data []byte, password string) (Bundle, error) {
 			b.Providers = body
 		case "rulesets/index.json":
 			b.RuleSets = body
+		case "packs/index.json":
+			b.Packs = body
 		default:
 			if id, ok := entryID(f.Name, "providers/", ".txt"); ok {
 				b.ProviderFiles[id] = body
 			} else if id, ok := entryID(f.Name, "rulesets/", ".yaml"); ok {
 				b.RuleSetFiles[id] = body
+			} else if id, ok := entryID(f.Name, "packs/", ".yaml"); ok {
+				b.PackFiles[id] = body
 			}
 			// Anything else is not ours to read: a later version's, or
 			// something a person added. It is left alone.
 		}
+	}
+	if len(b.PackFiles) == 0 { // a file from before packs, or without any
+		b.PackFiles = nil
 	}
 	if man == nil || json.Unmarshal(man, &b.Manifest) != nil || b.Manifest.Format < 1 {
 		return b, ErrNotBackup

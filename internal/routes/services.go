@@ -160,6 +160,10 @@ func (r Rule) User(s Service) UserRule {
 	return u
 }
 
+// RuleOf reads a rule as mihomo writes it, without its target, back into
+// a Rule, to show it.
+func RuleOf(text string) Rule { return ruleOf(text) }
+
 // ruleOf reads a line of mihomo's back into a Rule.
 func ruleOf(text string) Rule {
 	if network, ports, ok := PortRule(text); ok {
@@ -210,6 +214,15 @@ type Service struct {
 	Changed bool // a built-in that differs from what Moho ships
 	Rules   []Rule
 	Source  string // a rule set's link or file; its rules aren't in Rules
+	// Pack is the id of the service pack it is (ServiceConf.Pack): its
+	// Rules are the pack's apps and sites, which can be switched off and
+	// not deleted, as a built-in's; Sets are its rule sets' ids, and
+	// Pending the apps an update added that wait for the user's yes.
+	// Missing says the pack's file is gone.
+	Pack    string
+	Sets    []string
+	Pending []string
+	Missing bool
 	// Except are domains, and what is under them, that the service's rules
 	// would take but that go to the default route: they are tried right
 	// before its rules, wherever its group is. A built-in's own, shown with

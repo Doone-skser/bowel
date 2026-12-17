@@ -62,7 +62,14 @@ func startCore(bin string, args []string, dir string, env []string, out io.Write
 	}
 	// $0 and "$@" are the core and its arguments, so nothing of theirs is
 	// read as shell. The output is descriptor 3 here, 1 and 2 in the core.
-	c := nowindow.Command("/bin/sh", append([]string{"-c", `"$0" "$@" </dev/null >&3 2>&3 3>&- & echo $!`, bin}, args...)...)
+	script := `"$0" "$@" </dev/null >&3 2>&3 3>&- & echo $!`
+	if inTest {
+		script = `"$0" "$@" </dev/null >&3 2>&3 3>&- &
+core=$!
+echo $core
+` + endWith(testOwner())
+	}
+	c := nowindow.Command("/bin/sh", append([]string{"-c", script, bin}, args...)...)
 	c.Dir = dir
 	c.Env = env
 	c.ExtraFiles = []*os.File{w}
@@ -117,4 +124,22 @@ func (d *detached) Stop() {
 		sig = syscall.SIGKILL
 	}
 	_ = syscall.Kill(d.pid, sig)
+}
+
+// endWith is the shell that ends the core started as $core once the
+// process pid is gone, for a test's core: the test process can end in
+// ways that run none of its cleanup (killed, a timeout's panic, os.Exit),
+// and launchd, the core's parent, ends nothing. It watches from the
+// background, holding none of the shell's output, and goes with the core.
+func endWith(pid int) string {
+	return `( while kill -0 $core 2>/dev/null; do
+    if ! kill -0 ` + strconv.Itoa(pid) + ` 2>/dev/null; then
+      kill -TERM $core 2>/dev/null
+      for i in 1 2 3 4; do kill -0 $core 2>/dev/null || exit 0; sleep 0.5; done
+      kill -KILL $core 2>/dev/null
+      exit 0
+    fi
+    sleep 0.5
+  done ) </dev/null >/dev/null 2>&1 3>&- &
+`
 }

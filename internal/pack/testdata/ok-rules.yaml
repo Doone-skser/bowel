@@ -1,0 +1,23 @@
+# Every way of writing a site, and rule sets.
+id: every-rule
+names: {en: Every rule}
+author: Bowel
+homepage: https://bowel.dev/packs/every-rule
+domains:
+  - example.com
+  - full:api.example.com
+  - keyword:examplecdn
+  - 203.0.113.0/24
+  - 198.51.100.7
+  - 2001:db8::/32
+  - geo:netflix
+  - geoip:netflix
+  - Bücher.example
+rulesets:
+  - https://github.com/someone/lists/blob/main/example.yaml
+  - https://gist.github.com/someone/0123456789abcdef
+  - https://rules.example.com/example.list
+url: https://example.com/app
+policy:
+  group: media
+  entry: window

@@ -22,6 +22,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/oboo/moho/internal/geo"
 	"github.com/oboo/moho/internal/i18n"
@@ -51,7 +52,8 @@ type groupView struct {
 	Follow    bool   `json:"follow,omitempty"`
 	Reject    bool   `json:"reject,omitempty"`
 	Locked    bool   `json:"locked,omitempty"`
-	Node      string `json:"node,omitempty"` // the node in use now
+	BlockQUIC bool   `json:"blockQuic,omitempty"` // 拦下 QUIC as set; it holds while the group goes by a node
+	Node      string `json:"node,omitempty"`      // the node in use now
 	NodeLabel string `json:"nodeLabel,omitempty"`
 	// Broken says why the strategy leaves it no way out now: scope, order,
 	// fixed or all.
@@ -121,11 +123,15 @@ func orNil(l []string) []string {
 }
 
 // restorableViews are the built-in groups of p that were deleted, which
-// restore_route_group brings back.
+// restore_route_group brings back, with when, where that is on record.
 func restorableViews(p routes.Plan) []map[string]string {
 	out := []map[string]string{}
 	for _, id := range p.Restorable() {
-		out = append(out, map[string]string{"id": id, "name": templateTitle(id)})
+		v := map[string]string{"id": id, "name": templateTitle(id)}
+		if rec, ok := p.Deleted(id); ok {
+			v["deleted"] = rec.At.UTC().Format(time.RFC3339)
+		}
+		out = append(out, v)
 	}
 	return out
 }
@@ -165,7 +171,7 @@ func (a *App) groupViews(only string) []groupView {
 			continue
 		}
 		v := groupView{ID: r.ID, Name: routes.Title(r), Position: i + 1, Builtin: !r.Custom, Fixed: routes.Fixed(r.ID), Movable: routes.Movable(r.ID),
-			UsesNodes: routes.ChoosesExit(r.ID), Direct: r.Direct, Follow: r.Follows(), Reject: r.Reject, Locked: r.Locked, Services: []string{}}
+			UsesNodes: routes.ChoosesExit(r.ID), Direct: r.Direct, Follow: r.Follows(), Reject: r.Reject, Locked: r.Locked, BlockQUIC: r.Policy.BlockQUIC && routes.ChoosesExit(r.ID), Services: []string{}}
 		if v.UsesNodes {
 			v.Strategy = a.strategyView(r.Policy)
 			v.Sites = shownSites(s.TargetsOf(r.ID))
@@ -365,6 +371,7 @@ type strategyArgs struct {
 	ExceptNodes           *bool
 	DownloadEvery         *int
 	Direct, Follow        *bool
+	BlockQuic             *bool
 }
 
 // nodesOf are the nodes names name, in their order, each once.
@@ -511,6 +518,9 @@ func (a *App) strategyEdit(r routes.Route, p strategyArgs) (func(*settings.Setti
 					q.Direct = false
 				}
 			}
+			if p.BlockQuic != nil {
+				q.BlockQUIC = *p.BlockQuic
+			}
 		})
 		if mode != "" {
 			st.Routing.SetStrategy(r.ID, mode, cur)
@@ -597,6 +607,13 @@ func (a *App) policyWords(old, next routes.Policy) []string {
 	add(i18n.T("来源", "Providers"), providers(old), providers(next))
 	add(i18n.T("挑选的节点", "Picked nodes"), nodes(old), nodes(next))
 	add(i18n.T("选法", "By"), by(old), by(next))
+	onOff := func(on bool) string {
+		if on {
+			return i18n.T("开", "On")
+		}
+		return i18n.T("关", "Off")
+	}
+	add(i18n.T("拦下 QUIC", "Block QUIC"), onOff(old.BlockQUIC), onOff(next.BlockQUIC))
 	return out
 }
 
@@ -818,9 +835,7 @@ func (a *App) routeGroupTools() []mcp.Tool {
 				if err != nil {
 					return nil, err
 				}
-				for _, id := range gone {
-					a.ruleSets.Delete(id)
-				}
+				a.dropGone(gone...)
 				out := map[string]any{"deleted": r.ID, "movedTo": to.ID, "groups": a.groupViews("")}
 				if p.Drop {
 					out["droppedRules"], out["droppedServices"] = rules, services
@@ -830,10 +845,13 @@ func (a *App) routeGroupTools() []mcp.Tool {
 		},
 		{
 			Name: "restore_route_group", Title: "Restore a deleted built-in route group",
-			Description: "Brings back a built-in route group that was deleted (list_route_groups gives them as restorable): its id, name and colour, in its place among the built-in groups, and its built-in services with the user's rules in them, wherever they went. The rules that were handed on from it to another group stay there, and the other groups don't change. It comes back on the fastest of every node, with the default test sites.",
-			Input:       obj(map[string]any{"route": str("The deleted group, by id (ai, media, dev) or name.")}, "route"),
+			Description: "Brings back a built-in route group that was deleted (list_route_groups gives them as restorable): its id, name and colour, and its built-in services with the user's rules in them, wherever they went. A group deleted within the last 90 days (restorable gives when) also gets back its name, node strategy, exit lock and QUIC blocking, and its place after the group that was before it; nodes of the strategy that are gone are left out. Otherwise it comes back on the fastest of every node, in its place among the built-in groups. The user's own rules that were in it, handed to another group when it was deleted, stay there unless moveRulesBack, and the other groups don't change. Test sites are the default ones.",
+			Input:       obj(map[string]any{"route": str("The deleted group, by id (ai, media, dev) or name."), "moveRulesBack": map[string]any{"type": "boolean", "description": "Also move back the user's own rules handed to another group when it was deleted, those still there."}}, "route"),
 			Run: func(ctx context.Context, s *mcp.Session, raw json.RawMessage) (any, error) {
-				var p struct{ Route string }
+				var p struct {
+					Route         string
+					MoveRulesBack bool
+				}
 				if err := mcp.Args(raw, &p); err != nil {
 					return nil, err
 				}
@@ -844,10 +862,11 @@ func (a *App) routeGroupTools() []mcp.Tool {
 				if err != nil {
 					return nil, err
 				}
+				live := liveNodes(a.snapshot())
 				_, err = a.editGroups(ctx, s, words{"恢复路由组", "Restore a route group"}, func(old, next settings.Settings) string {
 					return fmt.Sprintf(i18n.T("恢复路由组「%s」", "Restore route group %s"), title(next, id)) + "\n" + fmt.Sprintf(i18n.T("顺序：%s", "Order: %s"), orderWords(next))
 				}, func(st *settings.Settings) error {
-					if !st.Routing.RestoreGroup(st.Rules, id) {
+					if !st.Routing.RestoreGroup(st.Rules, id, routes.Restore{Node: live, MoveBack: p.MoveRulesBack}) {
 						return fmt.Errorf(i18n.T("路由组 %s 没有被删除", "Route group %s isn't deleted"), id)
 					}
 					return nil
@@ -898,7 +917,7 @@ func (a *App) routeGroupTools() []mcp.Tool {
 		},
 		{
 			Name: "set_route_strategy", Title: "Set a route group's strategy",
-			Description: "Sets how a route group chooses its node; each mode keeps its settings while another is used. Omitted settings stay as they are, except that supplying nodes without exceptNodes sets exceptNodes to false. mode: auto (the fastest node of its range, moving on when it fails), order (the first node that works of a backup list) or fixed (one node, nothing automatic). node sets the fixed node and, without mode, switches to fixed; order sets the backup list, first preferred, and without mode switches to order; with mode alone, fixed and order start from the node in use. auto's range is regions, providers and nodes at once, each empty for every one: regions are country codes (JP, US), providers ids or names (exceptProviders leaves those out and uses every other, one added later too), nodes the nodes picked by hand. by: delay, or download (every downloadEvery hours the fastest-answering nodes of the range download a test file and the fastest is used until it fails). direct sends the group's traffic out without a node, keeping its strategy for when it is turned off; not while the exit is locked. follow sends it out by whatever the default route uses now (its node, or direct while it goes direct), also keeping the strategy; not for the default route, nor while the exit is locked. direct and follow turn each other off. Nodes are named as list_nodes gives them. Not for direct and reject, which never use a node.",
+			Description: "Sets how a route group chooses its node; each mode keeps its settings while another is used. Omitted settings stay as they are, except that supplying nodes without exceptNodes sets exceptNodes to false. mode: auto (the fastest node of its range, moving on when it fails), order (the first node that works of a backup list) or fixed (one node, nothing automatic). node sets the fixed node and, without mode, switches to fixed; order sets the backup list, first preferred, and without mode switches to order; with mode alone, fixed and order start from the node in use. auto's range is regions, providers and nodes at once, each empty for every one: regions are country codes (JP, US), providers ids or names (exceptProviders leaves those out and uses every other, one added later too), nodes the nodes picked by hand. by: delay, or download (every downloadEvery hours the fastest-answering nodes of the range download a test file and the fastest is used until it fails). direct sends the group's traffic out without a node, keeping its strategy for when it is turned off; not while the exit is locked. follow sends it out by whatever the default route uses now (its node, or direct while it goes direct), also keeping the strategy; not for the default route, nor while the exit is locked. direct and follow turn each other off. blockQuic refuses the group's UDP 443 (QUIC, HTTP/3), so that its sites fall back to TCP through its node; some voice and real-time features may suffer. It holds only while the group goes by a node (not going direct, nor following a default route that goes direct); direct QUIC and other groups' are untouched. Nodes are named as list_nodes gives them. Not for direct and reject, which never use a node.",
 			Input: obj(map[string]any{
 				"route":           routeArg,
 				"mode":            str("The strategy.", routes.Modes...),
@@ -913,6 +932,7 @@ func (a *App) routeGroupTools() []mcp.Tool {
 				"downloadEvery":   map[string]any{"type": "integer", "enum": routes.DownloadEveries, "description": "Hours between download tests; implies by download."},
 				"direct":          map[string]any{"type": "boolean", "description": "Send the group's traffic out without a node."},
 				"follow":          map[string]any{"type": "boolean", "description": "Send the group's traffic out by whatever the default route uses now."},
+				"blockQuic":       map[string]any{"type": "boolean", "description": "Refuse the group's UDP 443 (QUIC), so that its sites fall back to TCP through its node."},
 			}, "route"),
 			Run: func(ctx context.Context, s *mcp.Session, raw json.RawMessage) (any, error) {
 				var p strategyArgs
@@ -933,7 +953,7 @@ func (a *App) routeGroupTools() []mcp.Tool {
 				if err != nil {
 					return nil, err
 				}
-				if changed && (p.Direct != nil || p.Follow != nil) {
+				if changed && (p.Direct != nil || p.Follow != nil || p.BlockQuic != nil) {
 					a.closeRoute(r.ID) // so that where it leaves now shows
 				}
 				return map[string]any{"changed": changed, "groups": a.groupViews(r.ID)}, nil

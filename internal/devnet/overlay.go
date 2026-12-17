@@ -2,6 +2,7 @@ package devnet
 
 import (
 	"encoding/json"
+	"net"
 	"net/netip"
 	"slices"
 	"strings"
@@ -58,6 +59,10 @@ type Tsnet struct {
 	// StateDir is the folder of its state, in the core's; "" is the core's
 	// default.
 	StateDir string `json:"stateDir,omitempty"`
+	// AcceptRoutes has the node take the routes of the tailnet's subnet
+	// routers, and Routes are the networks behind them that go to it.
+	AcceptRoutes bool           `json:"acceptRoutes,omitempty"`
+	Routes       []netip.Prefix `json:"routes,omitempty"`
 }
 
 // Policy sends a domain's questions to a server.
@@ -285,6 +290,7 @@ func (b *builder) tailscale(env Env) {
 			b.o.Policy = append(b.o.Policy, Policy{"+." + cleanDomain(d), magicResolver + "#" + TailscaleOutbound})
 		}
 	}
+	b.tailscaleSplitDNS(ts)
 	for _, c := range meshCIDRs {
 		b.cidr(netip.MustParsePrefix(c), TailscaleOutbound, true)
 	}
@@ -306,8 +312,60 @@ func (b *builder) tailscale(env Env) {
 	}
 }
 
+// tailscaleSplitDNS adds the Split DNS domains the control server set
+// (`tailscale dns status`), which the system's resolvers lack when
+// Tailscale runs with --accept-dns=false. They go as the system's own
+// Tailscale resolvers do (resolvers), by Tailscale-net, but are asked of
+// their own servers, since 100.100.100.100 no longer forwards them; a
+// server reached over the tailnet is asked through Tailscale-net. Coming
+// first, they win over the same domains in the system's resolvers.
+func (b *builder) tailscaleSplitDNS(ts Tailscale) {
+	for _, sd := range ts.SplitDNS {
+		if len(sd.Servers) == 0 || !b.domain(sd.Domain, TailscaleOutbound) {
+			continue
+		}
+		d := cleanDomain(sd.Domain)
+		for _, s := range sd.Servers {
+			server := CoreServer(s)
+			if tailscaleReaches(ts, s) {
+				server = through(s, TailscaleOutbound)
+			}
+			b.o.Policy = append(b.o.Policy, Policy{"+." + d, server})
+		}
+	}
+}
+
+// tailscaleReaches says whether DNS server s is reached over Tailscale's
+// interface: in the tailnet's own ranges or behind its subnet routes.
+func tailscaleReaches(ts Tailscale, server string) bool {
+	if strings.Contains(server, "://") {
+		return false
+	}
+	host := server
+	if h, _, err := net.SplitHostPort(server); err == nil {
+		host = h
+	}
+	ip, err := netip.ParseAddr(strings.Trim(host, "[]"))
+	if err != nil {
+		return false
+	}
+	ip = ip.Unmap()
+	for _, c := range meshCIDRs {
+		if netip.MustParsePrefix(c).Contains(ip) {
+			return true
+		}
+	}
+	for _, p := range ts.Subnets {
+		if p.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
 // TsnetOverlay sends the tailnet's addresses and names (ts.net's, and
-// t.Domain's) to the core's own node of it, and touches nothing else:
+// t.Domain's), and the networks behind its subnet routers (t.Routes), to
+// the core's own node of it, and touches nothing else:
 // there is no system proxy or system route to keep them from, and its
 // names must reach the core as names (fake-ip), since only the node knows
 // MagicDNS. Short names are not handled: the node's peers are not known
@@ -323,8 +381,20 @@ func TsnetOverlay(t Tsnet) Overlay {
 		b.o.domains = append(b.o.domains, d)
 		b.domainRs = append(b.domainRs, Rule{"DOMAIN-SUFFIX," + d, TailscaleOutbound})
 	}
+	routes := slices.Clone(t.Routes)
+	if !t.AcceptRoutes {
+		routes = nil
+	}
 	for _, c := range meshCIDRs {
-		p := netip.MustParsePrefix(c)
+		routes = append(routes, netip.MustParsePrefix(c))
+	}
+	// The rules come before every other's (WithTsnet), the catalog's
+	// private networks' DIRECT among them, and the narrowest of them first
+	// (finish).
+	for _, p := range routes {
+		if p = p.Masked(); !p.IsValid() || b.prefixes[p] {
+			continue
+		}
 		b.prefixes[p] = true
 		b.o.prefixes = append(b.o.prefixes, p)
 		b.cidrRs = append(b.cidrRs, cidrRule{p, TailscaleOutbound})
@@ -402,14 +472,32 @@ func (b *builder) resolvers(env Env) {
 			continue
 		}
 		for _, s := range r.Servers {
-			server := s
+			server := CoreServer(s)
 			if out != "" {
-				server += "#" + out
+				server = through(s, out)
 			}
 			b.o.Policy = append(b.o.Policy, Policy{"+." + r.Domain, server})
 		}
 	}
 }
+
+// CoreServer is server as the core's nameserver lists take it. The core
+// brackets a bare IPv6 address itself, but not one with "#outbound" after
+// it: "fd7a:115c:a1e0::53#Tailscale-net" is read as host and port and
+// refused, so the brackets go on here. The core reads the server as a URL,
+// so a zone's "%" is written "%25".
+func CoreServer(server string) string {
+	if a, err := netip.ParseAddr(server); err == nil && a.Is6() {
+		return "[" + strings.ReplaceAll(server, "%", "%25") + "]"
+	}
+	if host, port, err := net.SplitHostPort(server); err == nil && strings.Contains(host, "%") {
+		return "[" + strings.ReplaceAll(host, "%", "%25") + "]:" + port
+	}
+	return server
+}
+
+// through is server asked by way of outbound.
+func through(server, outbound string) string { return CoreServer(server) + "#" + outbound }
 
 // want notes what the user's rules send to a proxy.
 func (b *builder) want(rules []string) {

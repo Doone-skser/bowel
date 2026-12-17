@@ -139,6 +139,7 @@ TUN is on, but the system's DNS queries go around it, so rules by domain see onl
 - **Couldn't point the system's DNS servers into TUN: …**: Bowel's change of the system's DNS failed. Click Retry; if the button is Authorize, authorize once.
 - **The system's DNS server … is on the LAN, so queries don't enter TUN, and “Take over system DNS” is off.**: the system asks a DNS server on the LAN, such as the router's, and TUN leaves traffic to the LAN alone. Click Take over, or turn on Take over system DNS under Settings › TUN.
 - **The system's DNS server … is on the LAN, so queries don't enter TUN. Set it to a public address (as 1.0.0.1), or turn on systemd-resolved.**: Bowel can't change it for you on this computer; do as it says.
+- **Bowel has set every network service's DNS, yet the system still asks Tailscale DNS (…). Turn off "Use Tailscale DNS" in Tailscale (or run `tailscale set --accept-dns=false`); Bowel will continue handling MagicDNS and Split DNS automatically.**: Tailscale is taking over system DNS and bypassing TUN. Turn off **Use Tailscale DNS** in Tailscale's menu or via CLI; Bowel continues routing MagicDNS and Split DNS through Tailscale.
 - **Bowel has set every network service's DNS, yet the system still asks … (a VPN or a profile may set it).**: a VPN or a profile decides which DNS the system uses. Turn that VPN off, or look at which profiles are installed in System Settings.
 
 ### ufw or firewalld is on: with the … stack it may drop TCP on TUN that doesn't use the proxy port, which then times out

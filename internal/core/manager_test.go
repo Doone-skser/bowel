@@ -111,7 +111,7 @@ func TestManagerLifecycle(t *testing.T) {
 	probe, _ := FreePort()
 	in := Input{
 		Providers: []ProviderRef{{ID: "aaa", Path: filepath.Join(dir, "a.txt")}, {ID: "bbb", Path: filepath.Join(dir, "b.txt")}},
-		Routes:    routes.Template(), Mode: "rule", MixedPort: 17899, LogLevel: "info",
+		Routes:    routes.Template(), Mode: "rule", MixedPort: mustFree(t), LogLevel: "info",
 		TestURL: "https://www.gstatic.com/generate_204", ProbePort: probe, Controller: m.ControllerFields(),
 	}
 	cfg, err := BuildConfig(in)
@@ -198,7 +198,7 @@ func TestDashboardControllerBesideOwn(t *testing.T) {
 	probe, _ := FreePort()
 	port, _ := FreePort()
 	dash := "127.0.0.1:" + strconv.Itoa(port)
-	cfg, err := BuildConfig(Input{Routes: routes.Template(), Mode: "rule", MixedPort: 17899, LogLevel: "info",
+	cfg, err := BuildConfig(Input{Routes: routes.Template(), Mode: "rule", MixedPort: mustFree(t), LogLevel: "info",
 		TestURL: "https://www.gstatic.com/generate_204", ProbePort: probe, Controller: m.ControllerFields(),
 		Options: Options{ExtController: dash, ExtSecret: "s3cret"}})
 	if err != nil {

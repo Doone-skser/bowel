@@ -1,0 +1,3 @@
+names: {en: Nodes}
+domains: [example.com]
+proxies: [{name: hk, type: ss, server: 1.2.3.4, port: 443}]

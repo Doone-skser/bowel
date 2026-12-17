@@ -203,15 +203,30 @@ func Check(source string) error {
 
 // Fetch gets a source and reads it. Nothing is saved.
 func Fetch(ctx context.Context, client *http.Client, source string) (*Checked, error) {
-	if err := Check(source); err != nil {
-		return nil, err
-	}
-	location, target := Target(source)
-	data, err := read(ctx, client, location)
+	data, err := FetchData(ctx, client, source)
 	if err != nil {
 		return nil, err
 	}
-	var set Set
+	return Read(source, data)
+}
+
+// FetchData gets a source's file as it is, for a look at it before it is
+// read as a set (Read): it may be something else, a service pack.
+func FetchData(ctx context.Context, client *http.Client, source string) ([]byte, error) {
+	if err := Check(source); err != nil {
+		return nil, err
+	}
+	location, _ := Target(source)
+	return read(ctx, client, location)
+}
+
+// Read reads the file data of source as a set. Nothing is saved.
+func Read(source string, data []byte) (*Checked, error) {
+	_, target := Target(source)
+	var (
+		set Set
+		err error
+	)
 	if target == "" {
 		set, err = Parse(data)
 	} else {

@@ -1,0 +1,4 @@
+names: {en: Mixed}
+domains: [example.com]
+group: {names: {en: Mixed}}
+services: [{id: one, names: {en: One}, domains: [one.example]}]

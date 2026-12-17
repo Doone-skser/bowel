@@ -152,6 +152,11 @@ func tree() *Command {
 				Examples: []string{"bowel devtools off"}, Run: local("devtools")},
 			{Name: "skin", Raw: true, Args: "<check|render|new> …", Short: words{"写皮肤包用：检查、渲染成图片、从内置皮肤新建", "For writing skin packs: check one, render it to an image, start one from a built-in skin"},
 				Examples: []string{"bowel skin check ./aurora", "bowel skin render ./aurora --appearance dark -o aurora.png", "bowel skin new frost --from paper"}, Run: local("skin")},
+			{Name: "pack", Short: words{"写服务包和分组包用", "For writing service packs and group packs"}, Sub: []*Command{
+				{Name: "check", Args: "<file>", Min: 1, Max: 1, Short: words{"检查一个包文件：格式、上限、规则写法", "Check a pack file: its format, limits and how its rules are written"},
+					Flags:    []Flag{{Name: "gallery", Kind: "bool", Help: words{"按图库的要求检查：要有 id 和版本，不收整国的规则库和过短的关键词", "Check as the gallery does: an id and a version are needed, whole countries and short keywords refused"}}},
+					Examples: []string{"bowel pack check chatgpt.yaml", "bowel pack check --gallery packs/chatgpt/pack.yaml"}, Run: runPackCheck},
+			}},
 			{Name: "completion", Args: "<bash|zsh|fish|powershell>", Min: 1, Max: 1, Choices: shells, Short: words{"输出 shell 补全脚本", "Print a shell's completion script"},
 				Examples: []string{"bowel completion zsh > ~/.zfunc/_bowel", "bowel completion bash > /etc/bash_completion.d/bowel", "bowel completion fish > ~/.config/fish/completions/bowel.fish"}, Run: runCompletion},
 			{Name: "version", Short: words{"显示版本", "Show the version"}, Examples: []string{"bowel version"}, Run: runVersion},

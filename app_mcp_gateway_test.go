@@ -103,6 +103,9 @@ func gatewayMCPApp(t *testing.T, auto bool) (*App, *gwFake) {
 	osGateway = func() gateway.System { return f }
 	t.Cleanup(func() { osGateway = saved })
 	a, _, _ := mcpApp(t)
+	// Turning the gateway off applies the config, which starts a core when
+	// none runs; on macOS it is detached and would outlive the test.
+	t.Cleanup(a.shutdown)
 	i18n.Set("en")
 	if _, err := a.settings.Update(func(s *settings.Settings) {
 		s.Gateway, s.GatewayAuto, s.Tun = true, auto, true

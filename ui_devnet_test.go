@@ -28,7 +28,7 @@ func TestDevnetSection(t *testing.T) {
 		}
 	})
 	dev := func() DevNet { return u.snap.Peek().Dev }
-	tt := ui.NewTesterWith(u.settingsView, 760, 1240, ui.TesterOptions{})
+	tt := ui.NewTesterWith(u.settingsView, 760, 1360, ui.TesterOptions{})
 	tt.Advance(time.Second)
 	if err := tt.Click("开发者网络"); err != nil {
 		t.Fatal(err)
@@ -172,4 +172,95 @@ func TestAppSwitchFollowsTheApp(t *testing.T) {
 		t.Error("a turn the app refused stayed off")
 	}
 	noUntracked(t, tt)
+}
+
+func TestDevnetTailscaleDNSUI(t *testing.T) {
+	u := fixtureUI()
+	u.editSnap(func(s *Snapshot) {
+		s.Settings = settings.Defaults.Clone()
+		s.Settings.Tun = true
+		s.Dev = DevNet{
+			Env: devnet.Env{
+				Tailscale: devnet.Tailscale{
+					Installed: true, State: "Running", Iface: "utun9",
+					Suffix: "tail.corp.example.com", MagicDNS: true, DNSKnown: true, AcceptDNS: true,
+					Peers:    []devnet.Peer{{Name: "mybox", IPs: []netip.Addr{netip.MustParseAddr("100.100.1.2")}}},
+					SplitDNS: []devnet.SplitDNS{{Domain: "corp.example.com", Servers: []string{"10.1.1.1"}}},
+				},
+			},
+			Warnings: []string{"Tailscale 已开启接管系统 DNS（Use Tailscale DNS），会导致 TUN 下按域名的分流规则失效。请在 Tailscale 中关闭「Use Tailscale DNS」（或运行 tailscale set --accept-dns=false）；关闭后 Bowel 会继续自动接管 MagicDNS 和 Split DNS 分流"},
+		}
+	})
+	tt := ui.NewTesterWith(u.settingsView, 760, 1360, ui.TesterOptions{})
+	tt.Advance(time.Second)
+	if err := tt.Click("开发者网络"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	for _, want := range []string{
+		"Tailscale MagicDNS",
+		"Tailscale 接管着系统 DNS（Use Tailscale DNS）",
+		"Tailscale Split DNS",
+		"corp.example.com → 10.1.1.1",
+	} {
+		if !tt.HasText(want) {
+			t.Errorf("missing %q in %q", want, tt.Texts())
+		}
+	}
+	shot(t, tt, "settings-devnet-tailscale-dns")
+	noUntracked(t, tt)
+
+	// Board summary facts include Tailscale Split DNS even when Resolvers is empty.
+	foundSplit := false
+	for _, f := range u.devnetFacts() {
+		if f[0] == "分流 DNS" && strings.Contains(f[1], "corp.example.com") {
+			foundSplit = true
+		}
+	}
+	if !foundSplit {
+		t.Errorf("devnetFacts missing Tailscale Split DNS: %+v", u.devnetFacts())
+	}
+
+	// The value is MagicDNS alone; taking over the system's DNS is the
+	// description's.
+	for want, ts := range map[string]devnet.Tailscale{
+		"已开启": {MagicDNS: true, AcceptDNS: true, DNSKnown: true},
+		"未开启": {AcceptDNS: true, DNSKnown: true},
+		"未知":  {},
+	} {
+		if got := tailscaleMagicDNSWord(ts); got != want {
+			t.Errorf("%+v: %q, want %q", ts, got, want)
+		}
+	}
+}
+
+func TestDevReportAcceptDNSWarning(t *testing.T) {
+	a := &App{}
+	a.dev.env = devnet.Env{
+		Tailscale: devnet.Tailscale{Installed: true, State: "Running", Iface: "utun9", MagicDNS: true, AcceptDNS: true, DNSKnown: true},
+	}
+	s := settings.Defaults.Clone()
+	s.Tun = true
+	r := a.devReport(s, false)
+	if !slicesContainsSub(r.Warnings, "--accept-dns=false") {
+		t.Errorf("expected Tailscale DNS warning under TUN, got %q", r.Warnings)
+	}
+	s.Tun = false
+	if r := a.devReport(s, false); slicesContainsSub(r.Warnings, "--accept-dns=false") {
+		t.Errorf("unexpected Tailscale DNS warning without TUN: %q", r.Warnings)
+	}
+	s.Tun = true
+	a.dev.env.Tailscale.AcceptDNS = false
+	if r := a.devReport(s, false); slicesContainsSub(r.Warnings, "--accept-dns=false") {
+		t.Errorf("unexpected Tailscale DNS warning when AcceptDNS is false: %q", r.Warnings)
+	}
+}
+
+func slicesContainsSub(list []string, sub string) bool {
+	for _, s := range list {
+		if strings.Contains(s, sub) {
+			return true
+		}
+	}
+	return false
 }

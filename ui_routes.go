@@ -1054,6 +1054,7 @@ func (u *UI) servicesHead(p *pal, r routes.Route) {
 		})
 		// As tall as the menu beside them: one row of controls.
 		button(p, i18n.T("＋ 导入规则集", "＋ Import rule set"), ctlPlain, ctlM).Key("import-set").OnClick(u.openRuleSetImport)
+		button(p, i18n.T("＋ 导入服务包", "＋ Import service pack"), ctlPlain, ctlM).Key("import-pack").OnClick(func() { u.openPackImport(rid) })
 		button(p, i18n.T("＋ 新建服务", "＋ New service"), ctlPlain, ctlM).Key("new-service").OnClick(func() { u.newService(rid) })
 	})
 }
@@ -1099,6 +1100,8 @@ func (u *UI) serviceRow(p *pal, rid string, s routes.Service) {
 		switch {
 		case s.Source != "":
 			return u.ruleSetRowWord(s)
+		case s.Pack != "":
+			return u.packRowWord(s)
 		case s.Off:
 			return i18n.T("已停用，这些流量回到「其他流量」", "Off: its traffic goes back to Other"), false
 		case len(live) > 0:
@@ -1231,15 +1234,18 @@ func (u *UI) serviceEditor(p *pal, s routes.Service) {
 	sid := s.ID
 	ed := ui.Column().Key("editor").Style(style.Gap(8), style.Padding(2, 0, 12, 0))
 	ed.Children(func() {
-		if !s.Builtin && !s.Mine {
+		if !s.Builtin && !s.Mine && s.Pack == "" {
 			u.serviceName(p, s)
 		}
 		if s.Source != "" {
 			u.ruleSetBody(p, s)
 			return
 		}
+		if s.Pack != "" { // where it comes from, over its rules, which can't be added to
+			u.packBody(p, s)
+		}
 		// Adding comes first, over the rules it adds to.
-		if !routes.Pointless(s.Group) {
+		if !routes.Pointless(s.Group) && s.Pack == "" {
 			u.ruleInput(p, s)
 		}
 		if s.Mine {
@@ -1828,9 +1834,7 @@ func (u *UI) groupDeleteDialog(p *pal) {
 							delete(s.RouteTargets, r.ID)
 						}
 					}, func() {
-						for _, id := range gone {
-							u.app.ruleSets.Delete(id) // once the core no longer reads it
-						}
+						u.app.dropGone(gone...) // once the core no longer reads them
 					})
 					u.selectGroup(to)
 				})
@@ -1882,7 +1886,21 @@ func (u *UI) itemDeleteDialog(p *pal) {
 				body = fmt.Sprintf(i18n.T("它的 %d 条规则会一起删除，匹配它们的连接改按其他规则走。", "Its %d rules go with it; what they matched follows the other rules."), n)
 			}
 			yes = i18n.T("删除服务", "Delete service")
+			if s.Pack != "" {
+				title = fmt.Sprintf(i18n.T("删除服务包「%s」？", "Delete service pack “%s”?"), routes.ServiceTitle(s))
+				body = i18n.T("服务包的文件、规则和规则集一起删除，匹配它们的连接改按其他规则走。导入时从其他服务拿来的规则还给它们。", "The pack's file, rules and rule sets go; what they matched follows the other rules. The rules it took from other services when imported go back to them.")
+				yes = i18n.T("删除服务包", "Delete service pack")
+			}
 			del = func() {
+				if s.Pack != "" {
+					u.popService()
+					go func() {
+						if err := u.app.removePack(s.ID); err != nil {
+							u.toast(err.Error())
+						}
+					}()
+					return
+				}
 				u.popService()
 				var after func()
 				if s.Source != "" {
