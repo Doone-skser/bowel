@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   update:
-    runs-on: macos-15-intel
+    runs-on: macos-15-arm64
     steps:
       - uses: actions/checkout@v7
         with:
@@ -70,8 +70,7 @@ jobs:
 
       - name: Run all tests
         if: steps.sync.outputs.build == '1'
-        # This upstream phone font-layout assertion fails on Intel runners.
-        run: CGO_ENABLED=0 go test -timeout 30m -skip '^TestPhoneOrderNamesWhole$' ./...
+        run: CGO_ENABLED=0 go test -timeout 30m ./...
 
       - name: Build the DMG
         if: steps.sync.outputs.build == '1'
