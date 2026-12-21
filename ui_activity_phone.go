@@ -664,7 +664,7 @@ func (u *UI) actPhoneConnRow(p *pal, cn Conn, devs func() map[string]string) {
 							msg = cn.Node + " " + msg
 						}
 						spans = append(spans, ui.Span{Text: " · " + msg, Style: style.Of(style.FontSize(phoneTextMeta), style.TextColor(p.signal))})
-					} else if cn.Node != "" || !u.route(cn.Route).Direct {
+					} else if actNode(cn) != "" && (cn.Node != "" || cn.Status == "blocked" || !u.route(cn.Route).Direct) {
 						spans = append(spans, ui.Span{Text: " · " + actNode(cn), Style: style.Of(style.FontSize(phoneTextMeta), style.TextColor(ink2))})
 					}
 					return spans
@@ -1009,8 +1009,8 @@ func (u *UI) actPhoneLogRow(p *pal, l LogLine) {
 				}
 				ui.Text(f.To).Style(style.FontSize(phoneTextMeta), style.FontWeight(600), style.TextColor(p.ink))
 			}).Style(style.MaxLines(2), style.Ellipsis("…"))
-			ui.DynamicOn(func() string { _, t := u.logRoute(f.Group); return t }, func(way string) {
-				if f.Node != "" {
+			ui.DynamicOn(func() string { _, t := u.logWay(l, f); return t }, func(way string) {
+				if f.Node != "" && l.Why == "" {
 					way = strings.TrimPrefix(way+" · "+f.Node, " · ")
 				}
 				if way != "" {
@@ -1075,6 +1075,9 @@ func (u *UI) actPhoneLogSheet(p *pal) {
 			ui.Column().Style(style.Gap(14), style.Padding(4, actPhonePad, 16, actPhonePad)).Children(func() {
 				ui.Text(actLogTag(l.Level)).Style(style.Font(actMono), style.FontSize(phoneTextLabel), style.FontWeight(600), style.TextColor(tag))
 				ui.Text(l.Text).Style(style.Font(actMono), style.FontSize(phoneTextMeta), style.LineHeight(leadCode), style.TextColor(text)).Selectable()
+				if l.Why != "" {
+					flowRefused(p, l.Why)
+				}
 				ui.Row().Style(style.Wrap(true), style.Gap(8)).Children(func() {
 					btn(p, i18n.T("复制这一行", "Copy the line")).Key("copy").OnClick(func() {
 						c.Clipboard().SetText(l.Text)

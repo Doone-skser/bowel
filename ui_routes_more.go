@@ -21,22 +21,22 @@ import (
 func (u *UI) routesTop(p *pal, inPage bool) {
 	st := &u.routes
 	// A config with no DNS to copy has no question about it open.
-	ui.Watch(func() bool { im := u.snap.Get().Imported; return im != nil && len(im.DNSFill) > 0 }, func(fills, _ bool) {
+	ui.Watch(func() bool { im := u.snap.Get().config(); return im != nil && len(im.DNSFill) > 0 }, func(fills, _ bool) {
 		if !fills {
 			st.fillDNS.Set(false)
 		}
 	})
 	// What the notes say of the config, by which they are made anew.
 	notes := func() string {
-		im := u.snap.Get().Imported
+		im := u.snap.Get().config()
 		if im == nil {
 			return ""
 		}
-		return fmt.Sprintf("%s\x00%d\x00%d\x00%d\x00%d\x00%q\x00%q\x00%q", im.Name, len(im.Groups), im.Rules, im.PausedRules, im.PausedSets, im.Unused, im.DNSFill, im.DNSSkipped)
+		return fmt.Sprintf("%v", u.snap.Get().Below != nil) + fmt.Sprintf("%s\x00%d\x00%d\x00%d\x00%d\x00%q\x00%q\x00%q", im.Name, len(im.Groups), im.Rules, im.PausedRules, im.PausedSets, im.Unused, im.DNSFill, im.DNSSkipped)
 	}
 	ui.DynamicOn(notes, func(key string) {
 		if key != "" {
-			u.importedNotes(p, u.snap.Peek().Imported)
+			u.importedNotes(p, u.snap.Peek().config())
 			return
 		}
 		ui.Column().Style(style.NoShrink(true), style.Margin(func() style.Edges {
@@ -113,14 +113,21 @@ func (u *UI) testerBar(p *pal, wide bool) {
 // importedNotes is what the routing of a provider's config holds back,
 // and the way back to Bowel's: im as the notes are made.
 func (u *UI) importedNotes(p *pal, im *ImportedView) {
+	below := u.snap.Peek().Below != nil
 	cardFrame(ui.Column().Key("imported"), p).Style(style.NoShrink(true), style.Margin(12, 22, 4, 22), style.Padding(10, 12), style.Gap(6)).Children(func() {
 		ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
-			ui.Textf(i18n.T("路由来自「%s」 · %d 个路由组 · %d 条规则，按配置里的顺序生效", "Routing from %s · %d route groups · %d rules, in the config's order"), im.Name, len(im.Groups), im.Rules).
+			title := i18n.T("路由来自「%s」 · %d 个路由组 · %d 条规则，按配置里的顺序生效", "Routing from %s · %d route groups · %d rules, in the config's order")
+			if below {
+				title = i18n.T("已合并「%s」 · %d 个路由组 · %d 条规则", "Merged with %s · %d route groups · %d rules")
+			}
+			ui.Textf(title, im.Name, len(im.Groups), im.Rules).
 				Style(style.FontSize(textBody), style.FontWeight(600), style.TextColor(p.ink), style.MaxLines(2), style.Grow(1), style.Basis(0), style.MinWidth(0))
 			btn(p, i18n.T("改回 Bowel 路由", "Back to Bowel's routing")).Key("back").Style(style.NoShrink(true)).OnClick(func() { u.useRouting("") })
 		})
 		note := i18n.T("新建路由组、改规则和测试一个地址现在不可用；实际命中了哪条规则，可以在「活动」里看。", "New route groups, rule changes and testing an address aren't available now; Activity shows which rule each connection matched.")
-		if im.PausedRules+im.PausedSets > 0 {
+		if below {
+			note = i18n.T("先按你加的规则、规则集和服务包分流，没命中的按这份配置的。内置的服务默认不用，要用哪个，在它的页面点「启用」；你移到别的分组的和「局域网」照常生效。", "The rules, rule sets and service packs you added come first, and this config's rules take the rest. Built-in services aren't used by default: turn on the ones you want on their pages. Those you moved to another group, and Local network, apply as before.")
+		} else if im.PausedRules+im.PausedSets > 0 {
 			note = fmt.Sprintf(i18n.T("你的 %d 条规则和 %d 个规则集已暂停，改回 Bowel 路由后恢复。", "Your %d rules and %d rule sets are paused until you go back to Bowel's routing. "), im.PausedRules, im.PausedSets) + note
 		}
 		ui.Text(note).Style(style.FontSize(textMeta), style.TextColor(p.mute))
@@ -135,11 +142,24 @@ func (u *UI) importedNotes(p *pal, im *ImportedView) {
 	})
 }
 
+// innerWord heads innerGroups.
+func (u *UI) innerWord() string {
+	if im := ui.Untrack(u.snap.Get).Below; im != nil {
+		return fmt.Sprintf(i18n.T("来自「%s」的路由组", "Route groups from %s"), im.Name)
+	}
+	return i18n.T("只被其他组使用的组", "Groups only other groups use")
+}
+
+// asideWord says a built-in service leaves its traffic to the config below.
+func asideWord() string {
+	return i18n.T("未启用，这些流量按订阅的规则走", "Not in use: its traffic goes by the subscription's rules")
+}
+
 // innerGroups are the imported config's groups that are no route: only
 // other groups point at them.
 // Read in a binding, it follows the snapshot.
 func (u *UI) innerGroups() []GroupView {
-	im := u.snap.Get().Imported
+	im := u.snap.Get().config()
 	if im == nil {
 		return nil
 	}

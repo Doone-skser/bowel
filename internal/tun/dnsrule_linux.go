@@ -158,24 +158,26 @@ func ruleLeft(mark string) bool {
 	return err == nil && !strings.HasSuffix(string(b), refusedNote)
 }
 
-// ruleStep writes the rule beside tmp and returns the commands that make
-// it polkit's, to follow the installation's own; nil where no rule applies.
+// ruleStep returns the commands that write the rule where polkit reads it,
+// to follow the installation's own; nil where no rule applies. The marks
+// wait beside tmp: they are the user's to change at any time, and only
+// say whether to ask again.
 func ruleStep(tmp, dst string) (Step, error) {
 	if !ruleApplies() {
 		return nil, nil
 	}
 	rule := dnsRule(ruleUser(), ruleDevice())
 	dir := filepath.Dir(tmp)
-	staged, err := stage(dir, ".mihomo-rule-*", rule)
+	mark, err := stage(dir, ".mihomo-rule-*", rule)
 	if err != nil {
 		return nil, err
 	}
 	refused, err := stage(dir, ".mihomo-norule-*", rule+refusedNote)
 	if err != nil {
-		_ = os.Remove(staged)
+		_ = os.Remove(mark)
 		return nil, err
 	}
-	return ruleStepWith(staged, refused, rulePath(), ruleMarkPath(dst)), nil
+	return ruleStepWith(rule, mark, refused, rulePath(), ruleMarkPath(dst)), nil
 }
 
 func stage(dir, pattern, text string) (string, error) {
@@ -194,14 +196,17 @@ func stage(dir, pattern, text string) (string, error) {
 	return f.Name(), nil
 }
 
-// ruleStepWith installs the rule and keeps what was written as the mark;
-// where polkit's directory refuses the rule the mark is refused, which
+// ruleStepWith writes the rule's text to path, under a name polkit skips
+// until it is whole, and keeps marked as the mark; where polkit's directory refuses the rule the mark is refused, which
 // says so. Neither fails the installation.
-func ruleStepWith(tmp, refused, rule, mark string) Step {
+func ruleStepWith(text, marked, refused, path, mark string) Step {
 	mv := tool("mv") + " -f "
-	return Step{" && { " + tool("install") + " -m 0644 -o root -g root ", tmp, " ", rule,
-		" && " + mv, tmp, " ", mark, " || " + mv, refused, " ", mark,
-		"; " + tool("rm") + " -f ", tmp, " ", refused, "; }"}
+	part := filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+".new")
+	st := WriteStep(part, text, "root:root", "0644")
+	st[0] = " && { " + st[0]
+	return append(st, " && "+mv, part, " ", path,
+		" && "+mv, marked, " ", mark, " || "+mv, refused, " ", mark,
+		"; "+tool("rm")+" -f ", marked, " ", refused, " ", part, "; }")
 }
 
 // linkDNSRun is `resolvectl dns <dev>`, which asks polkit for nothing.

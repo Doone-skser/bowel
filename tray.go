@@ -93,7 +93,7 @@ func (a *App) togglePanel() {
 	a.mu.Lock()
 	tray := a.tray
 	a.mu.Unlock()
-	u := a.uiRef()
+	u := a.interfaceUp() // the panel reads the interface's state: its window stays hidden
 	if tray == nil || u == nil {
 		a.showWindow()
 		return
@@ -349,7 +349,7 @@ func (a *App) trayMenu(s Snapshot) *mygo.Menu {
 		}
 		sub := a.routeMenu(r, s.Nodes)
 		if r.Group != "" {
-			sub = groupMenu(a, r, s.Imported)
+			sub = groupMenu(a, r, s.config())
 		}
 		items = append(items, &mygo.MenuItem{Label: label, Submenu: sub,
 			Disabled: len(s.Nodes) == 0 || !trayNodes(s.Takeover.On, a.tick()) || s.Mode == "direct"})
@@ -364,7 +364,7 @@ func (a *App) trayMenu(s Snapshot) *mygo.Menu {
 		mygo.Separator(),
 		&mygo.MenuItem{Label: i18n.T("打开 Bowel", "Open Bowel"), Accelerator: "CmdOrCtrl+O", Click: func(*mygo.MenuItem, *mygo.Window) { a.showWindow() }},
 		&mygo.MenuItem{Label: i18n.T("设置…", "Settings…"), Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) {
-			if u := a.uiRef(); u != nil {
+			if u := a.interfaceUp(); u != nil {
 				u.openSettings()
 			}
 		}},

@@ -9,8 +9,9 @@ import (
 )
 
 // groupScreen is a tui on a fake bowel with an AI group above the default
-// route and direct, in English, 100 by 30.
-func groupScreen(t *testing.T) (*tui, *[]string) {
+// route and direct, in English, 100 by 30. edits change AI's group, its
+// row on the overview and the nodes there are, before anything reads them.
+func groupScreen(t *testing.T, edits ...func(group, row map[string]any, nodes *[]any)) (*tui, *[]string) {
 	t.Helper()
 	i18n.Set("en")
 	t.Cleanup(func() { i18n.Set("zh") })
@@ -24,20 +25,28 @@ func groupScreen(t *testing.T) (*tui, *[]string) {
 		map[string]any{"id": "default", "name": "Other", "node": "hk1", "nodeLabel": "🇭🇰 香港 01", "auto": true},
 	}
 	order := []string{"jp"}
+	nodes := []any{
+		map[string]any{"name": "hk1", "label": "🇭🇰 香港 01", "provider": "p1", "type": "ss", "delayMs": 45},
+		map[string]any{"name": "jp", "label": "JP-Tokyo-02", "provider": "p1", "type": "vmess", "delayMs": 800},
+	}
+	edit := func(group map[string]any) {
+		for _, e := range edits {
+			e(group, status["routes"].([]any)[0].(map[string]any), &nodes)
+		}
+	}
+	edit(map[string]any{}) // the row and the nodes, now
 	ok := func(map[string]any) (any, error) { return map[string]any{"changed": true}, nil }
 	socket, calls := fake(t, map[string]func(map[string]any) (any, error){
 		"get_status": func(map[string]any) (any, error) { return status, nil },
 		"list_nodes": func(map[string]any) (any, error) {
-			return map[string]any{"current": "hk1", "providers": map[string]string{"p1": "Sub"}, "nodes": []any{
-				map[string]any{"name": "hk1", "label": "🇭🇰 香港 01", "provider": "p1", "type": "ss", "delayMs": 45},
-				map[string]any{"name": "jp", "label": "JP-Tokyo-02", "provider": "p1", "type": "vmess", "delayMs": 800},
-			}}, nil
+			return map[string]any{"current": "hk1", "providers": map[string]string{"p1": "Sub"}, "nodes": nodes}, nil
 		},
 		"list_route_groups": func(a map[string]any) (any, error) {
 			if a["route"] == "direct" {
 				return map[string]any{"groups": []any{map[string]any{"id": "direct", "name": "Direct", "direct": true}}}, nil
 			}
 			out := aiGroup(order...)
+			edit(out["groups"].([]any)[0].(map[string]any))
 			if a["route"] == nil { // all of them: 流媒体 was deleted
 				out["restorable"] = []any{map[string]any{"id": "media", "name": "Streaming"}}
 			}
@@ -114,8 +123,9 @@ func TestTUIGroups(t *testing.T) {
 	if ui.choose == nil || !strings.Contains(text(ui), "AI's strategy") || !strings.Contains(text(ui), "●  Fastest") || !strings.Contains(text(ui), "Direct  no node") {
 		t.Fatalf("s did not open the strategies:\n%s", text(ui))
 	}
-	keys(ui, "jj\r")
-	called(`set_route_strategy {"mode":"fixed","route":"ai"}`)
+	keys(ui, "jj\r") // a fixed node: its node first (TestTUIFixedNode)
+	keys(ui, "j\r")
+	called(`set_route_strategy {"mode":"fixed","node":"jp","route":"ai"}`)
 	keys(ui, "sjjj\r")
 	called(`set_route_strategy {"follow":true,"route":"ai"}`)
 	keys(ui, "sjjjj\r")
@@ -187,12 +197,73 @@ func TestTUIGroups(t *testing.T) {
 	}
 }
 
+// TestTUIFixedNode: choosing a fixed node as a group's strategy opens the
+// node list first, the node saved from before in front; Enter there sends
+// the strategy and the node in one call, and Esc sends nothing. The keys
+// that would change the route some other way do nothing there, and with
+// no nodes the list doesn't open.
+func TestTUIFixedNode(t *testing.T) {
+	// AI goes direct, a fixed node saved from before.
+	direct := func(group, row map[string]any, _ *[]any) {
+		row["direct"] = true
+		group["direct"] = true
+		if st, ok := group["strategy"].(map[string]any); ok {
+			st["fixed"] = "jp"
+		}
+	}
+	ui, calls := groupScreen(t, direct)
+	strategy := func() []string {
+		var out []string
+		for _, c := range *calls {
+			if strings.HasPrefix(c, "set_route_strategy") || strings.HasPrefix(c, "select_node") {
+				out = append(out, c)
+			}
+		}
+		return out
+	}
+	keys(ui, "jjjjjskk\r") // AI, from Direct up to Fixed node
+	p := ui.pick
+	if p == nil || p.fix == nil || !strings.Contains(text(ui), "Choose AI's fixed node") {
+		t.Fatalf("the node list did not open:\n%s", text(ui))
+	}
+	if p.nodes[p.sel].Name != "jp" {
+		t.Errorf("the saved node is not in front: %s", p.nodes[p.sel].Name)
+	}
+	s := text(ui)
+	if !strings.Contains(s, "[⏎] Fix on this node") || !strings.Contains(s, "[Esc] Back; the strategy stays") || strings.Contains(s, "[a]") || strings.Contains(s, "[o]") || strings.Contains(s, "[t]") {
+		t.Errorf("the keys of the list:\n%s", s)
+	}
+	keys(ui, "aot") // none of them changes anything here
+	if got := strategy(); got != nil || ui.pick == nil {
+		t.Errorf("a, o or t did something: %v", got)
+	}
+	keys(ui, "\x1b")
+	if got := strategy(); got != nil || ui.pick != nil {
+		t.Errorf("Esc: %v", got)
+	}
+
+	keys(ui, "skk\rk\r") // another node this time
+	if got := strategy(); !slices.Equal(got, []string{`set_route_strategy {"direct":false,"mode":"fixed","node":"hk1","route":"ai"}`}) {
+		t.Errorf("Enter: %v", got)
+	}
+	if ui.pick != nil || !strings.Contains(text(ui), "AI: Fixed node · 🇭🇰 香港 01") {
+		t.Errorf("after Enter:\n%s", text(ui))
+	}
+
+	// No nodes: nothing to choose, nothing sent.
+	ui, calls = groupScreen(t, func(_, _ map[string]any, nodes *[]any) { *nodes = []any{} })
+	keys(ui, "jjjjjsjj\r")
+	if got := strategy(); got != nil || ui.pick != nil || !strings.Contains(text(ui), "No nodes to choose from") {
+		t.Errorf("with no nodes: %v\n%s", got, text(ui))
+	}
+}
+
 // TestTUIRestoreGroup: u on the overview lists the built-in groups that
 // were deleted, and the one chosen comes back.
 func TestTUIRestoreGroup(t *testing.T) {
 	ui, calls := groupScreen(t)
 	keys(ui, "u")
-	if ui.choose == nil || !strings.Contains(text(ui), "Restore a built-in group") || !strings.Contains(text(ui), "Streaming") {
+	if ui.choose == nil || !strings.Contains(text(ui), "Restore a route group") || !strings.Contains(text(ui), "Streaming") {
 		t.Fatalf("u did not list the deleted groups:\n%s", text(ui))
 	}
 	keys(ui, "\r")

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -115,6 +116,8 @@ type Input struct {
 	// Finish, when set, changes the finished config last: Android locks
 	// its listeners there (app_android_listen.go).
 	Finish func(cfg map[string]any) error
+	// Refused, when set, is given what each line that refuses is there for.
+	Refused Refusals
 
 	// Dev keeps the machine's own networks off the proxy; see devnet.
 	Dev devnet.Overlay
@@ -129,6 +132,10 @@ type Input struct {
 	// provider's own nodes, groups and rules. UserRules and RuleSets, which
 	// name route groups it doesn't have, are left out with the rest.
 	Imported *Imported
+	// Below, when set, is a provider's own routing used under Routes: what
+	// none of their rules matches goes by its rules, in rule mode, and the
+	// default route stands for where those send the rest (routes.Plan.Below).
+	Below *Imported
 
 	// Guard is takeover turned off while a route group has the exit lock:
 	// the system proxy still points at the core, which sends everything
@@ -454,8 +461,41 @@ func BuildConfig(in Input) ([]byte, error) {
 		if len(im.SubRules) > 0 {
 			cfg["sub-rules"] = im.SubRules
 		}
-	} else if groups, rules, err = templateRouting(in, o, dev, cfg, use, withNodes); err != nil {
-		return nil, err
+	} else {
+		probed := slices.Clone(use)
+		if im := in.Below; im != nil {
+			// Its groups are made whole beside bowel's, which can use the
+			// nodes the core downloads for it. Its inline ones bowel's
+			// providers have already, under their own names.
+			for _, name := range im.ProviderNames() {
+				p := im.ProxyProviders[name]
+				if _, taken := providers[name]; taken {
+					return nil, fmt.Errorf(i18n.T("「%s」这个名字是 Bowel 自己用的", "The name %s is Bowel's own"), name)
+				}
+				providers[name] = p
+				probed = append(probed, name)
+				if !Inline(p) {
+					use = append(use, name)
+				}
+			}
+			if len(providers) > 0 {
+				cfg["proxy-providers"] = providers
+			}
+			if len(im.Proxies) > 0 {
+				out, _ := cfg["proxies"].([]any)
+				for _, p := range im.Proxies {
+					out = append(out, p)
+				}
+				cfg["proxies"] = out
+			}
+			if len(im.SubRules) > 0 {
+				cfg["sub-rules"] = im.SubRules
+			}
+		}
+		if groups, rules, err = templateRouting(in, o, dev, cfg, use, withNodes); err != nil {
+			return nil, err
+		}
+		use = probed
 	}
 	// The entries are there under a provider's routing too: they name none
 	// of its groups.
@@ -623,6 +663,9 @@ func BuildConfig(in Input) ([]byte, error) {
 		directDNS(dns, o, nil)
 		cfg["dns"] = dns
 	}
+	if ipv6 && hidesIPv4(policy) {
+		cfg["dns"].(map[string]any)["ipv6-timeout"] = ipv6OnlyWait
+	}
 	nodeDNS(cfg["dns"].(map[string]any), o)
 	if in.Finish != nil {
 		if err := in.Finish(cfg); err != nil {
@@ -630,6 +673,29 @@ func BuildConfig(in Input) ([]byte, error) {
 		}
 	}
 	return yaml.Marshal(cfg)
+}
+
+// ipv6OnlyWait is how long, in milliseconds, the core waits for a name's IPv6
+// addresses after the answer for its IPv4 ones, where a policy hides those
+// (hidesIPv4). The core's own 100 ms suits names that have both. There the
+// IPv4 answer is empty and comes at once, so a name not yet in the cache
+// whose IPv6 lookup took longer had no address at all, and its first
+// connection went past the rules that match IPv6 (#677). The core has one
+// wait for every name, so it is kept short.
+const ipv6OnlyWait = 1000
+
+// hidesIPv4 says whether a server of policy is asked for IPv6 addresses
+// alone: the core's "#disable-ipv4=true" after the server.
+func hidesIPv4(policy map[string][]string) bool {
+	for _, servers := range policy {
+		for _, s := range servers {
+			_, params, _ := strings.Cut(s, "#")
+			if slices.Contains(strings.Split(params, "&"), "disable-ipv4=true") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // nodeDNS gives the nodes' own names their servers: those the user chose
@@ -728,6 +794,15 @@ func templateRouting(in Input, o Options, dev devnet.Overlay, cfg map[string]any
 	if def.Name == "" {
 		return nil, nil, errors.New(i18n.T("模板里没有默认路由", "The template has no default route"))
 	}
+	if in.Below != nil {
+		// The default route's own group stays, holding where the config
+		// sends the rest: rules, groups and global mode lead to it.
+		own, err := in.Below.runtimeGroups()
+		if err != nil {
+			return nil, nil, err
+		}
+		groups = append(own, map[string]any{"name": routes.Group(def), "type": "select", "proxies": []string{cmp.Or(in.Below.Match(), "DIRECT")}})
+	}
 	for _, r := range in.Routes {
 		if r.OwnExit() {
 			groups = append(groups, map[string]any{"name": routes.Group(r), "type": "select", "proxies": []string{"DIRECT"}})
@@ -798,8 +873,17 @@ func templateRouting(in Input, o Options, dev devnet.Overlay, cfg map[string]any
 	for _, s := range in.RuleSets {
 		sets[routes.RuleSetProvider(s.ID)] = map[string]any{"type": "file", "behavior": s.Behavior, "format": "yaml", "path": s.Path}
 	}
-	if len(sets) > 0 {
-		cfg["rule-providers"] = sets
+	given := maps.Clone(sets)
+	if in.Below != nil {
+		for name, p := range in.Below.RuleProviders {
+			if _, taken := given[name]; taken {
+				return nil, nil, fmt.Errorf(i18n.T("「%s」这个名字是 Bowel 自己用的", "The name %s is Bowel's own"), name)
+			}
+			given[name] = p
+		}
+	}
+	if len(given) > 0 {
+		cfg["rule-providers"] = given
 	}
 	// With the exit lock, rule mode's list is kept outside it too, and while
 	// takeover is off (guard): a group that isn't locked sends its traffic
@@ -841,12 +925,15 @@ func templateRouting(in Input, o Options, dev devnet.Overlay, cfg map[string]any
 			if quic {
 				if block, ok := quicBlock(l.Core()); ok {
 					lines = append(lines, block)
+					in.Refused.add(block, Refusal{l.Route, WhyQUIC})
 				}
 			}
 			lines = append(lines, withTarget(l.Core(), target))
+			in.Refused.add(lines[len(lines)-1], refusedWhy(in.Routes, l.Route, guard))
 			if locked && target != "REJECT" {
 				if hold, ok := udpHold(l.Core()); ok {
 					lines = append(lines, hold)
+					in.Refused.add(hold, Refusal{l.Route, WhyUDP})
 				}
 			}
 			if l.Mine && dev.Covers(l.Text) {
@@ -867,17 +954,25 @@ func templateRouting(in Input, o Options, dev devnet.Overlay, cfg map[string]any
 		mine = append(top, mine...)
 		rest = slices.Concat(rest[:devAt], section, rest[devAt:])
 	}
+	stun := stunLines(in, o)
+	for _, line := range stun {
+		in.Refused.add(line, Refusal{"", WhySTUN})
+	}
 	match := routes.Group(def)
 	if def.Direct {
 		match = "DIRECT"
 	}
+	if in.Below != nil {
+		rest = append(rest, in.Below.Rules...) // and what they leave is the default route's
+	}
 	if !lockMode && blocksQUIC(in.Routes, def.ID, match) {
 		rest = append(rest, quicLine)
+		in.Refused.add(quicLine, Refusal{def.ID, WhyQUIC})
 	}
 	if lockMode {
-		return groups, slices.Concat(mine, ownRules(dev), stunLines(in, o), rest, []string{"MATCH," + other}), nil
+		return groups, slices.Concat(mine, ownRules(dev), stun, rest, []string{"MATCH," + other}), nil
 	}
-	return groups, rulesFor(in.Mode, dev, mine, slices.Concat(stunLines(in, o), rest), match), nil
+	return groups, rulesFor(in.Mode, dev, mine, slices.Concat(stun, rest), match), nil
 }
 
 // stunPorts are the ports STUN servers listen on: the standard ones (RFC

@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: scholar
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 学术, en: Research, ja: 学術, zh-Hant: 學術}
+notes:
+  zh: Google 学术、arXiv、IEEE、ScienceDirect、Springer 等论文网站；学校按 IP 授权的数据库要从校园网打开，不适合走节点
+  en: Google Scholar, arXiv, IEEE, ScienceDirect, Springer and more; what your school opens by IP address needs its own network, not a node
+  ja: Google Scholar、arXiv、IEEE、ScienceDirect、Springer など。大学の IP 認証で使うものは学内ネットワークから開いてください
+  zh-Hant: Google 學術、arXiv、IEEE、ScienceDirect、Springer 等論文網站；學校按 IP 授權的資料庫要從校園網開啟，不適合走節點
+author: Bowel
+tags: [research]
+group:
+  names: {zh: 学术, en: Research, ja: 学術, zh-Hant: 學術}
+services:
+  - {id: google-scholar, names: {zh: Google 学术, en: Google Scholar, ja: Google Scholar, zh-Hant: Google 學術}, domains: [full:scholar.google.com, full:scholar.google.com.hk, full:scholar.google.com.sg, full:scholar.google.co.jp, full:scholar.google.com.tw, full:scholar.google.co.uk, scholar.googleusercontent.com]}
+  - {id: arxiv, names: {en: arXiv}, domains: [arxiv.org]}
+  - {id: ieee, names: {en: IEEE}, domains: [ieee.org, computer.org, comsoc.org]}
+  - {id: acm, names: {en: ACM}, domains: [acm.org]}
+  - {id: sciencedirect, names: {en: ScienceDirect}, domains: [sciencedirect.com, sciencedirectassets.com, elsevier.com, els-cdn.com, scopus.com, cell.com, mendeley.com]}
+  - {id: springer, names: {en: Springer Nature}, domains: [springer.com, springernature.com, nature.com, springerlink.com]}
+  - {id: wiley, names: {en: Wiley}, domains: [wiley.com]}
+  - {id: taylor-francis, names: {zh: Taylor & Francis, en: Taylor & Francis, ja: Taylor & Francis, zh-Hant: Taylor & Francis}, domains: [tandfonline.com, taylorfrancis.com]}
+  - {id: jstor, names: {en: JSTOR}, domains: [jstor.org]}
+  - {id: web-of-science, names: {en: Web of Science}, domains: [webofscience.com, webofknowledge.com, clarivate.com]}
+  - {id: semantic-scholar, names: {en: Semantic Scholar}, domains: [semanticscholar.org]}
+  - {id: researchgate, names: {en: ResearchGate}, domains: [researchgate.net, rgstatic.net]}
+  - {id: zotero, names: {en: Zotero}, domains: [zotero.org]}

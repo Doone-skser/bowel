@@ -171,12 +171,14 @@ func (a *App) openCamera(ctx context.Context) (*qr.Camera, error) {
 // module so that it prints and scans.
 func (a *App) saveQR(ctx context.Context, name string, code *image.Gray) error {
 	name = strings.NewReplacer("/", "-", ":", "-").Replace(name)
-	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
+	_, err := a.exportFile(mygo.SaveDialogOptions{
 		Parent: mygo.CallerWindow(ctx), Title: i18n.T("存储二维码", "Save QR code"), DefaultPath: name + i18n.T(" 二维码.png", " QR code.png"),
-	})
-	if err != nil || path == "" {
-		return err
-	}
+	}, func(path string) error { return writeQR(path, code) })
+	return err
+}
+
+// writeQR writes code as a PNG at path.
+func writeQR(path string, code *image.Gray) error {
 	const k = 8
 	b := code.Bounds()
 	big := image.NewGray(image.Rect(0, 0, b.Dx()*k, b.Dy()*k))

@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: zoom
+version: 1.0.0
+names: {zh: Zoom, en: Zoom, ja: Zoom, zh-Hant: Zoom}
+notes:
+  zh: Zoom 的网站和应用
+  en: Zoom on the web and in its apps
+  ja: Zoom の Web 版とアプリ
+  zh-Hant: Zoom 的網站和應用程式
+author: Bowel
+tags: [work, meetings]
+domains: [zoom.us, zoom.com]
+apps:
+  windows: [Zoom.exe]
+  macos: [{name: zoom.us.app}]
+  android: [us.zoom.videomeetings]

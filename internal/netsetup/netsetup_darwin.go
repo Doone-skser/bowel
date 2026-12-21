@@ -41,14 +41,14 @@ func ruleInstalled(path string) bool {
 	return ok && st.Uid == 0
 }
 
-// installSteps installs the rule written at tmp, as the gateway's is: it
-// goes beside the others under a name sudo skips (it has a dot), is
-// checked there, where no one but root can change it any more, and only
-// then takes its name.
-func installSteps(tmp, dst string) []tun.Step {
+// installSteps writes the rule, whose text is in the command itself: a file
+// of the user's could be changed while the prompt is open. It goes beside
+// the others under a name sudo skips (it has a dot), is checked there,
+// where no one but root can change it, and only then takes its name.
+func installSteps(rule, dst string) []tun.Step {
 	stage := filepath.Join(filepath.Dir(dst), "."+filepath.Base(dst)+".new")
 	return []tun.Step{
-		{"/usr/bin/install -o root -g wheel -m 0440 ", tmp, " ", stage},
+		tun.WriteStep(stage, rule, "root:wheel", "0440"),
 		{"/usr/sbin/visudo -cqf ", stage},
 		{"/bin/mv -f ", stage, " ", dst},
 	}
@@ -59,19 +59,7 @@ func installSteps(tmp, dst string) []tun.Step {
 // canceled.
 func Authorize(prompt string) error {
 	uid := os.Getuid()
-	f, err := os.CreateTemp("", "bowel-netsetup-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	_, err = f.WriteString(Rule(uid))
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		return err
-	}
-	if err := tun.Admin(prompt, installSteps(f.Name(), RulePath(uid))...); err != nil {
+	if err := tun.Admin(prompt, installSteps(Rule(uid), RulePath(uid))...); err != nil {
 		return err
 	}
 	if !Ready() {

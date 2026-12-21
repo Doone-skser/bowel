@@ -691,13 +691,13 @@ func TestAboutProjectLinks(t *testing.T) {
 }
 
 // On Android the rows that cannot work there are not shown: no open at
-// login, starting hidden or global shortcut (mygo has none there), no
+// login, starting hidden, 轻量模式 or global shortcut (mygo has none there), no
 // system proxy beside TUN and no device name (VpnService names it). Its
 // notification's speed is on until turned off. The desktop keeps them all.
 func TestSettingsAndroidRows(t *testing.T) {
 	t.Cleanup(func() { androidRows, mobileRows = onAndroid, onMobile })
 	gone := map[string][]string{
-		"general": {"开机启动", "静默启动", "全局快捷键"},
+		"general": {"开机启动", "静默启动", "全局快捷键", "轻量模式"},
 		"tun":     {"同时开系统代理", "网卡名"},
 	}
 	for _, android := range []bool{false, true} {

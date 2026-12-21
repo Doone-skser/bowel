@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: bank-us
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 美国的银行, en: US banks, ja: アメリカの銀行, zh-Hant: 美國的銀行}
+notes:
+  zh: 美国的银行、信用卡和券商，建议固定用一个美国节点
+  en: Banks, cards and brokers in the US, on one fixed node in the US
+  ja: アメリカの銀行、カード、証券会社。アメリカのノード 1 つに固定するのがおすすめです
+  zh-Hant: 美國的銀行、信用卡和券商，建議固定用一個美國節點
+author: Bowel
+tags: [finance]
+group:
+  names: {zh: 美国的银行, en: US banks, ja: アメリカの銀行, zh-Hant: 美國的銀行}
+  policy:
+    strategy: {fixed: US}
+services:
+  - {id: chase, names: {en: Chase}, domains: [chase.com, jpmorgan.com]}
+  - {id: bank-of-america, names: {en: Bank of America}, domains: [bankofamerica.com, bofa.com, bac-assets.com]}
+  - {id: wells-fargo, names: {en: Wells Fargo}, domains: [wellsfargo.com, wellsfargomedia.com, wf.com, wfinterface.com]}
+  - {id: citi, names: {en: Citi}, domains: [citi.com, citibank.com, citicards.com]}
+  - {id: capital-one, names: {en: Capital One}, domains: [capitalone.com]}
+  - {id: us-bank, names: {en: U.S. Bank}, domains: [usbank.com]}
+  - {id: discover, names: {en: Discover}, domains: [discover.com]}
+  - {id: american-express, names: {en: American Express}, domains: [americanexpress.com, aexp-static.com]}
+  - {id: schwab, names: {en: Charles Schwab}, domains: [schwab.com]}
+  - {id: mercury, names: {en: Mercury}, domains: [mercury.com]}

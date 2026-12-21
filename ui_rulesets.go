@@ -15,6 +15,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/oboo/moho/internal/i18n"
+	"github.com/oboo/moho/internal/provider"
 	"github.com/oboo/moho/internal/routes"
 	"github.com/oboo/moho/internal/ruleset"
 )
@@ -25,6 +26,7 @@ type ruleSetDraft struct {
 	text  *ui.Signal[string]
 	input ui.Element
 	asked string // what was last sent to be checked
+	given string // a link read elsewhere, for the next import to open with
 	gen   int    // an answer to an older question is dropped
 
 	checking  *ui.Signal[bool]
@@ -47,7 +49,8 @@ func (u *UI) openRuleSetImport() {
 	d := &u.routes.rs
 	d.gen++
 	d.asked = ""
-	d.text.Set("")
+	d.text.Set(d.given)
+	d.given = ""
 	d.checking.Set(false)
 	d.checked.Set(nil)
 	d.err.Set("")
@@ -55,6 +58,23 @@ func (u *UI) openRuleSetImport() {
 	d.importing.Set(false)
 	d.isPack.Set(false)
 	d.open.Set(true)
+}
+
+// takeRuleLink takes Loon's rule link, pasted or scanned where a
+// subscription goes, to the rule set import; false for any other text. Which
+// group its traffic is for is the user's to say: the groups show, and the
+// next import opens with the link.
+func (u *UI) takeRuleLink(text string) bool {
+	src, ok := provider.LoonRules(text)
+	if !ok || u.setup.on.Peek() || u.snap.Peek().Imported != nil {
+		return false
+	}
+	u.routes.rs.given = src
+	u.openRoutes("", "")
+	u.toasts.Update(func(m []string) []string {
+		return append(m, i18n.T("这是规则集链接。打开一个路由组，点「导入规则集」，链接已经填好", "This is a rule set link. Open a route group and choose Import rule set: the link is filled in"))
+	})
+	return true
 }
 
 func (u *UI) closeRuleSetImport() {
@@ -71,14 +91,20 @@ func (u *UI) checkDraft(src string) {
 	if src == d.asked {
 		return
 	}
+	asked := src
+	src, bad := provider.RuleSetSource(src) // the address inside Loon's link
 	d.gen++
 	gen := d.gen
-	d.asked = src
+	d.asked = asked
 	d.checked.Set(nil)
 	d.err.Set("")
 	d.dup.Set(nil)
 	d.isPack.Set(false)
 	d.checking.Set(false)
+	if bad != nil {
+		d.err.Set(bad.Error())
+		return
+	}
 	if sv, dup := routes.FindSource(u.builtNow(), src); src != "" && dup {
 		d.dup.Set(&sv)
 		return
@@ -184,7 +210,7 @@ func (u *UI) ruleSetImport(p *pal, all []routes.Route, r routes.Route) {
 				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					ui.Text(i18n.T("这是一个服务包，不是规则集。", "This is a service pack, not a rule set.")).Style(style.FontSize(textMeta), style.TextColor(p.ink2))
 					ui.ButtonBase().Key("as-pack").OnClick(func() {
-						src := strings.TrimSpace(d.text.Peek())
+						src, _ := provider.RuleSetSource(d.text.Peek())
 						u.closeRuleSetImport()
 						u.askPackFor(src, r.ID)
 					}).Children(func() {

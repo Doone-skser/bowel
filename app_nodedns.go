@@ -2,10 +2,16 @@ package main
 
 import (
 	"context"
+	"errors"
+	"net"
+	"net/netip"
+	"strings"
 	"sync"
 	"time"
 
-	"github.com/oboo/moho/internal/tun"
+	"github.com/oboo/moho/internal/core"
+	"github.com/oboo/moho/internal/mihomo"
+	"github.com/oboo/moho/internal/settings"
 )
 
 // Why a node's test failed, when that is known: its server's name did not
@@ -21,11 +27,13 @@ const (
 	// serversAge is how long a provider's servers, read from its file,
 	// stand.
 	serversAge = time.Minute
-	// nameTimeout is a lookup's: a name that takes longer does not resolve
-	// for the core either.
+	// nameTimeout is a lookup's: one that takes longer leaves a test
+	// (mainTimeout) little time for the node, and counts as not answered.
 	nameTimeout = 3 * time.Second
-	// nameWorkers is how many lookups run at once.
-	nameWorkers = 8
+	// nameWorkers is how many lookups run at once: enough for most
+	// subscriptions' names to be through within testedSnapshot's wait when
+	// no server answers and each takes all of nameTimeout.
+	nameWorkers = 32
 )
 
 // nameChecks are lookups of failed nodes' server names, so that a failure
@@ -37,11 +45,15 @@ type nameChecks struct {
 	busy    map[string]chan struct{} // server names being looked up → closed when done
 	servers map[string]providerAt    // provider id → its servers
 	slots   chan struct{}
+	gen     int // goes up when the core gets another config; see forget
 }
 
+// nameCheck is a lookup of a name by the core. silent, when it does not
+// resolve: the DNS servers gave no answer, rather than that there is no
+// such name.
 type nameCheck struct {
-	resolves bool
-	at       time.Time
+	resolves, silent bool
+	at               time.Time
 }
 
 type providerAt struct {
@@ -78,6 +90,23 @@ func namesUnresolved(nodes []NodeView, provider string) bool {
 		}
 	}
 	return dns >= 2 && dns*5 >= failed*4
+}
+
+// dnsSilent says that most of a provider's names that did not resolve had
+// no answer from the DNS servers: it is those that need a look then, not
+// which server the provider's names are asked of.
+func (a *App) dnsSilent(nodes []NodeView, provider string) bool {
+	dns, silent := 0, 0
+	for _, n := range nodes {
+		if n.Provider != provider || n.Error != failDNS {
+			continue
+		}
+		dns++
+		if c, ok := a.nameCheckOf(n.Name, false); ok && c.silent {
+			silent++
+		}
+	}
+	return silent*2 > dns
 }
 
 // serverOf is node's server name, from its provider's file; "" when it has
@@ -147,8 +176,17 @@ func (n *nameChecks) start(host string) (done chan struct{}, started bool) {
 	return done, true
 }
 
-// lookUpName resolves host as a ping would, and keeps whether it did;
-// false when there was no answer to keep.
+// forget drops the lookups that stand, and what those under way find: the
+// core has another config, perhaps with other DNS servers.
+func (n *nameChecks) forget() {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.hosts = nil
+	n.gen++
+}
+
+// lookUpName resolves host as the core does, and keeps whether it did;
+// false when there was nothing to keep.
 func (a *App) lookUpName(ctx context.Context, host string, done chan struct{}) bool {
 	defer close(done)
 	n := &a.names
@@ -156,30 +194,31 @@ func (a *App) lookUpName(ctx context.Context, host string, done chan struct{}) b
 	if n.slots == nil {
 		n.slots = make(chan struct{}, nameWorkers)
 	}
-	slots := n.slots
+	slots, gen := n.slots, n.gen
 	n.mu.Unlock()
 	select {
 	case slots <- struct{}{}:
 	case <-ctx.Done():
-		a.nameDone(host, nil)
+		a.nameDone(host, nil, gen)
 		return false
 	}
 	defer func() { <-slots }()
-	resolves, known := a.resolves(ctx, host)
+	check, known := a.resolves(ctx, host)
 	if !known {
-		a.nameDone(host, nil)
+		a.nameDone(host, nil, gen)
 		return false
 	}
-	a.nameDone(host, &nameCheck{resolves: resolves, at: time.Now()})
+	check.at = time.Now()
+	a.nameDone(host, &check, gen)
 	return true
 }
 
-func (a *App) nameDone(host string, c *nameCheck) {
+func (a *App) nameDone(host string, c *nameCheck, gen int) {
 	n := &a.names
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	delete(n.busy, host)
-	if c != nil {
+	if c != nil && gen == n.gen {
 		if n.hosts == nil {
 			n.hosts = map[string]nameCheck{}
 		}
@@ -187,24 +226,82 @@ func (a *App) nameDone(host string, c *nameCheck) {
 	}
 }
 
-// resolves looks host up as a ping of its node does: through the core
-// while TUN is on (the system's resolver would get a fake address), the
-// system's resolver otherwise. known is false when there was nothing to
-// ask, or the caller gave up first.
-func (a *App) resolves(ctx context.Context, host string) (resolves, known bool) {
+// resolves looks host up as the core does when it connects to a node: in
+// its hosts, then with its DNS servers. The system's own resolver is not
+// asked: it may know a name the core's servers can't be reached for.
+// known is false when the core could not be asked, when the caller gave up
+// first, and when the nodes' names have servers of their own in the
+// settings, which the core offers no way to ask.
+func (a *App) resolves(ctx context.Context, host string) (check nameCheck, known bool) {
+	if net.ParseIP(host) != nil {
+		return nameCheck{resolves: true}, true
+	}
 	c, err := a.core.Client()
 	if err != nil {
-		return false, false
+		return nameCheck{}, false
 	}
-	st := a.settings.Get()
-	tunOn := a.takeoverOn(st) && st.Tun && tun.Installed(a.tunBin) && a.tunFault.Load() == nil
 	lctx, cancel := context.WithTimeout(ctx, nameTimeout)
 	defer cancel()
-	_, err = resolveServer(lctx, c, host, tunOn)
-	if err != nil && ctx.Err() != nil {
-		return false, false
+	s := a.settings.Get()
+	if a.inCoreHosts(lctx, s, host) {
+		return nameCheck{resolves: true}, true
 	}
-	return err == nil, true
+	if len(s.ProxyNameservers) > 0 || len(s.ProxyNameserverPolicy) > 0 {
+		return nameCheck{}, false
+	}
+	r := c.ResolveName(lctx, host)
+	if r == mihomo.NameNoAnswer && ctx.Err() != nil { // cut short, not unanswered
+		return nameCheck{}, false
+	}
+	return nameCheck{resolves: r == mihomo.NameFound, silent: r == mihomo.NameNoAnswer}, r != mihomo.NameUnknown
+}
+
+// inCoreHosts says whether the core has host's address without asking a
+// server: in the settings' Hosts, from a developer network, or, with
+// UseSystemHosts, in the system's hosts file.
+func (a *App) inCoreHosts(ctx context.Context, s settings.Settings, host string) bool {
+	for _, h := range s.Hosts {
+		if pattern, v, ok := core.Pair(h); ok && hostsPattern(pattern, host) {
+			if _, err := netip.ParseAddr(v); err == nil { // a name for a name is for the traffic's lookups alone
+				return true
+			}
+		}
+	}
+	if len(overlayOf(s, a.devEnv()).Hosts[strings.ToLower(host)]) > 0 {
+		return true
+	}
+	if !s.UseSystemHosts {
+		return false
+	}
+	// Go's own resolver with no server to ask: only the file can answer.
+	file := net.Resolver{PreferGo: true, Dial: func(context.Context, string, string) (net.Conn, error) {
+		return nil, errors.New("hosts only")
+	}}
+	_, err := file.LookupHost(ctx, host)
+	return err == nil
+}
+
+// hostsPattern says whether host is one of the names pattern stands for in
+// the core's hosts: +.a is a and every name under it, .a the names under
+// it, and a * one label.
+func hostsPattern(pattern, host string) bool {
+	pattern, host = strings.ToLower(pattern), strings.ToLower(strings.TrimSuffix(host, "."))
+	if d, ok := strings.CutPrefix(pattern, "+."); ok {
+		return host == d || strings.HasSuffix(host, "."+d)
+	}
+	if strings.HasPrefix(pattern, ".") {
+		return strings.HasSuffix(host, pattern)
+	}
+	p, h := strings.Split(pattern, "."), strings.Split(host, ".")
+	if len(p) != len(h) {
+		return false
+	}
+	for i := range p {
+		if p[i] != "*" && p[i] != h[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // checkFailedNames looks up, before returning, the servers of the nodes in

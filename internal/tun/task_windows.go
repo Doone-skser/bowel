@@ -169,12 +169,12 @@ func startCommand(bin, src string, args []string) (file, params, log string, err
 		return "", "", "", err
 	}
 	log = installLogPath()
-	sh, err := winScript([]Step{step, winStartStep(launcher, args, log)})
+	sys, err := windows.GetSystemDirectory()
 	if err != nil {
 		clearStage()
 		return "", "", "", err
 	}
-	sys, err := windows.GetSystemDirectory()
+	sh, err := winScript([]Step{winHome(sys), step, winStartStep(launcher, args, log)})
 	if err != nil {
 		clearStage()
 		return "", "", "", err

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The mihomo core alone has this, not the app. EasyTier, inside the
+	     core, is WebAssembly compiled to machine code as it starts, and
+	     macOS kills a program of the hardened runtime that runs such code
+	     without this (issue 684). allow-jit is not enough: the compiler
+	     does not map its memory with MAP_JIT. -->
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+</dict>
+</plist>

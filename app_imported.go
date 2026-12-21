@@ -9,6 +9,7 @@ package main
 // user comes back to them.
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -79,14 +80,37 @@ func (a *App) dropImported() {
 // bowel's own.
 func (a *App) importedNow() *core.Imported {
 	s := a.settings.Get()
+	im := a.sourceRouting(s)
+	if s.ImportedRouting == "" {
+		return nil // it is under bowel's, if any (belowNow)
+	}
+	return im
+}
+
+// belowNow is the provider's own routing used under bowel's (Plan.Below),
+// nil when there is none or it can't be read.
+func (a *App) belowNow() *core.Imported {
+	if s := a.settings.Get(); s.ImportedRouting == "" && s.Routing.Below != "" {
+		return a.sourceRouting(s)
+	}
+	return nil
+}
+
+// sourceRouting is the provider's own routing s uses, alone or under
+// bowel's.
+func (a *App) sourceRouting(s settings.Settings) *core.Imported {
 	a.routesMu.Lock()
 	defer a.routesMu.Unlock()
 	return a.importedLocked(s)
 }
 
+// routingSource is the provider whose own routing s uses, alone
+// (ImportedRouting) or under bowel's (Plan.Below); "" for none.
+func routingSource(s settings.Settings) string { return cmp.Or(s.ImportedRouting, s.Routing.Below) }
+
 func (a *App) importedLocked(s settings.Settings) *core.Imported {
 	key := ""
-	if p, ok := a.providers.Get(s.ImportedRouting); ok && p.Enabled {
+	if p, ok := a.providers.Get(routingSource(s)); ok && p.Enabled {
 		key = p.ID
 	}
 	if a.imp.loaded && a.imp.key == key {
@@ -124,10 +148,11 @@ func (a *App) importedLocked(s settings.Settings) *core.Imported {
 // listedNode is the name the node list has for one a group names: the
 // provider's copy of a node carries its marker, the group's has none.
 func (a *App) listedNode(name string, provNodes map[string][]string) string {
-	if a.importedNow() == nil || name == "" {
+	s := a.settings.Get()
+	id := routingSource(s)
+	if id == "" || name == "" || a.sourceRouting(s) == nil {
 		return name
 	}
-	id := a.settings.Get().ImportedRouting
 	if full := name + core.NodeSep + id; slices.Contains(provNodes[id], full) {
 		return full
 	}
@@ -136,7 +161,7 @@ func (a *App) listedNode(name string, provNodes map[string][]string) string {
 
 // sourceName is the name in the source's config of a node of the node list.
 func (a *App) sourceName(node string) string {
-	if providerOf(node) == a.settings.Get().ImportedRouting {
+	if providerOf(node) == routingSource(a.settings.Get()) {
 		return display(node)
 	}
 	return node
@@ -146,7 +171,11 @@ func (a *App) ruleCount(s settings.Settings) int {
 	if im := a.importedNow(); im != nil {
 		return len(im.Rules)
 	}
-	return routes.Count(a.routes()) + len(routes.Active(a.routes(), s.Rules))
+	n := routes.Count(a.routes()) + len(routes.Active(a.routes(), s.Rules))
+	if im := a.belowNow(); im != nil {
+		n += len(im.Rules)
+	}
+	return n
 }
 
 // importedView is im as it stands in the core.
@@ -154,14 +183,20 @@ func (a *App) importedView(s settings.Settings, im *core.Imported, px map[string
 	if im == nil {
 		return nil
 	}
-	v := &ImportedView{Provider: s.ImportedRouting, Name: a.providerTitle(s.ImportedRouting), Rules: len(im.Rules), PausedRules: len(s.Rules), PausedSets: len(a.ruleSetRefs(s)), Groups: []GroupView{}, Unused: im.Unused}
+	id := routingSource(s)
+	v := &ImportedView{Provider: id, Name: a.providerTitle(id), Rules: len(im.Rules), Groups: []GroupView{}, Unused: im.Unused}
+	byName := map[string]string{}
+	if s.ImportedRouting != "" {
+		v.PausedRules, v.PausedSets = len(s.Rules), len(a.ruleSetRefs(s))
+		for _, r := range a.routes() {
+			byName[r.Name] = r.ID
+		}
+	} else {
+		byName[im.Match()] = routes.Default
+	}
 	opts := s.Options.Clone()
 	if v.DNSFill = im.DNS.Apply(&opts); len(v.DNSFill) > 0 {
 		v.DNSSkipped = im.DNS.Skipped
-	}
-	byName := map[string]string{}
-	for _, r := range a.routes() {
-		byName[r.Name] = r.ID
 	}
 	groups := map[string]bool{}
 	for _, g := range im.Groups {
@@ -202,18 +237,18 @@ func (a *App) importedIssue(s settings.Settings, snap Snapshot) *Issue {
 	if why != "" {
 		return &Issue{Level: "warn", Text: i18n.T("读不了这份配置的路由，现在用的是 Bowel 路由", "This config's routing can't be read; Bowel's routing is in use"), Detail: why, Action: "providers", Label: i18n.T("查看", "View")}
 	}
-	if snap.Imported == nil {
+	if snap.Imported == nil && snap.Below == nil {
 		return nil
 	}
 	for _, p := range snap.Providers {
-		if p.ID == s.ImportedRouting && p.Error != "" {
+		if p.ID == routingSource(s) && p.Error != "" {
 			return &Issue{Level: "warn", Text: fmt.Sprintf(i18n.T("%s 这次更新没有应用，路由没有变化", "%s: the last update wasn't applied; the routing is unchanged"), p.Name), Detail: p.Error, Action: "providers", Label: i18n.T("查看", "View")}
 		}
 	}
 	a.mu.Lock()
 	waiting := a.impWaiting
 	a.mu.Unlock()
-	return waiting.issue(a.importedNow())
+	return waiting.issue(a.sourceRouting(s))
 }
 
 // importedWaiting is what a config in use names for the core to download
@@ -272,7 +307,8 @@ func (a *App) providerRouting(p provider.Provider) ProviderRouting {
 		a.routesMu.Unlock()
 	}
 	r := info.routing
-	r.InUse = p.Enabled && s.ImportedRouting == p.ID && r.Groups > 0
+	r.InUse = p.Enabled && routingSource(s) == p.ID && r.Groups > 0
+	r.Below = r.InUse && s.ImportedRouting == ""
 	return r
 }
 
@@ -281,7 +317,7 @@ func (a *App) providerRouting(p provider.Provider) ProviderRouting {
 // file stays and the update counts as failed. Never the template instead.
 func (a *App) vetUpdate(id string, data []byte) error {
 	s := a.settings.Get()
-	if s.ImportedRouting != id {
+	if routingSource(s) != id {
 		return nil
 	}
 	im, err := core.ParseImported(data, a.localFiles(id))
@@ -306,10 +342,15 @@ func (a *App) checkImported(s settings.Settings, im *core.Imported) error {
 }
 
 // setImportedRouting uses provider id's own routing; "" goes back to
-// bowel's. The user's rules and route groups are not touched either way.
+// bowel's alone. The user's rules and route groups are not touched either way.
 // Connections already open would stay on the old routing: they are closed
 // so that the change shows at once, as a change of rules does.
-func (a *App) setImportedRouting(id string) error {
+func (a *App) setImportedRouting(id string) error { return a.setRouting(id, false) }
+
+// setRouting is setImportedRouting, and with withMine uses provider id's
+// routing under bowel's own (Plan.Below): the user's rules and route groups
+// first, then the provider's for what they leave.
+func (a *App) setRouting(id string, withMine bool) error {
 	if id != "" {
 		p, ok := a.providers.Get(id)
 		if !ok {
@@ -330,7 +371,12 @@ func (a *App) setImportedRouting(id string) error {
 			return errors.New(i18n.T("这份配置里没有路由组", "This config has no route groups"))
 		}
 	}
-	if err := a.updateSettings(func(s *settings.Settings) { s.ImportedRouting = id }); err != nil {
+	if err := a.updateSettings(func(s *settings.Settings) {
+		s.ImportedRouting, s.Routing.Below = id, ""
+		if withMine {
+			s.ImportedRouting, s.Routing.Below = "", id
+		}
+	}); err != nil {
 		return err
 	}
 	_ = a.coreCall(5*time.Second, func(ctx context.Context, c *mihomo.Client) error { return c.CloseAllConnections(ctx) })
@@ -345,7 +391,7 @@ func (a *App) setImportedRouting(id string) error {
 // config lacks stays as it is. If the core refuses the result, the settings
 // are as they were.
 func (a *App) fillImportedDNS() ([]string, error) {
-	im := a.importedNow()
+	im := a.sourceRouting(a.settings.Get())
 	if im == nil {
 		return nil, errors.New(i18n.T("没有在使用导入配置的路由", "No imported config's routing is in use"))
 	}
@@ -359,7 +405,7 @@ func (a *App) fillImportedDNS() ([]string, error) {
 // selectMember points an imported group of the kind the user chooses in at
 // member. The core remembers it across reloads (store-selected).
 func (a *App) selectMember(group, member string) error {
-	im := a.importedNow()
+	im := a.sourceRouting(a.settings.Get())
 	if im == nil {
 		return errors.New(i18n.T("没有这个路由组", "No such route group"))
 	}

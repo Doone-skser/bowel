@@ -42,11 +42,12 @@ var (
 	unregisterHotkey = func(acc string) { mygo.GlobalShortcut.Unregister(acc) }
 )
 
-// hasGUI says whether the app runs with windows, and so can take keys.
+// hasGUI says whether the app runs with windows, and so can take keys:
+// also while 轻量模式 has let them go.
 func (a *App) hasGUI() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return !a.headless && a.win != nil
+	return !a.headless && a.open != nil
 }
 
 // setHotkey makes acc the toggle's keys, in place of the ones before; ""
@@ -117,10 +118,10 @@ func (a *App) toggleWindow() {
 	a.mu.Lock()
 	win := a.win
 	a.mu.Unlock()
-	if win == nil || a.isQuitting() {
+	if a.isQuitting() {
 		return
 	}
-	if win.IsVisible() && !win.IsMinimized() && win.IsFocused() {
+	if win != nil && win.IsVisible() && !win.IsMinimized() && win.IsFocused() {
 		win.Hide()
 		return
 	}

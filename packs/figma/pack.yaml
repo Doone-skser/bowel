@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: figma
+version: 1.0.0
+names: {zh: Figma, en: Figma, ja: Figma, zh-Hant: Figma}
+notes:
+  zh: Figma 的网页和桌面版
+  en: Figma on the web and the desktop
+  ja: Figma の Web 版とデスクトップ版
+  zh-Hant: Figma 的網頁和桌面版
+author: Bowel
+tags: [work, design]
+domains: [figma.com, figmausercontent.com]
+apps:
+  windows: [Figma.exe]
+  macos: [{name: Figma.app, id: com.figma.Desktop}]
+  android: [com.figma.mirror]

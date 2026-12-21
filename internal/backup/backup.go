@@ -100,7 +100,7 @@ const (
 
 // validID is what a provider's or a rule set's id may be: it becomes a file
 // name, so nothing that leaves the directory.
-var validID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
+var validID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$`) // a group pack's rule set: pack.service.n
 
 // ValidID says whether id can name a file of a store.
 func ValidID(id string) bool { return validID.MatchString(id) && !strings.Contains(id, "..") }

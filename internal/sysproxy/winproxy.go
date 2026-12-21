@@ -167,7 +167,8 @@ const winBypassMax = 2000
 // refused, #36, and WinINet cannot match them), entries with a separator,
 // a space or a control character in them, with a path, or with a port
 // that is no number, and what would make the list longer than
-// winBypassMax. The order is kept and duplicates go. <local>, the names
+// winBypassMax; multicast networks go without a word (wildcards). The
+// order is kept and duplicates go. <local>, the names
 // without a dot, is added, as Windows' "Don't use the proxy server for
 // local addresses" does.
 func winBypass(list []string) (string, []Dropped) {
@@ -214,10 +215,11 @@ func winBypassForms(b string) (forms []string, why string) {
 		return nil, "ipv6"
 	}
 	if scheme == "" && strings.Contains(host, "/") {
-		if w := wildcards(host); len(w) > 0 {
-			return w, ""
+		w := wildcards(host)
+		if w == nil {
+			return nil, "malformed"
 		}
-		return nil, "malformed"
+		return w, ""
 	}
 	b = scheme + host
 	if h, port, ok := strings.Cut(host, ":"); ok {
@@ -326,7 +328,9 @@ func isIPv6Entry(b string) bool {
 }
 
 // wildcards covers an IPv4 network with WinINet wildcards. It accepts
-// macOS's short form too (169.254/16).
+// macOS's short form too (169.254/16). A multicast network gets none: no
+// proxy is asked for it, and WinINet matches a wildcard against names as
+// well, so 234.* would send 234.example.com around the proxy (#693).
 func wildcards(cidr string) []string {
 	addr, bitsStr, _ := strings.Cut(cidr, "/")
 	if !strings.Contains(addr, ":") {
@@ -339,6 +343,9 @@ func wildcards(cidr string) []string {
 		return nil
 	}
 	p = p.Masked()
+	if p.Bits() >= 4 && p.Addr().IsMulticast() {
+		return []string{}
+	}
 	ip, bits := p.Addr().As4(), p.Bits()
 	if bits == 32 {
 		return []string{p.Addr().String()}

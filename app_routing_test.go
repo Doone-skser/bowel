@@ -588,8 +588,8 @@ func TestGeoRulesOnCore(t *testing.T) {
 	if !exists(filepath.Join(a.core.Dir, geodata.SiteFile)) {
 		t.Skip("no GeoSite data; run scripts/fetch-core.sh")
 	}
-	old := routes.GeoLists
-	t.Cleanup(func() { routes.GeoLists = old })
+	old, oldHolds := routes.GeoLists, routes.GeoHolds
+	t.Cleanup(func() { routes.GeoLists, routes.GeoHolds = old, oldHolds })
 	geodata.Use(a.core.Dir)
 	var add []routes.UserRule
 	for _, text := range []string{"GEOSITE,YouTube,Proxy", "geosite:google@cn", "geoip:telegram"} {

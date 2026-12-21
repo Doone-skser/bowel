@@ -172,7 +172,7 @@ func TestSetupAsksAboutAConfigsRouting(t *testing.T) {
 	setupSources(u)
 	tt.Frame()
 	tt.Advance(2 * time.Second)
-	if tt.HasText("按它的路由分流") || tt.HasText("使用它们") {
+	if u.prov.useOpen.Peek() || tt.HasText("使用方式…") {
 		t.Errorf("a list of nodes is asked about: %q", tt.Texts())
 	}
 	u.editSnap(func(s *Snapshot) { s.Providers[0].Routing = ProviderRouting{Groups: 2, Rules: 5} })
@@ -180,16 +180,23 @@ func TestSetupAsksAboutAConfigsRouting(t *testing.T) {
 	tt.Frame()
 	tt.Advance(2 * time.Second)
 	shot(t, tt, "setup-ready-routing")
-	for _, s := range []string{"要按它的路由分流，还是只用它的节点？", "按它的路由分流", "只用节点", "开启 Bowel"} {
+	for _, s := range []string{"合并", "覆盖", "仅使用节点"} {
 		if !tt.HasText(s) {
 			t.Errorf("second step lacks %q: %q", s, tt.Texts())
 		}
 	}
-	u.editSnap(func(s *Snapshot) { s.Providers[0].Routing.InUse = true })
+	if err := tt.Click("取消"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	if !tt.HasText("这份配置带 2 个路由组、5 条规则") || !tt.HasText("使用方式…") || !tt.HasText("开启 Bowel") {
+		t.Errorf("the line doesn't lead back to it: %q", tt.Texts())
+	}
+	u.editSnap(func(s *Snapshot) { s.Providers[0].Routing.InUse, s.Providers[0].Routing.Below = true, true })
 	tt.Frame()
 	tt.Advance(time.Second)
 	shot(t, tt, "setup-ready-routing-used")
-	if !tt.HasText("正在使用它的 2 个路由组") || tt.HasText("只用节点") || !u.setup.on.Peek() {
+	if !hasTextPart(tt, "现在：合并") || !u.setup.on.Peek() {
 		t.Errorf("in use: %q", tt.Texts())
 	}
 	noUntracked(t, tt)

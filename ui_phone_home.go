@@ -907,7 +907,7 @@ func (u *UI) phoneSwap(rid string) (bool, string, string) {
 		return false, "", ""
 	}
 	r := u.route(rid)
-	if r.Direct && (!routes.ChoosesExit(rid) || u.snap.Get().Imported != nil) {
+	if r.Direct && (!routes.ChoosesExit(rid) || u.snap.Get().byConfig(rid)) {
 		return false, "", ""
 	}
 	label := i18n.T("换节点", "Change node")
@@ -1174,7 +1174,7 @@ func (u *UI) phoneGroupExit(p *pal, r RouteView, small bool) {
 	if hasNode {
 		u.see(n.Name, r.Main.URL)
 		name, delay = n.Display, fmtDelay(n)
-	} else if r.Direct && routes.ChoosesExit(rid) && u.snap.Get().Imported == nil {
+	} else if r.Direct && routes.ChoosesExit(rid) && !u.snap.Get().byConfig(rid) {
 		delay = "—"
 	}
 	if small {
@@ -1235,7 +1235,7 @@ func (u *UI) phoneAddRuleSheet(p *pal) {
 					if im := u.snap.Get().Imported; im != nil {
 						name = im.Name
 					}
-					return fmt.Sprintf(i18n.T("现在按「%s」的配置分流，你自己的规则暂停，这时加的也不会生效。到提供商把它改回「仅使用节点」后恢复。", "Traffic is sorted by the config of “%s”: your own rules pause, and one added now won't apply. Switch it back to “Use its nodes only” in Providers to bring them back."), name)
+					return fmt.Sprintf(i18n.T("现在按「%s」的配置分流，你自己的规则暂停，这时加的也不会生效。到提供商把它的使用方式改成「合并」，两边的规则就都生效。", "Traffic is sorted by the config of “%s”: your own rules pause, and one added now won't apply. Change how it is used to “Merge” in Providers, and both apply."), name)
 				}).Style(style.FontSize(phoneTextBody), style.LineHeight(leadText), style.TextColor(p.ink2))
 				phoneBtnSmall(p, i18n.T("去提供商", "Go to Providers")).Key("to-providers").Style(style.AlignSelf(style.Start)).OnClick(func() {
 					open.Set(false)

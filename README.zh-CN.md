@@ -76,7 +76,7 @@ Bowel 是 macOS、Windows、Linux 和 Android 上的 <a href="https://github.com
 <img src="site/shots/panel-zh.webp" width="300" alt="菜单栏面板">
 
 ### 主题皮肤
-十七种皮肤，换的是整个界面的样子。
+十七种内置皮肤，换的是整个界面的样子；[皮肤库](https://bowel.dev/skins/)里还有社区做的，点一下就能在 Bowel 里打开。
 
 <table>
   <tr>
@@ -106,13 +106,16 @@ Bowel 是 macOS、Windows、Linux 和 Android 上的 <a href="https://github.com
   </tr>
   <tr>
     <td><img src="site/shots/skin-samaritan-zh.webp" alt="Samaritan"><br><sub>Samaritan</sub></td>
+    <td><img src="site/shots/skin-christmas-zh.webp" alt="圣诞"><br><sub>圣诞</sub></td>
   </tr>
 </table>
 
 ### 其他
 - **自定义规则**：支持按域名、关键词、IP 段或 GeoSite / GeoIP 列表添加分流规则并测试匹配结果，也可以直接粘贴 mihomo 写法的规则；macOS、Windows、Linux 和 Android 10 及以上还可以按应用分流：在路由组里添加一条「应用」规则，这个应用的所有连接都走这个路由组。
+- **服务包**：一次导入一项服务需要的网站、规则集、应用和出口。可以从审核过的[服务包库](packs/)（现有 Notion、Figma、Slack 和 Linear）、链接或文件导入；确认之前不会添加任何内容，规则每天更新。分组包会一次带来一个路由组和里面的几个服务。见[服务包](https://bowel.dev/docs/routes/#服务包)。
+- **拦下 QUIC**：拒绝某个路由组的 QUIC（UDP 443），网页和应用改用 TCP，仍走同一个节点；节点对 UDP 限速或丢包时往往更稳。也可以用 `bowel route quic ai on`。
 - **出口位置实测**：通过 Cloudflare 请求实测节点真实的出口所在地。
-- **网关模式**（macOS、Linux）：支持作为局域网网关（旁路由）为电视、游戏机和手机提供代理服务。完整说明见 [docs/gateway.md](docs/gateway.md)，人和 agent 都可以照着做。
+- **网关模式**（macOS、Linux；Windows 上不能自动分配地址）：支持作为局域网网关（旁路由）为电视、游戏机和手机提供代理服务。完整说明见 [docs/gateway.md](docs/gateway.md)，人和 agent 都可以照着做。
 - **TUN**（macOS、Windows、Linux）：接管不遵循系统代理设置的应用程序流量。
 - **开发工具**（macOS、Linux）：Docker、终端和 Git 不读系统代理，Bowel 列出哪些没有接入，点一下写好它们自己的配置，撤销时原样删除。
 - **下载源**：实测 npm、pip、Go 和 Cargo 的官方源与各个镜像，点一下换源；当前的源连不上时，一键换到最快的那个，或让它重新走节点。
@@ -173,7 +176,7 @@ docker run -d --name bowel --restart unless-stopped -p 7899:7899 -v bowel:/data 
 | | macOS | Windows | Linux | Android |
 | --- | --- | --- | --- | --- |
 | 接管方式 | 系统代理或 TUN | 系统代理或 TUN | 系统代理（GNOME、KDE）或 TUN | 系统 VPN |
-| 网关模式 | 支持 | 不支持 | 支持 | 不支持 |
+| 网关模式 | 支持 | 仅手动设置 | 支持 | 不支持 |
 | 开发工具 | 支持 | 不支持 | 支持（zsh、bash） | 不支持 |
 | 扫描屏幕上的二维码 | 支持 | 支持 | 支持 | 不支持 |
 | 用摄像头扫描二维码 | 支持 | 不支持 | 不支持 | 支持 |
@@ -258,7 +261,7 @@ go tool mygo build -platform ios/simulator .   # App，模拟器用
 
 - 工作原理与代码结构：[docs/architecture.md](docs/architecture.md)
 - 产品信息架构：[docs/product-ia.md](docs/product-ia.md)
-- 官网是 `site/` 下的静态页面，直接打开 `site/index.html` 即可预览。网站上的文档由 `docs/guide/`（以及 `docs/cli*.md`、`docs/gateway.md`）里的 Markdown 由 `docs-site/` 里的 Fumadocs 应用生成，页面的顺序在它的 `pages.ts` 里：装好 Node.js 22 后运行 `python3 scripts/build-site.py`，整个网站写到 `build/site/`。合入 `main` 后自动上线。改了用法的 PR，同时改 `docs/guide/` 里对应的页面，中英文都改。
+- 官网是 `site/` 下的静态页面：页面用英文写，繁体中文、日文和韩文在 `scripts/site-i18n.json`。`python3 scripts/build-site.py --no-docs` 不需要 Node.js，把页面生成到 `build/site/`，再用 `python3 -m http.server -d build/site` 预览。网站上的文档由 `docs/guide/`（以及 `docs/cli*.md`、`docs/gateway.md`）里的 Markdown 由 `docs-site/` 里的 Fumadocs 应用生成，页面的顺序在它的 `pages.ts` 里：装好 Node.js 22 后运行 `python3 scripts/build-site.py`，整个网站写到 `build/site/`。合入 `main` 后自动上线。改了用法的 PR，同时改 `docs/guide/` 里对应的页面，中英文都改。
 - 发版时先改 `mygo.json` 里的版本号，再推送对应的标签（如 `v0.2.0`）。GitHub Actions 会构建 macOS、Windows、Linux 和 Android 版，并发布到同一个 Release。iOS 版只在手动运行工作流时构建，不会发布。
 
 Bowel 原名 Moho。Go 模块仍是 `github.com/oboo/moho`，Bundle ID 仍是 `dev.moho.app`（保留 macOS 已授予的摄像头和录屏权限）。首次启动时，`~/Library/Application Support/Moho` 里的数据会迁移到 `…/bowel`。

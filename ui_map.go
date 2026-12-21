@@ -1162,7 +1162,7 @@ func (u *UI) mapCell(p *pal, v string, box ui.Rect) {
 					{X: ox - 9 - yw, Y: oy - yh/2, W: yw, H: yh}, {X: ox - 9 - yw, Y: oy - 22, W: yw, H: yh},
 					{X: ox - yw/2, Y: oy + 9, W: yw, H: yh}, {X: ox - yw/2, Y: oy - 9 - yh, W: yw, H: yh},
 				})
-				if cost < 1 || !strip {
+				if cost < 1 || !strip && shift == g.home {
 					youBox = b
 					taken[len(keepOff)+1] = b
 				}
@@ -1185,7 +1185,9 @@ func (u *UI) mapCell(p *pal, v string, box ui.Rect) {
 						{X: tx + gap, Y: ty - h/2, W: w, H: h}, {X: tx - gap - w, Y: ty - h/2, W: w, H: h},
 						{X: tx - w/2, Y: ty + half + 3, W: w, H: h}, {X: tx - w/2, Y: ty - half - 3 - h, W: w, H: h},
 					})
-					if strip && cost >= 1 {
+					// The world over again names only what has room: at the map's
+					// edge or under the cards, a piece of a name says nothing.
+					if (strip || shift != g.home) && cost >= 1 {
 						return ui.Rect{}
 					}
 					taken = append(taken, best)

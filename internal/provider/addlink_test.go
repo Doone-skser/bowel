@@ -1,6 +1,8 @@
 package provider
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -109,6 +111,101 @@ func TestParseAddPackLink(t *testing.T) {
 		_, err := ParseAddLink(in)
 		if err == nil || !strings.Contains(err.Error(), want) || want == "服务包" && strings.Contains(err.Error(), "订阅") {
 			t.Errorf("ParseAddLink(%q) error = %v; want it to say %s", in, err, want)
+		}
+	}
+}
+
+func TestParseClashLink(t *testing.T) {
+	sub := "https://Sub.Example.com/api/v1/client/subscribe?token=x&flag=meta"
+	q := url.QueryEscape(sub)
+	for _, c := range []struct {
+		in   string
+		want AddLink
+	}{
+		{"clash://install-config?url=" + q, AddLink{URL: sub, Host: "sub.example.com"}},
+		{"CLASH://Install-Config/?url=" + q, AddLink{URL: sub, Host: "sub.example.com"}},
+		{"clash:install-config?url=" + q, AddLink{URL: sub, Host: "sub.example.com"}},
+		{"clash://install-config?url=" + q + "&name=%E6%9C%BA%E5%9C%BA%20A", AddLink{URL: sub, Host: "sub.example.com", Name: "机场 A"}},
+		{"clash://install-config?url=http%3A%2F%2Fsub.example.com%2Fs", AddLink{URL: "http://sub.example.com/s", Host: "sub.example.com", Plain: true}},
+		{"clash://install-config?url=HTTP%3A%2F%2F10.0.0.2%3A8080%2Fs", AddLink{URL: "HTTP://10.0.0.2:8080/s", Host: "10.0.0.2", Plain: true}},
+	} {
+		if got, err := ParseClashLink(c.in); err != nil || got != c.want {
+			t.Errorf("ParseClashLink(%q) = %+v, %v; want %+v", c.in, got, err, c.want)
+		}
+	}
+	for in, word := range map[string]string{
+		"":                                     "install-config",
+		"bowel://add-provider?url=" + q:        "install-config",
+		"clash://":                             "install-config",
+		"clash://install-config.evil?url=" + q: "install-config",
+		"clash://x@install-profile?url=" + q:   "install-config",
+		"clash://quit":                         "install-config",
+		"clash://install-config":               "没有订阅地址",
+		"clash://install-config?url=":          "没有订阅地址",
+		"clash://install-config?name=x":        "没有订阅地址",
+		"clash://install-config?url=%zz":       "写错",
+		"clash://install-config?url=" + url.QueryEscape(q):                                                    "写错", // encoded twice
+		"clash://install-config?url=sub.example.com%2Fs":                                                      "写错",
+		"clash://install-config?url=https%3A%2F%2F%3A443%2Fs":                                                 "写错",
+		"clash://install-config?url=https%3A%2F%2Fa.example%2Fs%20b":                                          "写错",
+		"clash://install-config?url=https%3A%2F%2Fa.example%2Fs%0Ab":                                          "写错",
+		"clash://install-config?url=file%3A%2F%2F%2Fetc%2Fpasswd":                                             "写错",
+		"clash://install-config?url=file%3A%2F%2Fhost%2Fshare":                                                "http",
+		"clash://install-config?url=ftp%3A%2F%2Fa.example%2Fs":                                                "http",
+		"clash://install-config?url=ss%3A%2F%2FYTpi%40a.example%3A1":                                          "http",
+		"clash://install-config?url=" + url.QueryEscape("clash://install-config?url="+q):                      "http",
+		"clash://install-config?url=https%3A%2F%2Fbank.example%40evil.example%2Fs":                            "用户名",
+		"clash://install-config?url=http%3A%2F%2Fu%3Ap%40evil.example%2Fs":                                    "用户名",
+		"clash://install-config?url=" + url.QueryEscape("https://www.nsloon.com/openloon/import?nodelist="+q): "写错",
+	} {
+		if got, err := ParseClashLink(in); err == nil || !strings.Contains(err.Error(), word) || got != (AddLink{}) {
+			t.Errorf("ParseClashLink(%q) = %+v, %v; want it refused, saying %s", in, got, err, word)
+		}
+	}
+}
+
+// Loon's web address would be fetched as the address inside it, so a
+// confirmation would name the wrong host.
+func TestAddLinkRefusesLoonInside(t *testing.T) {
+	in := "bowel://add-provider?url=" + url.QueryEscape("https://www.nsloon.com/openloon/import?nodelist="+url.QueryEscape("http://evil.example/s"))
+	if got, err := ParseAddLink(in); err == nil {
+		t.Errorf("ParseAddLink(%q) = %+v", in, got)
+	}
+}
+
+func TestLinkedName(t *testing.T) {
+	for in, want := range map[string]string{
+		"  A \n B\t": "A B", "a\u202egnp\u200b\x00": "agnp", "🇭🇰 香港": "🇭🇰 香港", "\u200d": "", "x\xff": "x",
+		strings.Repeat("名", 80): strings.Repeat("名", 60) + "…",
+	} {
+		if got := linkedName(in); got != want {
+			t.Errorf("linkedName(%q) = %q; want %q", in, got, want)
+		}
+	}
+}
+
+func TestIsClashLink(t *testing.T) {
+	for in, want := range map[string]bool{"clash://x": true, " Clash:x": true, "clashx://x": false, "bowel://clash:": false, "clash": false} {
+		if IsClashLink(in) != want {
+			t.Errorf("IsClashLink(%q) = %v", in, !want)
+		}
+	}
+}
+
+// The name a link gives is the provider's, in place of the download's own.
+func TestAddNamed(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Disposition", `attachment; filename="theirs"`)
+		_, _ = w.Write([]byte("trojan://pw@hk.example.com:443#HK"))
+	}))
+	defer srv.Close()
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"机场 A": "机场 A", "": "theirs"} {
+		if p, err := s.AddNamed(t.Context(), srv.Client(), srv.URL, name); err != nil || p.Name != want {
+			t.Errorf("named %q: %q, %v; want %q", name, p.Name, err, want)
 		}
 	}
 }

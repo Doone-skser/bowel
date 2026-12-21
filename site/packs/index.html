@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!-- The gallery of service packs. Made like ../index.html: see
+     scripts/build-site.py. packs.js draws the packs from /packs/index.json and
+     contents.json, which CI publishes beside this page
+     (.github/workflows/pages.yml). The app reads index.json too. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><t>Service packs · Bowel</t></title>
+<meta name="description" t-content="Route groups and services for Bowel. Open one in Bowel to add it, merge it with yours, or put yours back.">
+<link rel="canonical" href="https://bowel.dev/packs/">
+<meta property="og:title" t-content="Service packs · Bowel">
+<meta property="og:description" t-content="Route groups and services for Bowel. Open one in Bowel to add it, merge it with yours, or put yours back.">
+<meta property="og:url" content="https://bowel.dev/packs/">
+<!--part:head-->
+</head>
+<body>
+<!--part:nav-->
+
+<main>
+
+<header class="page-head center">
+  <div class="wrap">
+    <h1 class="h1"><t>Service packs</t></h1>
+    <p class="lede"><t>Route groups and services for Bowel. Open one in Bowel to add it, or to merge it with what you have.</t></p>
+  </div>
+</header>
+
+<section class="sec packs" id="gallery">
+  <div class="wrap">
+    <div class="gallery-tools" hidden>
+      <input class="pack-search" type="search" t-placeholder="Search by name, site or app" t-aria-label="Search by name, site or app" autocomplete="off" spellcheck="false">
+    </div>
+    <p class="gallery-status" role="status"><t>Loading the packs…</t></p>
+    <div class="pack-part" id="groups" hidden>
+      <h2><t>Route groups</t></h2>
+      <p><t>A route group holds several services, which share its nodes. Opening one needs Bowel 0.5.9 or later.</t></p>
+      <div class="pack-grid"></div>
+    </div>
+    <div class="pack-part" id="services" hidden>
+      <h2><t>Services</t></h2>
+      <p><t>One site or product each. Opening one that comes with Bowel needs Bowel 0.5.9 or later.</t></p>
+      <div class="pack-grid small"></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <div class="wrap how">
+    <div class="sec-head">
+      <h2 class="h2"><t>Import a pack</t></h2>
+      <p class="lede"><t>Needs Bowel 0.5.8 or later on macOS, Windows, Linux or Android.</t></p>
+    </div>
+    <ol>
+      <li><h3><t>Open it in Bowel</t></h3><p><t>Press <span class="kbd">Open in Bowel</span>. Bowel shows what it holds and what would change. Nothing changes until you confirm.</t></p></li>
+      <li><h3><t>Merge or overwrite</t></h3><p><t>If you already have it, choose <span class="kbd">Merge</span> to add only what you lack, or <span class="kbd">Overwrite</span> to put it back as it is here. Your nodes and exit settings stay either way.</t></p></li>
+      <li><h3><t>Or paste the link</t></h3><p><t>Under <span class="kbd">Details</span>, <span class="kbd">Copy link</span> copies its address. In Bowel, open <span class="kbd">Route groups</span>, press <span class="kbd">＋ Import service pack</span> and paste it.</t></p></li>
+      <li><h3><t>Get updates</t></h3><p><t>What comes with Bowel updates with the app. From 0.5.9, the rest updates when a new version is published here; with 0.5.8, only what you import from the list inside Bowel does.</t></p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="make">
+  <div class="wrap">
+    <div class="split" style="margin-top:0;align-items:center">
+      <div>
+        <h2 class="h2"><t>Add a pack</t></h2>
+        <p class="lede" style="margin-top:20px"><t>A pack is one <code>pack.yaml</code> file. It can't hold nodes, DNS servers, ports or scripts.</t></p>
+        <ul style="list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px;color:var(--ink2)">
+          <li><t>1. Fork the repository and write <code>packs/&lt;id&gt;/pack.yaml</code>.</t></li>
+          <li><t>2. Check it with the command shown here.</t></li>
+          <li><t>3. Open a pull request. CI checks the file and lists what it adds.</t></li>
+          <li><t>4. Once it is merged, it appears here and in the app.</t></li>
+        </ul>
+        <p style="margin-top:26px"><a class="arrow" href="https://github.com/21stware/bowel/blob/main/packs/README.md"><t>How to write a pack</t></a></p>
+      </div>
+      <div class="box ink" style="padding:28px">
+        <div class="code" style="margin-top:0">
+          <pre><code>format: 1
+id: notion
+version: 1.0.0
+names: {zh: Notion, en: Notion}
+domains: [notion.so, notion.site, notion.com]
+apps:
+  macos: [{name: Notion.app, id: notion.id}]
+  windows: [Notion.exe]
+  android: [notion.id]</code></pre>
+        </div>
+        <div class="code" style="margin-top:12px">
+          <pre><code><span class="p">$</span> bowel pack check --gallery \
+    packs/notion/pack.yaml</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head center">
+      <h2 class="h2"><t>Questions</t></h2>
+    </div>
+    <div class="faq">
+      <details><summary><t>What traffic does a pack take?</t></summary><p><t>Connections to its sites and everything under them, and all the traffic of its apps, wherever they connect. The route group you put it in decides which node they use.</t></p></details>
+      <details><summary><t>What do full:, keyword:, geo: and geoip: mean?</t></summary><p><t><code>full:</code> is that exact name, without the names under it. <code>keyword:</code> is any name containing the word. <code>geo:</code> and <code>geoip:</code> are lists of sites and of addresses that come with the proxy core.</t></p></details>
+      <details><summary><t>What happens to rules I already have?</t></summary><p><t>If another service already has one of the pack's sites, the site moves to the pack. The import panel lists these before you confirm, and deleting the pack gives them back.</t></p></details>
+      <details><summary><t>Who checks the packs?</t></summary><p><t>Each pack is reviewed in a pull request. An automatic check refuses lists that cover a whole country and keywords shorter than 4 characters. Rule sets are downloaded from the hosts shown on the pack, so their rules can change without a review here.</t></p></details>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <img src="/icon.png" width="96" height="96" alt="">
+  <h2 class="h2"><t>No Bowel yet?</t></h2>
+  <p class="lede"><t>Download it, then come back and open a pack.</t></p>
+  <div class="cta"><!--part:dl--></div>
+</section>
+
+</main>
+
+<!--part:foot-->
+<script src="/site.js"></script>
+<script src="/packs/packs.js" defer></script>
+</body>
+</html>

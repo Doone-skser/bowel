@@ -51,6 +51,8 @@ func (m *Monitor) apply(s mihomo.Snapshot, now time.Time) {
 	}
 
 	var sumDown, sumUp int64
+	var ownDown, ownUp int64 // the app's own connections', which the totals hold too
+	own := map[string][2]int64{}
 	groups := map[string]int64{}
 	seen := make(map[string]bool, len(s.Connections))
 	for _, mc := range s.Connections {
@@ -59,9 +61,13 @@ func (m *Monitor) apply(s mihomo.Snapshot, now time.Time) {
 		}
 		seen[mc.ID] = true
 		if m.SkipGroup != "" && len(mc.Chains) > 0 && mc.Chains[len(mc.Chains)-1] == m.SkipGroup {
+			was := m.own[mc.ID]
+			ownDown += max(mc.Download-was[0], 0)
+			ownUp += max(mc.Upload-was[1], 0)
+			own[mc.ID] = [2]int64{mc.Download, mc.Upload}
 			continue
 		}
-		if len(mc.Chains) > 0 && mc.Chains[len(mc.Chains)-1] == Reject {
+		if slices.Contains(mc.Chains, Reject) {
 			continue // the log has it; a poll only catches some
 		}
 		t, ok := m.active[mc.ID]
@@ -106,9 +112,8 @@ func (m *Monitor) apply(s mihomo.Snapshot, now time.Time) {
 			delete(m.active, id)
 		}
 	}
-	m.down, m.up = rate(sumDown), rate(sumUp)
+	m.own = own
 	m.byGroup = groups
-	m.lastPoll = now
 
 	// Totals: the controller counts since the core started, so a total
 	// that went down means a new core and the whole new value is traffic.
@@ -124,6 +129,38 @@ func (m *Monitor) apply(s mihomo.Snapshot, now time.Time) {
 	m.totals = true
 	m.lastDown, m.lastUp = s.DownloadTotal, s.UploadTotal
 	m.addTotalsLocked(dDown, dUp, now)
+
+	// What the totals grew by and no connection here accounts for went
+	// through connections that were over before a poll saw them, or after
+	// the last one that did. It counts in the rates, and in the ledger as
+	// nobody's: the core says nothing of a connection once it is gone.
+	if first {
+		// As with the connections: what went before is not a rate.
+		m.missDown, m.missUp = 0, 0
+	} else {
+		missDown := m.missDown.add(dDown - sumDown - ownDown)
+		sumDown += missDown
+		sumUp += m.missUp.add(dUp - sumUp - ownUp)
+		m.ledger.addMissed(now, missDown)
+	}
+	m.down, m.up = rate(sumDown), rate(sumUp)
+	m.lastPoll = now
+}
+
+// missed is how far the connections a poll listed have run ahead of the
+// core's totals, zero or less. The two are read a moment apart, so either
+// can be ahead: what one poll finds missing only for that reason, the next
+// takes back, rather than every poll adding a little.
+type missed int64
+
+// add counts what a poll found missing, and returns what is surely so.
+func (d *missed) add(n int64) int64 {
+	*d += missed(n)
+	if *d <= 0 {
+		return 0
+	}
+	n, *d = int64(*d), 0
+	return n
 }
 
 // findProcesses names the processes of the connections in s that are new

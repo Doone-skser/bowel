@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: slack
+version: 1.0.0
+names: {zh: Slack, en: Slack, ja: Slack, zh-Hant: Slack}
+notes:
+  zh: Slack 的消息、通话和文件
+  en: Slack's messages, calls and files
+  ja: Slack のメッセージ、通話、ファイル
+  zh-Hant: Slack 的訊息、通話和檔案
+author: Bowel
+tags: [work, chat]
+domains: [slack.com, slack-edge.com, slack-imgs.com, slack-files.com, slackb.com, slack-redir.net]
+apps:
+  windows: [slack.exe]
+  macos: [{name: Slack.app, id: com.tinyspeck.slackmacgap}]
+  android: [com.Slack]

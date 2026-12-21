@@ -55,6 +55,12 @@ var Kinds = []string{KindSuffix, KindDomain, KindKeyword, KindIP, KindGeo, KindG
 // Without it, or the data, a list is taken as written.
 var GeoLists func(kind string) (names []string, ok bool)
 
+// GeoHolds says whether the core's data has host, a domain, in the GeoSite
+// list named list (kind KindGeo), or ip in the GeoIP one (KindGeoIP); ok is
+// false when the data can't tell. It is set where GeoLists is. Without it,
+// or the data, Explain passes the rules of such lists over.
+var GeoHolds func(kind, list, host, ip string) (held, ok bool)
+
 // AllKinds are Kinds and KindApp: every kind a rule of the user's can have.
 // An application is never guessed, and only offered where AppRules is true.
 func AllKinds() []string { return append(slices.Clone(Kinds), KindApp) }
@@ -695,9 +701,10 @@ func Remove(rules []UserRule, r UserRule) []UserRule {
 }
 
 // Explain says where a connection to host would go and why, as far as can
-// be told without the core: rules in the order the core tries them, the
-// domain and address ones. sure is false when GeoSite or GeoIP data would
-// decide, route then "", or the address a name resolves to (ExplainConn).
+// be told without the core: rules in the order the core tries them, those
+// for domains and addresses, GeoSite and GeoIP lists among them (GeoHolds).
+// sure is false when none of them takes it, route then "", or when the
+// address a name resolves to may decide (ExplainConn).
 func Explain(host string, user []UserRule, tpl []Route) (route, rule string, mine, sure bool) {
 	route, rule, _, mine, sure = ExplainSets(host, user, tpl, nil)
 	return route, rule, mine, sure
@@ -731,7 +738,7 @@ func ExplainConn(c Conn, user []UserRule, tpl []Route, match func(id, host, ip s
 			}
 			continue
 		}
-		if l.takes(c, ip) {
+		if l.takes(c, ip) || l.listed(host, ip) {
 			return l.Route, l.Text, "", l.Mine, sure
 		}
 		if l.Resolve && host != "" {
@@ -750,6 +757,20 @@ func (l Line) Takes(host string) bool {
 		ip, host = host, ""
 	}
 	return l.takes(Conn{Host: host}, ip)
+}
+
+// listed says whether l is a GeoSite or GeoIP list's line and the core's
+// data has host or ip in that list.
+func (l Line) listed(host, ip string) bool {
+	if l.Set != "" || GeoHolds == nil {
+		return false
+	}
+	r := ruleOf(l.Text)
+	if r.Kind == KindGeo && host != "" || r.Kind == KindGeoIP && ip != "" {
+		held, ok := GeoHolds(r.Kind, r.Value, host, ip)
+		return ok && held
+	}
+	return false
 }
 
 func (l Line) takes(c Conn, ip string) bool {

@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -28,6 +29,7 @@ const (
 	MaxSites    = 500       // entries of one service's domains
 	MaxRuleSets = 8         // rule sets of one service
 	MaxApps     = 16        // applications of one service on one platform
+	MaxTags     = 8         // the gallery's words for a pack
 )
 
 // Kind is the shape of a pack.
@@ -48,6 +50,7 @@ type Pack struct {
 	Notes    Text
 	Author   string
 	Homepage string
+	Tags     []string // the gallery's words for it: ai, games, social…
 
 	// Policy is a service pack's recommended policy; nil when it has none,
 	// and always nil for a group pack, whose group has the policy.
@@ -65,6 +68,18 @@ func (p *Pack) Kind() Kind {
 		return KindGroup
 	}
 	return KindService
+}
+
+// Find is service id of a group pack; "" is a service pack's one service.
+func (p *Pack) Find(id string) (Service, bool) {
+	if p.Kind() == KindService {
+		return p.Services[0], id == ""
+	}
+	i := slices.IndexFunc(p.Services, func(s Service) bool { return s.ID == id && id != "" })
+	if i < 0 {
+		return Service{}, false
+	}
+	return p.Services[i], true
 }
 
 // Text is a word or a sentence by language: zh, en, ja or zh-Hant.

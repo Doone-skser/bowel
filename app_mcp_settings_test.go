@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -331,5 +332,106 @@ func TestLinksRead(t *testing.T) {
 	}
 	if w := siteWords(old.TargetsOf("ai")); strings.Contains(w, made) {
 		t.Error("the approval of sites shows a link's login or key")
+	}
+}
+
+// settingsFields are the keys the settings have, as their struct says.
+func settingsFields() (keys []string) {
+	for _, f := range reflect.VisibleFields(reflect.TypeFor[settings.Settings]()) {
+		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if f.IsExported() && !f.Anonymous && name != "" && name != "-" {
+			keys = append(keys, name)
+		}
+	}
+	return keys
+}
+
+// Every setting is listed and can be changed whatever it is now: one that
+// settings.json leaves out while it is empty (omitempty, omitzero) is read
+// as empty, and what is read can be written back.
+func TestSettingsKnownWhenEmpty(t *testing.T) {
+	a, _, _ := mcpApp(t)
+	empty := settings.Settings{MixedPort: a.settings.Get().MixedPort}
+	for name, st := range map[string]settings.Settings{"defaults": a.settings.Get(), "empty": empty} {
+		if _, err := a.settings.Update(func(s *settings.Settings) { *s = st.Clone() }); err != nil {
+			t.Fatal(err)
+		}
+		out, err := callTool(t, a.mcpServer(), &mcp.Session{}, "get_settings", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		read, can := out["settings"].(map[string]any), map[string]bool{}
+		for _, k := range out["editable"].([]any) {
+			can[k.(string)] = true
+		}
+		keys := settingsFields()
+		if len(read) != len(keys) {
+			t.Errorf("%s: %d settings are read, the struct has %d", name, len(read), len(keys))
+		}
+		for _, k := range keys {
+			v, ok := read[k]
+			if !ok {
+				t.Errorf("%s: get_settings leaves out %s", name, k)
+			}
+			if slices.Contains(notEditable, k) {
+				if can[k] {
+					t.Errorf("%s: %s is said to be editable", name, k)
+				}
+				continue
+			}
+			if !can[k] {
+				t.Errorf("%s: %s is not said to be editable", name, k)
+			}
+			b, _ := json.Marshal(v)
+			patch, err := a.settingsPatch(map[string]json.RawMessage{k: b}, false, false)
+			if err != nil {
+				t.Errorf("%s: %s written back as %s: %v", name, k, b, err)
+				continue
+			}
+			next := st.Clone()
+			if err := json.Unmarshal(patch, &next); err != nil {
+				t.Errorf("%s: %s: %v", name, k, err)
+			}
+			if d := a.settingsDiff(st, next); len(d) != 0 {
+				t.Errorf("%s: %s written back as it was read changes %q", name, k, d)
+			}
+		}
+		if _, err := a.settingsPatch(map[string]json.RawMessage{"traySpeedThreeLines": json.RawMessage("true")}, false, false); err == nil {
+			t.Errorf("%s: a setting there is none of was taken", name)
+		}
+	}
+}
+
+// A setting that settings.json leaves out while it is empty is set, and
+// emptied again: each is a change, said with the values it has.
+func TestSettingsEmptyAndBack(t *testing.T) {
+	a, _, _ := mcpApp(t)
+	withCore(t, a)
+	setPolicy(t, a, "allow")
+	srv := a.mcpServer()
+	for _, c := range []struct{ key, set, empty, said, saidBack string }{
+		{"traySpeedTwoLines", `true`, `false`, "traySpeedTwoLines: false → true", "traySpeedTwoLines: true → false"},
+		{"vpnOnDemand", `true`, `false`, "vpnOnDemand: false → true", "vpnOnDemand: true → false"},
+		{"commonRegions", `["JP"]`, `[]`, "commonRegions: + JP", "commonRegions: − JP"},
+		{"heroRoute", `"ai"`, `""`, `heroRoute: "" → ai`, `heroRoute: ai → ""`},
+		{"nearby", `{"name":"desk"}`, `{"name":""}`, `"name":"desk"`, `"name":"desk"`},
+		{"tailnet", `{"hostname":"box"}`, `{"hostname":""}`, `{"on":false} → {"hostname":"box","on":false}`, `{"hostname":"box","on":false} → {"on":false}`},
+	} {
+		for _, step := range [][2]string{{c.set, c.said}, {c.empty, c.saidBack}} {
+			out, err := callTool(t, srv, &mcp.Session{}, "update_settings",
+				map[string]any{"changes": map[string]json.RawMessage{c.key: json.RawMessage(step[0])}})
+			if err != nil {
+				t.Errorf("%s to %s: %v", c.key, step[0], err)
+				continue
+			}
+			changed, _ := out["changed"].([]any)
+			if len(changed) != 1 || !strings.Contains(changed[0].(string), step[1]) {
+				t.Errorf("%s to %s: said %v, want %s", c.key, step[0], out, step[1])
+			}
+		}
+		// What settings.json left out it leaves out again.
+		if raw := secretRaw(a.settings.Get(), c.key); raw != "" {
+			t.Errorf("%s: emptied, yet saved as %s", c.key, raw)
+		}
 	}
 }

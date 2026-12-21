@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: linear
+version: 1.0.0
+names: {zh: Linear, en: Linear, ja: Linear, zh-Hant: Linear}
+notes:
+  zh: Linear 的网页和桌面版
+  en: Linear on the web and the desktop
+  ja: Linear の Web 版とデスクトップ版
+  zh-Hant: Linear 的網頁和桌面版
+author: Bowel
+tags: [work]
+domains: [linear.app]
+apps:
+  windows: [Linear.exe]
+  macos: [{name: Linear.app}]

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: tv-taiwan
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 台湾影视, en: TV in Taiwan, ja: 台湾の動画配信, zh-Hant: 台灣影視}
+notes:
+  zh: 只在台湾能看的影视，自动选台湾的节点；巴哈姆特在内置的「流媒体」里
+  en: Video that only plays in Taiwan, on the fastest node there; Bahamut is in the built-in Streaming
+  ja: 台湾限定の動画。台湾のノードから自動で選びます。バハムートは内蔵の「ストリーミング」にあります
+  zh-Hant: 只在台灣能看的影視，自動選台灣的節點；巴哈姆特在內建的「串流媒體」裡
+author: Bowel
+tags: [video, taiwan]
+group:
+  names: {zh: 台湾影视, en: TV in Taiwan, ja: 台湾の動画配信, zh-Hant: 台灣影視}
+  policy:
+    strategy: {region: [TW]}
+services:
+  - {id: kktv, names: {en: KKTV}, domains: [kktv.me, kktv.com.tw, full:theater-kktv.cdn.hinet.net]}
+  - {id: litv, names: {en: LiTV}, domains: [litv.tv, ofiii.com]}
+  - {id: friday, names: {zh: friDay 影音, en: friDay Video, ja: friDay 影音, zh-Hant: friDay 影音}, domains: [full:video.friday.tw]}
+  - {id: catchplay, names: {en: CATCHPLAY+}, domains: [catchplay.com]}
+  - {id: hami, names: {zh: Hami Video, en: Hami Video, ja: Hami Video, zh-Hant: Hami Video}, domains: [full:hamivideo.hinet.net, full:hls-hamivideo.cdn.hinet.net, full:static-hamivideo.cdn.hinet.net, full:scc.ott.hinet.net]}
+  - {id: myvideo, names: {en: MyVideo}, domains: [myvideo.net.tw]}

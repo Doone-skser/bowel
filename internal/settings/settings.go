@@ -107,6 +107,11 @@ type Settings struct {
 
 	// StartHidden: opened at login, Moho stays in the menu bar.
 	StartHidden bool `json:"startHidden"`
+	// Lightweight (轻量模式): closing the main window lets the whole
+	// interface go, not only hides it, and opening it makes it anew
+	// (#655). Computers only. Off unless asked for, and written when off
+	// too: the settings tools know only the keys there are.
+	Lightweight bool `json:"lightweight"`
 	// TraySpeed: the rates stand beside the menu bar icon (in its tooltip
 	// on Windows, whose tray has no text). Off unless asked for.
 	TraySpeed bool `json:"traySpeed"`
@@ -436,7 +441,7 @@ func Decode(b []byte) (Settings, error) {
 // takeover and the gateway, the ports and the LAN's access, the interface
 // and the TUN device's name, the developer networks, the dashboards'
 // controller, what agents may change, the tailnet node, whose key is this
-// device's, and the global shortcut. The rest travels (see the test's
+// device's, 轻量模式, and the global shortcut. The rest travels (see the test's
 // list of every key).
 func (s *Settings) takeMachine(from Settings) {
 	from = from.Clone()
@@ -454,7 +459,8 @@ func (s *Settings) takeMachine(from Settings) {
 	s.Nearby = from.Nearby
 	s.ToggleShortcut = from.ToggleShortcut // the keyboard's and the system's: ⌘ is Win elsewhere
 	s.LargeText = from.LargeText
-	s.SkinStill = from.SkinStill // what this machine's GPU and the user's patience bear
+	s.Lightweight = from.Lightweight // what this machine's memory bears
+	s.SkinStill = from.SkinStill     // what this machine's GPU and the user's patience bear
 	// This phone's apps and its own choices.
 	s.VPNExcluded, s.HideFromRecents, s.NoBootStart = from.VPNExcluded, from.HideFromRecents, from.NoBootStart
 	s.NoNotifySpeed = from.NoNotifySpeed

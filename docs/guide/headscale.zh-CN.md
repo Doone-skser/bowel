@@ -19,7 +19,7 @@ Bowel 能和 Tailscale、WireGuard、ZeroTier、EasyTier 和公司 VPN 一起用
 tailscale up --login-server https://headscale.example.com
 ```
 
-Bowel 每 20 秒读一次客户端的状态，读到下面这些就直接连接，规则、全局、直连三种模式都一样：
+Bowel 在 macOS 上网卡或路由变化后几秒内读一次客户端的状态，所有平台另外每 20 秒读一次，读到下面这些就直接连接，规则、全局、直连三种模式都一样：
 
 - `100.64.0.0/10` 和 `fd7a:115c:a1e0::/48` 的地址
 - MagicDNS 的名字：域名后缀从客户端的状态里读，Headscale 的 `base_domain` 和 `ts.net` 一样处理，不用手填

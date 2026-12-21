@@ -645,6 +645,7 @@ func (u *UI) window(p *pal) {
 		c.SetMenuPresentation(ui.PopoverMenus)
 	}
 	size := c.Size()
+	u.zoomsWide(size)
 	carryRoutes := func(sh string) {
 		u.shell = sh
 		// Leaving a shell with a 路由组 tab (the desktop's title bar, a
@@ -807,6 +808,9 @@ func (u *UI) shortcuts() {
 				fn()
 			}
 		}
+	}
+	if mygo.IsDev() { // the large window's board beside the one before it
+		ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyB, page(func() { u.home.fold(); u.home.plain.Set(!u.home.plain.Peek()) }))
 	}
 	ui.Shortcut(ui.Cmd, ui.Key1, page(func() { u.page.Set("home") }))
 	ui.Shortcut(ui.Cmd, ui.Key2, page(func() { u.page.Set("activity") }))

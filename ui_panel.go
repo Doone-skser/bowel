@@ -252,7 +252,7 @@ func (u *UI) panelNodes(p *pal) {
 				note = i18n.T("流量不经过 Bowel", "Traffic isn’t going through Bowel")
 			case s.Mode == "direct":
 				note = i18n.T("直连模式：不经过任何节点", "Direct mode: no node is used")
-			case r.ID == "default" && r.Direct && s.Imported == nil:
+			case r.ID == "default" && r.Direct && !s.byConfig(r.ID):
 				note = i18n.T("没命中规则的流量直接连接 · 在 Bowel 里可以改", "Traffic no rule matches goes direct · Change it in Bowel")
 			case len(s.Nodes) == 0:
 				note = i18n.T("还没有节点 · 在 Bowel 里添加提供商", "No nodes yet · Add a provider in Bowel")
@@ -264,7 +264,7 @@ func (u *UI) panelNodes(p *pal) {
 			if note != "" {
 				return shown{note: note}
 			}
-			_, imported := importedIn(s.Imported, r)
+			_, imported := importedIn(s.config(), r)
 			return shown{seen: seen.Get(), imported: imported}
 		}, func(k shown) {
 			if k.note != "" {

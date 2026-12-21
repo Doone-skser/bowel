@@ -1,95 +1,189 @@
 <!DOCTYPE html>
-<!-- The skin gallery. Like ../index.html it holds Chinese and English;
-     Traditional Chinese and Japanese are in scripts/site-skins-i18n.json.
-     scripts/build-site.py makes /skins/, /zh-tw/skins/, /en/skins/ and
-     /ja/skins/ from it. gallery.js draws the packs from /skins/index.json,
-     which CI publishes beside this page (.github/workflows/pages.yml). -->
-<html lang="zh-CN" class="zh">
+<!-- The skin gallery. Made like ../index.html: see scripts/build-site.py.
+     gallery.js draws the packs from /skins/index.json, which CI publishes
+     beside this page (.github/workflows/pages.yml). -->
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!--zh-->
-<title>皮肤库 · Bowel</title>
-<meta name="description" content="Bowel 的皮肤库：社区做的皮肤，都是数据，不运行代码。点一下在 Bowel 里打开，或者自己做一款，提交到 GitHub。">
+<title><t>Skin gallery · Bowel</t></title>
+<meta name="description" t-content="Bowel's skin gallery: seventeen skins built in, more made by the community. A skin is data only and runs no code. Open one in Bowel with a click, or make your own.">
 <link rel="canonical" href="https://bowel.dev/skins/">
-<!--/zh-->
-<!--en-->
-<title>Skin gallery · Bowel</title>
-<meta name="description" content="Bowel's skin gallery: skins made by the community, data only, no code. Open one in Bowel with a click, or make your own and send it on GitHub.">
-<link rel="canonical" href="https://bowel.dev/en/skins/">
-<!--/en-->
-<link rel="alternate" hreflang="zh-CN" href="https://bowel.dev/skins/">
-<link rel="alternate" hreflang="zh-TW" href="https://bowel.dev/zh-tw/skins/">
-<link rel="alternate" hreflang="en" href="https://bowel.dev/en/skins/">
-<link rel="alternate" hreflang="ja" href="https://bowel.dev/ja/skins/">
-<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="/icon.png">
-<link rel="stylesheet" href="/style.css">
+<meta property="og:title" t-content="Skin gallery · Bowel">
+<meta property="og:description" t-content="Bowel's skin gallery: seventeen skins built in, more made by the community. A skin is data only and runs no code. Open one in Bowel with a click, or make your own.">
+<meta property="og:url" content="https://bowel.dev/skins/">
+<!--part:head-->
 </head>
-<body class="gallery-page">
+<body>
+<!--part:nav-->
 
-<header class="nav">
-  <a class="brand" href="/"><img src="/icon.png" alt="" width="28" height="28"><span>Bowel</span></a>
-  <nav class="links">
-    <a href="/"><span class="zh">首页</span><span class="en">Home</span></a>
-    <a href="#make"><span class="zh">做一款皮肤</span><span class="en">Make a skin</span></a>
-    <a href="/docs/"><span class="zh">文档</span><span class="en">Docs</span></a>
-  </nav>
-  <div class="nav-end">
-    <details class="lang">
-      <summary aria-label="语言" en:aria-label="Language"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></svg><b>简体中文</b></summary>
-      <div class="lang-menu">
-        <a href="/skins/" hreflang="zh-CN" lang="zh-CN">简体中文</a>
-        <a href="/zh-tw/skins/" hreflang="zh-TW" lang="zh-TW">繁體中文</a>
-        <a href="/en/skins/" hreflang="en" lang="en">English</a>
-        <a href="/ja/skins/" hreflang="ja" lang="ja">日本語</a>
-      </div>
-    </details>
+<main>
+
+<header class="page-head center">
+  <div class="wrap">
+    <p class="eyebrow"><t>Skin gallery</t></p>
+    <h1 class="h1"><t>A new look for Bowel</t></h1>
+    <p class="lede"><t>A skin changes the whole interface at once: colors, type, corners and texture. Seventeen come with the app, and the gallery has more, made by the community.</t></p>
+    <div class="cta">
+      <a class="btn dark lg" href="#gallery"><t>Browse the gallery</t></a>
+      <a class="btn line lg" href="#make"><t>Make your own</t></a>
+    </div>
   </div>
 </header>
 
-<main id="top" class="gallery">
-
-<section class="gallery-head">
-  <p class="tag"><span class="zh">皮肤库</span><span class="en">Skin gallery</span></p>
-  <h1><span class="zh">换一身皮肤</span><span class="en">A new look for Bowel</span></h1>
-  <p class="sub"><span class="zh">每款皮肤都只是数据，不运行代码。点「在 Bowel 中打开」，Bowel 会显示这款皮肤，你确认后它才下载并换上。需要 Bowel 0.5 或更新。</span><span class="en">Each skin is data only and runs no code. Press Open in Bowel and Bowel shows the skin; it downloads and puts it on only once you confirm. Needs Bowel 0.5 or later.</span></p>
-  <div class="gallery-tools">
-    <div class="gallery-tags" role="group" aria-label="按标签筛选" en:aria-label="Filter by tag"></div>
-    <div class="gallery-look" role="group" aria-label="预览" en:aria-label="Preview">
-      <span class="gallery-look-label"><span class="zh">预览</span><span class="en">Preview</span></span>
-      <button type="button" data-look="light" aria-pressed="true"><span class="zh">浅色</span><span class="en">Light</span></button>
-      <button type="button" data-look="dark" aria-pressed="false"><span class="zh">深色</span><span class="en">Dark</span></button>
+<section class="show" data-showcase>
+  <div class="stage">
+    <figure class="stage-win" aria-live="polite">
+      <img src="/shots/skin-paper-en.webp" width="1060" height="760" fetchpriority="high" t-alt="Bowel wearing a skin">
+      <img src="/shots/skin-paper-en.webp" width="1060" height="760" alt="">
+    </figure>
+  </div>
+  <div class="wrap">
+    <p class="show-note">
+      <span data-note="paper"><t>Warm paper and ink, set quietly. The default.</t></span>
+      <span data-note="broadsheet" hidden><t>Newsprint, serif headlines and vermilion</t></span>
+      <span data-note="phosphor" hidden><t>An old green terminal: monospace, scan lines, square corners</t></span>
+      <span data-note="neon" hidden><t>Glowing magenta and cyan on midnight violet</t></span>
+      <span data-note="blueprint" hidden><t>Engineer's blue, a grid and drafting type</t></span>
+      <span data-note="sakura" hidden><t>Blossom pink, soft corners and falling petals</t></span>
+      <span data-note="shanshui" hidden><t>Rice paper, serif type and a red seal, hills in the mist</t></span>
+      <span data-note="celadon" hidden><t>Pale green glaze, serif headlines and a fine crackle</t></span>
+      <span data-note="dunhuang" hidden><t>A mural's ochre, azurite, malachite and cinnabar</t></span>
+      <span data-note="dusk" hidden><t>An indigo sky sinking to a line of warm light</t></span>
+      <span data-note="aurora" hidden><t>Curtains of green and violet over a polar night, and a few stars</t></span>
+      <span data-note="obsidian" hidden><t>True black, hairlines and one ember of orange</t></span>
+      <span data-note="riso" hidden><t>Risograph: blue ink, fluorescent pink and halftone dots</t></span>
+      <span data-note="mrrobot" hidden><t>A terminal after dark: near-black, cold gray monospace and one fsociety red</t></span>
+      <span data-note="machine" hidden><t>A surveillance feed: black, white type, yellow boxes and corner brackets</t></span>
+      <span data-note="samaritan" hidden><t>The other machine: monospace, a fine grid and one red</t></span>
+      <span data-note="christmas" hidden><t>Pine woods at night, holly red, a garland of lights and fresh snow</t></span>
+    </p>
+    <div class="skin-strip" role="group" t-aria-label="Built-in skins">
+      <button type="button" class="play" data-play aria-pressed="false" t-aria-label="Play through the skins"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path class="i-play" fill="currentColor" d="M7 4.5v15l12-7.5z"/><path class="i-pause" fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z" style="display:none"/></svg></button>
+      <button type="button" data-skin="paper" style="--a:#DDFB4C" aria-pressed="true"><i></i><t>Paper</t></button>
+      <button type="button" data-skin="broadsheet" style="--a:#B3261E" aria-pressed="false"><i></i><t>Broadsheet</t></button>
+      <button type="button" data-skin="phosphor" style="--a:#46F08A" aria-pressed="false"><i></i><t>Phosphor</t></button>
+      <button type="button" data-skin="neon" style="--a:#FF3FA4" aria-pressed="false"><i></i><t>Neon</t></button>
+      <button type="button" data-skin="blueprint" style="--a:#FFD166" aria-pressed="false"><i></i><t>Blueprint</t></button>
+      <button type="button" data-skin="sakura" style="--a:#E45A8A" aria-pressed="false"><i></i><t>Sakura</t></button>
+      <button type="button" data-skin="shanshui" style="--a:#C8372D" aria-pressed="false"><i></i><t>Shanshui</t></button>
+      <button type="button" data-skin="celadon" style="--a:#3E9C82" aria-pressed="false"><i></i><t>Celadon</t></button>
+      <button type="button" data-skin="dunhuang" style="--a:#1E8573" aria-pressed="false"><i></i><t>Dunhuang</t></button>
+      <button type="button" data-skin="dusk" style="--a:#FF9E7A" aria-pressed="false"><i></i><t>Dusk</t></button>
+      <button type="button" data-skin="aurora" style="--a:#5FF0B0" aria-pressed="false"><i></i><t>Aurora</t></button>
+      <button type="button" data-skin="obsidian" style="--a:#FF7A1A" aria-pressed="false"><i></i><t>Obsidian</t></button>
+      <button type="button" data-skin="riso" style="--a:#FF48A0" aria-pressed="false"><i></i><t>Riso</t></button>
+      <button type="button" data-skin="mrrobot" style="--a:#E0242B" aria-pressed="false"><i></i><t>Mr. Robot</t></button>
+      <button type="button" data-skin="machine" style="--a:#F2E02A" aria-pressed="false"><i></i>The Machine</button>
+      <button type="button" data-skin="samaritan" style="--a:#E3202B" aria-pressed="false"><i></i>Samaritan</button>
+      <button type="button" data-skin="christmas" style="--a:#C8302A" aria-pressed="false"><i></i><t>Christmas</t></button>
     </div>
   </div>
 </section>
 
-<p class="gallery-status" role="status"><span class="zh">正在读取皮肤库…</span><span class="en">Reading the gallery…</span></p>
-<div class="gallery-grid" hidden></div>
-
-<section id="make" class="gallery-make">
-  <p class="tag"><span class="zh">做一款皮肤</span><span class="en">Make a skin</span></p>
-  <h2><span class="zh">写一个 JSON，开一个 PR</span><span class="en">Write some JSON, open a PR</span></h2>
-  <p class="sub"><span class="zh">皮肤用 SVG 路径和少量图形描述，人和 Agent 都写得来。合并到 main 后它就出现在这里和应用里。</span><span class="en">Skins are described with SVG paths and a few shapes, which people and agents both write well. Once merged to main, it shows up here and in the app.</span></p>
-  <div class="code">
-    <pre><code><span class="p">$</span> bowel skin new my-skin --from paper
-<span class="p">$</span> bowel skin check skins/my-skin
-<span class="p">$</span> bowel skin render skins/my-skin --appearance dark -o dark.png</code></pre>
+<section class="sec" style="padding-top:110px">
+  <div class="wrap">
+    <div class="facts4">
+      <div class="box"><b>17</b><h3><t>Built in</t></h3><p><t>In the app from the start, and there offline.</t></p></div>
+      <div class="box"><b class="gallery-count">+</b><h3><t>In the gallery</t></h3><p><t>Built-in and community skins, with light and dark previews.</t></p></div>
+      <div class="box"><b>0</b><h3><t>Lines of code</t></h3><p><t>A skin is data only: colors, type, shapes and images. It never runs code.</t></p></div>
+      <div class="box"><b>✓</b><h3><t>Checked before use</t></h3><p><t>Bowel checks the gallery's signature and every file's hash before it installs a skin.</t></p></div>
+    </div>
   </div>
-  <p class="gallery-links">
-    <a href="https://github.com/21stware/bowel/blob/main/skins/AGENTS.md"><span class="zh">写皮肤的步骤与常见错误</span><span class="en">The authoring loop and common mistakes</span></a>
-    <a href="https://github.com/21stware/bowel/blob/main/docs/skin-format.md"><span class="zh">皮肤格式</span><span class="en">The skin format</span></a>
-  </p>
+</section>
+
+<section class="sec" id="how">
+  <div class="wrap how">
+    <div class="sec-head">
+      <p class="eyebrow"><t>How it works</t></p>
+      <h2 class="h2"><t>Change skins in two clicks</t></h2>
+      <p class="lede"><t>Skins work on the desktop and on Android, and need Bowel 0.5 or later.</t></p>
+    </div>
+    <ol>
+      <li><h3><t>Pick a built-in skin</t></h3><p><t>In Bowel, open <span class="kbd">Settings</span> → <span class="kbd">Skin</span> and choose one. It changes at once, and the accent color follows it.</t></p></li>
+      <li><h3><t>Install one from the gallery</t></h3><p><t>Press <span class="kbd">Open in Bowel</span> on a skin below. Bowel shows it, and downloads it only once you press <span class="kbd">Download and use</span>. In the app, the same gallery is under <span class="kbd">Skin gallery…</span>.</t></p></li>
+      <li><h3><t>Keep it up to date</t></h3><p><t>When a skin you downloaded has a new version, Bowel offers to update it. Downloaded skins can be deleted; built-in ones stay.</t></p></li>
+      <li><h3><t>Still or moving</t></h3><p><t>Some skins move: snow, petals, a blinking cursor. They hold still while Bowel is in the background or the system reduces motion, and <span class="kbd">Skin motion</span> in Settings stops them for good.</t></p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="gallery">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><t>The gallery</t></p>
+      <h2 class="h2"><t>Every skin, ready to open</t></h2>
+    </div>
+    <div class="gallery-tools">
+      <div class="gallery-tags" role="group" t-aria-label="Filter by tag" hidden></div>
+      <div class="seg gallery-look" role="group" t-aria-label="Preview">
+        <span class="seg-label"><t>Preview</t></span>
+        <button type="button" data-look="light" aria-pressed="true"><t>Light</t></button>
+        <button type="button" data-look="dark" aria-pressed="false"><t>Dark</t></button>
+      </div>
+    </div>
+    <p class="gallery-status" role="status"><t>Reading the gallery…</t></p>
+    <div class="gallery-grid" hidden></div>
+  </div>
+</section>
+
+<section class="sec" id="make">
+  <div class="wrap">
+    <div class="split" style="margin-top:0;align-items:center">
+      <div>
+        <p class="eyebrow"><t>Make a skin</t></p>
+        <h2 class="h2"><t>Write some JSON, open a pull request</t></h2>
+        <p class="lede" style="margin-top:20px"><t>A skin is a <code>skin.json</code>: a palette, type, and drawings made of SVG paths and a few shapes. People and agents both write them well.</t></p>
+        <ul class="points" style="list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px;color:var(--ink2)">
+          <li><t>1. Fork the repository and start from a skin you like.</t></li>
+          <li><t>2. Check it and render it in light and dark as you go.</t></li>
+          <li><t>3. Open a pull request: CI checks the pack and posts previews on it.</t></li>
+          <li><t>4. Once it is merged, it is in the gallery and in the app.</t></li>
+        </ul>
+        <p style="display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:26px">
+          <a class="arrow" href="https://github.com/21stware/bowel/blob/main/skins/AGENTS.md"><t>Step by step, with common mistakes</t></a>
+          <a class="arrow" href="https://github.com/21stware/bowel/blob/main/docs/skin-format.md"><t>The skin format</t></a>
+        </p>
+      </div>
+      <div class="box ink" style="padding:28px">
+        <div class="code" style="margin-top:0">
+          <pre><code><span class="p">$</span> bowel skin new my-skin --from paper
+<span class="p">$</span> bowel skin check skins/my-skin
+<span class="p">$</span> bowel skin render skins/my-skin \
+    --appearance dark -o dark.png</code></pre>
+        </div>
+        <p style="color:#c9c5bd;font-size:14.5px;margin:18px 2px 0"><t>In the app, <span class="kbd">Load from folder…</span> redraws your skin every time you save it.</t></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head center">
+      <p class="eyebrow"><t>Questions</t></p>
+      <h2 class="h2"><t>About skins</t></h2>
+    </div>
+    <div class="faq">
+      <details><summary><t>Is a skin safe to install?</t></summary><p><t>A skin is data: colors, type, shapes and images, and never code. Before installing one, Bowel checks the gallery's signature and the hash of every file, and runs the same checks the gallery does.</t></p></details>
+      <details><summary><t>Does a skin slow Bowel down?</t></summary><p><t>Still skins cost nothing extra. Skins that move hold still while Bowel is in the background, and Skin motion in Settings stops them for good.</t></p></details>
+      <details><summary><t>Why does a skin have no light or dark look?</t></summary><p><t>Some skins are made dark only or light only. With one of those, Appearance in Settings says so instead of switching.</t></p></details>
+      <details><summary><t>Who owns a skin?</t></summary><p><t>Each skin belongs to its author, under the license it names. Its card shows who made it.</t></p></details>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <img src="/icon.png" width="96" height="96" alt="">
+  <h2 class="h2"><t>No Bowel yet?</t></h2>
+  <p class="lede"><t>Download it, then come back and open a skin.</t></p>
+  <div class="cta"><!--part:dl--></div>
 </section>
 
 </main>
 
-<footer class="foot">
-  <a class="brand" href="/"><img src="/icon.png" alt="" width="20" height="20"><span>Bowel</span></a>
-  <p><span class="zh">皮肤的版权归各自作者，许可见每款皮肤。</span><span class="en">Each skin belongs to its author, under the license it names.</span></p>
-</footer>
-
+<!--part:foot-->
+<script src="/site.js"></script>
 <script src="/skins/gallery.js" defer></script>
 </body>
 </html>

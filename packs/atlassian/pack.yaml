@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: atlassian
+version: 1.0.0
+names: {zh: Atlassian, en: Atlassian, ja: Atlassian, zh-Hant: Atlassian}
+notes:
+  zh: Jira、Confluence 和 Trello；Bitbucket 在内置的「开发」里
+  en: Jira, Confluence and Trello; Bitbucket is in the built-in Dev
+  ja: Jira、Confluence、Trello。Bitbucket は内蔵の「開発」にあります
+  zh-Hant: Jira、Confluence 和 Trello；Bitbucket 在內建的「開發」裡
+author: Bowel
+tags: [work]
+domains: [atlassian.com, atlassian.net, atl-paas.net, jira.com, trello.com, trellocdn.com]

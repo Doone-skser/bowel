@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/oboo/moho/internal/core"
 	"github.com/oboo/moho/internal/i18n"
 	"github.com/oboo/moho/internal/routes"
 )
@@ -147,6 +148,19 @@ func (u *UI) logRoute(name string) (rid, title string) {
 	return "", name
 }
 
+// logWay is logRoute for line l, and for a connection refused the group it
+// was refused for, and why.
+func (u *UI) logWay(l LogLine, f logFacts) (rid, title string) {
+	word := whyWord(l.Why)
+	if word == "" {
+		return u.logRoute(f.Group)
+	}
+	if r := u.route(l.Route); r.ID != "" {
+		return r.ID, r.Name + " · " + word
+	}
+	return "reject", i18n.T("已拦截", "Blocked") + " · " + word
+}
+
 // The log's columns: when, how bad, what kind, who went where, and what
 // came of it. The last two share the width.
 const (
@@ -226,13 +240,13 @@ func (u *UI) logCells(p *pal, l LogLine, n int) {
 			return
 		}
 		type way struct{ rid, title string }
-		ui.DynamicOn(func() way { r, t := u.logRoute(f.Group); return way{r, t} }, func(w way) {
+		ui.DynamicOn(func() way { r, t := u.logWay(l, f); return way{r, t} }, func(w way) {
 			if w.title != "" {
 				if w.rid != "" {
 					swatch(p.routeColor(w.rid), 8).Style(style.NoShrink(true))
 				}
 				s := w.title
-				if f.Node != "" {
+				if f.Node != "" && l.Why == "" {
 					s += " · " + f.Node
 				}
 				e := cellClip(ui.Text(s).Style(style.FontSize(textMeta), style.TextColor(ink2), style.MinWidth(0)), s)
@@ -277,22 +291,22 @@ func (u *UI) logRowView(p *pal, r logRow) {
 
 // logFlow is the way of the connection the line is about, as a
 // connection's detail has it (connFlow), from what the line says.
-func (u *UI) logFlow(p *pal, f logFacts) {
+func (u *UI) logFlow(p *pal, l LogLine, f logFacts) {
 	stops := []flowStop{{label: i18n.T("应用", "App"), mark: flowDot(p, true), leg: p.faint,
 		name: func() { flowName(p, f.App) }, notes: func() { flowNote(p, f.Source) }}}
 	if f.Group != "" {
 		rid, title := f.Group, f.Group
-		ui.Untrack(func() bool { rid, title = u.logRoute(f.Group); return true })
+		ui.Untrack(func() bool { rid, title = u.logWay(l, f); return true })
 		col := p.routeColor(rid)
-		stops = append(stops, flowStop{label: i18n.T("路由组", "Route group"), leg: col, cut: f.Err != "" && f.Node == "",
+		stops = append(stops, flowStop{label: i18n.T("路由组", "Route group"), leg: col, cut: l.Why != "" || f.Err != "" && f.Node == "",
 			mark: func() { swatch(col, flowMark).Style(style.NoShrink(true)) },
 			name: func() { flowName(p, title) },
 			notes: func() {
 				if f.Rule != "" {
-					flowNote(p, ruleWords(f.Rule, f.Payload))
+					flowNote(p, ruleWords(core.OwnRule(l.Why, f.Rule, f.Payload)))
 				}
 			}})
-		if f.Node != "" {
+		if f.Node != "" && l.Why == "" {
 			stops = append(stops, flowStop{label: i18n.T("出口", "Exit"), mark: flowDot(p, false), leg: col, cut: f.Err != "", name: func() { flowName(p, f.Node) }})
 		}
 	}
@@ -308,10 +322,13 @@ func (u *UI) logDetail(p *pal, r logRow) {
 	f := parseLog(r.Text)
 	rowDetail(p, "detail", func() {
 		if f.App != "" && f.To != "" && f.Group+f.Err != "" {
-			u.logFlow(p, f)
+			u.logFlow(p, r.LogLine, f)
 		}
 		if failWords(f.Err) != "" { // the line itself is under it
 			flowFail(p, f.Err, "", false)
+		}
+		if r.Why != "" {
+			flowRefused(p, r.Why)
 		}
 		factCode(p, r.Text)
 		detailActions(func() {

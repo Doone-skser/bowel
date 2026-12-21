@@ -49,6 +49,12 @@ func TestURLSchemes(t *testing.T) {
 		t.Errorf("OnOpenURL got %q", opened)
 	}
 
+	if h, name := App.URLSchemeHandler("Run.Time+x"); h == "" || name == "" {
+		t.Errorf("URLSchemeHandler = %q, %q", h, name)
+	}
+	if err := App.SetURLSchemeHandler("run.time+x", "other.app Other"); err != nil || App.IsURLSchemeRegistered("run.time+x") {
+		t.Errorf("after SetURLSchemeHandler: %v, still registered %v", err, App.IsURLSchemeRegistered("run.time+x"))
+	}
 	if err := App.UnregisterURLScheme("run.time+x"); err != nil {
 		t.Fatal(err)
 	}

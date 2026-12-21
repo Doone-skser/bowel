@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: airtable
+version: 1.0.0
+names: {zh: Airtable, en: Airtable, ja: Airtable, zh-Hant: Airtable}
+notes:
+  zh: Airtable 的网站
+  en: Airtable on the web
+  ja: Airtable の Web サイト
+  zh-Hant: Airtable 的網站
+author: Bowel
+tags: [work]
+domains: [airtable.com, airtableusercontent.com, airtableblocks.com]

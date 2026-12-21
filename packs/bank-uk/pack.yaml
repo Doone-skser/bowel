@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: bank-uk
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 英国的银行, en: UK banks, ja: イギリスの銀行, zh-Hant: 英國的銀行}
+notes:
+  zh: 英国的银行，建议固定用一个英国节点
+  en: Banks in the UK, on one fixed node there
+  ja: イギリスの銀行。イギリスのノード 1 つに固定するのがおすすめです
+  zh-Hant: 英國的銀行，建議固定用一個英國節點
+author: Bowel
+tags: [finance]
+group:
+  names: {zh: 英国的银行, en: UK banks, ja: イギリスの銀行, zh-Hant: 英國的銀行}
+  policy:
+    strategy: {fixed: GB}
+services:
+  - {id: hsbc, names: {zh: 汇丰, en: HSBC, ja: HSBC, zh-Hant: 滙豐}, domains: [hsbc.co.uk, firstdirect.com]}
+  - {id: barclays, names: {zh: 巴克莱, en: Barclays, ja: バークレイズ, zh-Hant: 巴克萊}, domains: [barclays.co.uk, barclays.com, barclaycard.co.uk]}
+  - {id: lloyds, names: {zh: 劳埃德, en: Lloyds Bank, ja: ロイズ銀行, zh-Hant: 勞埃德}, domains: [lloydsbank.co.uk, lloydsbank.com, halifax.co.uk, bankofscotland.co.uk]}
+  - {id: natwest, names: {en: NatWest}, domains: [natwest.com, rbs.co.uk]}
+  - {id: santander, names: {zh: 桑坦德, en: Santander, ja: サンタンデール, zh-Hant: 桑坦德}, domains: [santander.co.uk]}
+  - {id: nationwide, names: {en: Nationwide}, domains: [nationwide.co.uk]}
+  - {id: monzo, names: {en: Monzo}, domains: [monzo.com]}
+  - {id: starling, names: {en: Starling Bank}, domains: [starlingbank.com]}
+  - {id: tsb, names: {en: TSB}, domains: [tsb.co.uk]}

@@ -97,7 +97,7 @@ func TestStoreInstallAndUpdate(t *testing.T) {
 	if err != nil || f.Pack == nil {
 		t.Fatalf("fetch: %v %v", err, f.Findings)
 	}
-	id := s.FreeID(BaseID(f.Pack, f.Raw), f.Raw)
+	id := s.FreeID(BaseID(f.Pack, f.Raw), f.Raw, nil)
 	if id != "chat" {
 		t.Fatalf("id %q", id)
 	}
@@ -109,7 +109,7 @@ func TestStoreInstallAndUpdate(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if other := s.FreeID("chat", "https://elsewhere.example/chat.yaml"); other != "chat-2" {
+	if other := s.FreeID("chat", "https://elsewhere.example/chat.yaml", nil); other != "chat-2" {
 		t.Fatalf("another source's id: %q", other)
 	}
 
@@ -211,16 +211,92 @@ func TestStoreSnapshotReplaceKeep(t *testing.T) {
 	}
 }
 
-// A group pack is read, but not installed as a service.
-func TestInstallRefusesGroupPack(t *testing.T) {
+// A group pack's services, and the apps of each, count as agreed to when
+// installed. One an update adds waits, one it leaves out is forgotten, and
+// PutBack takes the update back.
+func TestStoreGroupPack(t *testing.T) {
+	ctx := context.Background()
 	data, err := os.ReadFile("testdata/ok-games-voice.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, _ := Parse(data)
-	s, _ := OpenStore(t.TempDir())
-	if err := s.Install("g", &Fetched{Raw: "/x.yaml", Data: data, Pack: p}); err == nil {
-		t.Fatal("a group pack was installed")
+	srv, ts := serve(t, string(data))
+	dir := t.TempDir()
+	s, _ := OpenStore(dir)
+	f, err := Fetch(ctx, ts.Client(), ts.URL+"/games.yaml")
+	if err != nil || f.Pack == nil {
+		t.Fatalf("fetch: %v", err)
+	}
+	if id := s.FreeID("games", f.Raw, func(id string) bool { return id == "games" }); id != "games-2" {
+		t.Fatalf("a deleted pack's id was given away: %s", id)
+	}
+	const id = "games-voice"
+	if err := s.Install(id, f); err != nil {
+		t.Fatal(err)
+	}
+	s, _ = OpenStore(dir) // a restart
+	p, m, ok := s.Get(id)
+	if !ok || p.Kind() != KindGroup || len(m.Waiting(p)) != 0 {
+		t.Fatalf("installed: %v %+v", ok, m)
+	}
+	if apps, ok := m.AgreedIn("discord"); !ok || !apps.Has("windows", "Discord.exe") {
+		t.Fatalf("agreed %+v %v", apps, ok)
+	}
+	if _, ok := p.Find(""); ok {
+		t.Fatal("a group pack has no service of its own")
+	}
+
+	was, ok := s.Saved(id)
+	if !ok {
+		t.Fatal("not saved")
+	}
+	next := strings.Replace(string(data), "[Discord.exe]", "[Discord.exe, DiscordPTB.exe]", 1)
+	next = next[:strings.Index(next, "  - id: steam-store")] + "  - {id: epic, names: {en: Epic}, domains: [epicgames.com], apps: {windows: [Epic.exe]}}\n"
+	srv.set(next, 200)
+	if changed, err := s.Update(ctx, ts.Client(), id); err != nil || !changed {
+		t.Fatalf("update: %v %v", changed, err)
+	}
+	p, m, _ = s.Get(id)
+	if w := m.Waiting(p); len(w) != 1 || w[0].ID != "epic" {
+		t.Fatalf("waiting %+v", w)
+	}
+	if _, ok := m.AgreedIn("steam-store"); ok {
+		t.Fatal("a service left out is still agreed to")
+	}
+	sv, _ := p.Find("discord")
+	if apps, _ := m.AgreedIn("discord"); !slices.Equal(apps.Added(sv.Apps, "windows"), []string{"DiscordPTB.exe"}) {
+		t.Fatalf("the new app isn't told apart: %+v", apps)
+	}
+	if err := s.Agree(id, "epic", "nope"); err == nil {
+		t.Fatal("agreed to a service that isn't there")
+	}
+	if err := s.Agree(id, "epic"); err != nil {
+		t.Fatal(err)
+	}
+	if _, m, _ = s.Get(id); len(m.Waiting(p)) != 0 {
+		t.Fatal("agreed, still waiting")
+	}
+	if apps, _ := m.AgreedIn("discord"); apps.Has("windows", "DiscordPTB.exe") {
+		t.Fatal("agreeing to Epic agreed to Discord's app")
+	}
+	if err := s.PutBack(id, was); err != nil {
+		t.Fatal(err)
+	}
+	s, _ = OpenStore(dir)
+	p, m, _ = s.Get(id)
+	if _, ok := m.AgreedIn("steam-store"); !ok || len(p.Services) != 2 || m.SHA256 != Sum(data) {
+		t.Fatalf("not put back: %+v", m)
+	}
+
+	// A source that turns into a service pack is refused.
+	srv.set(chatPack, 200)
+	if _, err := s.Update(ctx, ts.Client(), id); err == nil {
+		t.Fatal("a group pack became a service pack")
+	}
+	meta, files := s.Snapshot(map[string]bool{id: true})
+	other, _ := OpenStore(t.TempDir())
+	if err := other.Replace(meta, files); err != nil || len(other.IDs()) != 1 {
+		t.Fatalf("in a backup: %v %v", err, other.IDs())
 	}
 }
 

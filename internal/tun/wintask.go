@@ -95,6 +95,9 @@ func stepText(step string) string {
 // ltmp is the app's own program, which becomes the launcher (see Launch);
 // both are copied, not moved, so that they take the directory's
 // permissions and not the ones they had where the user could write them.
+// The user could write them until then, the prompt being open all the
+// while, so each copy is checked against its digest (sum and lsum, SHA-256
+// in hex) once it is where they can't, and before it is run.
 // Before the launcher is replaced the scheduled tasks of earlier versions
 // (task and its fallbackName) are ended and deleted, which nothing fails
 // on, and the new launcher, elevated here, ends any core still running
@@ -102,7 +105,7 @@ func stepText(step string) string {
 //
 // log is where each part's name and output go (see installSteps); the
 // app reads it when the command ends before the core is seen.
-func winInstallStep(tmp, ltmp, dst, task, log string) Step {
+func winInstallStep(tmp, sum, ltmp, lsum, dst, task, log string) Step {
 	dir := winDir(dst)
 	parent := winDir(dir)
 	top := winDir(parent)
@@ -110,7 +113,12 @@ func winInstallStep(tmp, ltmp, dst, task, log string) Step {
 	launcher := launcherPath(dst)
 	lold := launcher + ".old"
 	task2 := fallbackName(task)
-	return Step{
+	// check ends the command, and deletes file, unless its SHA-256 is sum.
+	check := func(file, sum string) Step {
+		return Step{" 2>&1 && (certutil -hashfile ", file, " SHA256 | findstr /i " + sum + " || (echo " + changedMark + ">> ", log,
+			" & del /f /q ", file, " & exit /b 1)) && (del /f /q "}
+	}
+	return slices.Concat(Step{
 		"(if not exist ", tmp, " echo [staged]>> ", log, ") && (if not exist ", tmp, " exit /b 1) && (echo [dir])>> ", log,
 		" && (if not exist ", dir, " mkdir ", dir, ") >> ", log,
 		" 2>&1 && icacls ", top, " /setowner *S-1-5-32-544 /L >> ", log, " 2>&1 && icacls ", top, " /reset /L >> ", log,
@@ -123,14 +131,20 @@ func winInstallStep(tmp, ltmp, dst, task, log string) Step {
 		" >nul 2>nul & schtasks /Delete /F /TN ", task2, " >nul 2>nul & ver >nul)" +
 			" && (del /f /q ", lold, " 2>nul & ver >nul) && (if exist ", launcher, " move /y ", launcher, " ", lold,
 		") >> ", log, " 2>&1 && copy /y /b ", ltmp, " ", launcher, " >> ", log,
-		" 2>&1 && (del /f /q ", ltmp, ` 2>nul & start "" /wait `, launcher, " " + LauncherArg + " " + launcherKill + " ", dst,
+	}, check(launcher, lsum), Step{ltmp, ` 2>nul & start "" /wait `, launcher, " " + LauncherArg + " " + launcherKill + " ", dst,
 		" & ver >nul) && (echo [core])>> ", log,
 		" && (del /f /q ", old, " 2>nul & ver >nul) && (if exist ", dst, " move /y ", dst, " ", old,
 		") >> ", log, " 2>&1 && copy /y /b ", tmp, " ", dst, " >> ", log,
-		" 2>&1 && (del /f /q ", tmp, " 2>nul & ver >nul) && (echo [mark])>> ", log,
+	}, check(dst, sum), Step{tmp, " 2>nul & ver >nul) && (echo [mark])>> ", log,
 		" && (echo " + markText + ")> ", markPath(dst), " && (echo [" + installDone + "])>> ", log,
-	}
+	})
 }
+
+// winHome is the first step of every elevated command: cmd.exe looks for a
+// program in its current directory before the PATH, and the directory it
+// is started in may be the user's, where any program of theirs could have
+// put an icacls.exe. From here on it is the system's own, sys.
+func winHome(sys string) Step { return Step{"cd /d ", sys} }
 
 // winStartStep is the last part of that command: it starts the launcher,
 // with args (see launcherArgs), and waits for it, so that the command
@@ -224,6 +238,9 @@ func clip(s string) string {
 func (r installReport) failure() string {
 	if r.step == "" || r.done {
 		return ""
+	}
+	if strings.Contains(r.said, changedMark) {
+		return changedText()
 	}
 	if r.said == "" {
 		return fmt.Sprintf(i18n.T("停在「%s」这一步，Windows 没有给出原因", "it stopped at %s, and Windows gave no reason"), stepText(r.step))

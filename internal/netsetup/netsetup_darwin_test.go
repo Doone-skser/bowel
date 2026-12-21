@@ -16,12 +16,12 @@ func TestInstallSteps(t *testing.T) {
 	if dst != "/private/etc/sudoers.d/bowel-netsetup-501" {
 		t.Fatalf("RulePath = %q", dst)
 	}
-	steps := installSteps("/tmp/rule", dst)
+	steps := installSteps("the rule\n", dst)
 	stage := "/private/etc/sudoers.d/.bowel-netsetup-501.new"
 	if len(steps) != 3 {
 		t.Fatalf("steps %v", steps)
 	}
-	if !strings.Contains(steps[0][0], "-o root -g wheel -m 0440") || steps[0][1] != "/tmp/rule" || steps[0][3] != stage {
+	if steps[0][1] != stage || steps[0][3] != "the rule\n" || !strings.Contains(steps[0][6], "chown root:wheel") || !strings.Contains(steps[0][8], "chmod 0440") {
 		t.Errorf("install %v", steps[0])
 	}
 	if !strings.Contains(steps[1][0], "visudo -c") || steps[1][1] != stage {

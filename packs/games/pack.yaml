@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: games
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 游戏平台, en: Games, ja: ゲーム, zh-Hant: 遊戲平台}
+notes:
+  zh: Steam、Epic、PlayStation、Xbox、任天堂等的商店、登录和社区，国内的下载地址不包括在内
+  en: Stores, sign-in and communities of Steam, Epic, PlayStation, Xbox, Nintendo and more; download hosts in mainland China are left out
+  ja: Steam、Epic、PlayStation、Xbox、任天堂などのストア、ログイン、コミュニティ。中国本土のダウンロード先は含みません
+  zh-Hant: Steam、Epic、PlayStation、Xbox、任天堂等的商店、登入和社群，中國大陸的下載位址不包括在內
+author: Bowel
+tags: [games]
+group:
+  names: {zh: 游戏平台, en: Games, ja: ゲーム, zh-Hant: 遊戲平台}
+services:
+  - {id: steam, names: {en: Steam}, domains: [steampowered.com, steamcommunity.com, steamstatic.com, steamusercontent.com, steamgames.com, steam-chat.com, steam-api.com, steamdeck.com, valvesoftware.com, s.team, steam.tv, full:steamcdn-a.akamaihd.net, full:steamcommunity-a.akamaihd.net, full:steamstore-a.akamaihd.net, full:steamuserimages-a.akamaihd.net]}
+  - {id: epic, names: {zh: Epic Games, en: Epic Games, ja: Epic Games, zh-Hant: Epic Games}, domains: [epicgames.com, epicgames.dev, unrealengine.com, fortnite.com, fab.com, easyanticheat.net]}
+  - {id: playstation, names: {en: PlayStation}, domains: [playstation.com, playstation.net, playstationnetwork.com, sonyentertainmentnetwork.com]}
+  - {id: xbox, names: {en: Xbox}, domains: [xbox.com, xboxlive.com, xboxservices.com, xboxgamepass.com, gamepass.com, minecraft.net, minecraftservices.com, mojang.com]}
+  - {id: nintendo, names: {zh: 任天堂, en: Nintendo, ja: 任天堂, zh-Hant: 任天堂}, domains: [nintendo.com, nintendo.net, nintendo.co.jp, nintendo.com.hk, nintendo.tw, nintendo-europe.com]}
+  - {id: blizzard, names: {zh: 暴雪, en: Blizzard, ja: Blizzard, zh-Hant: 暴雪}, domains: [blizzard.com, battle.net, worldofwarcraft.com, playoverwatch.com, playhearthstone.com, diablo4.com]}
+  - {id: riot, names: {en: Riot Games}, domains: [riotgames.com, riotcdn.net, riotgames.net, leagueoflegends.com, lolesports.com, lolstatic.com, playvalorant.com]}
+  - {id: ea, names: {en: EA}, domains: [ea.com, origin.com, easports.com, tnt-ea.com]}
+  - {id: ubisoft, names: {zh: 育碧, en: Ubisoft, ja: Ubisoft, zh-Hant: 育碧}, domains: [ubisoft.com, ubi.com, ubisoftconnect.com, uplay.com]}
+  - {id: rockstar, names: {en: Rockstar Games}, domains: [rockstargames.com, rsg.ms, rsg.sc]}
+  - {id: gog, names: {en: GOG}, domains: [gog.com, gog-services.com, gog-statics.com, gogalaxy.com]}
+  - {id: roblox, names: {en: Roblox}, domains: [roblox.com, rbxcdn.com, rbx.com]}
+  - {id: hoyoverse, names: {en: HoYoverse}, domains: [hoyoverse.com, hoyolab.com, hoyo.link, genshinimpact.com, honkaistarrail.com, zenlesszonezero.com]}

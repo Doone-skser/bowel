@@ -105,6 +105,13 @@ type Config struct {
 	// `mygo build` writes; apps register them at run time with
 	// mygo.App.RegisterURLScheme where there is no installer.
 	URLSchemes []string `json:"urlSchemes"`
+	// OptionalURLSchemes are schemes other apps have too, which this one
+	// takes only once it calls mygo.App.RegisterURLScheme, as when its user
+	// asks for it. macOS wants them in the bundle for that: they are declared
+	// there with the rank Alternate, below every app that declares the scheme
+	// plainly. No other system is told of them, and the Windows uninstaller
+	// takes back one that is still the app's.
+	OptionalURLSchemes []string `json:"optionalUrlSchemes"`
 	// FileAssociations are the types of files the app opens, which reach
 	// mygo.App.OnOpenFile.
 	FileAssociations []FileAssociation `json:"fileAssociations"`
@@ -632,6 +639,14 @@ func (c *Config) validate() error {
 	for _, scheme := range c.URLSchemes {
 		if !schemeRe.MatchString(scheme) {
 			return fmt.Errorf("urlSchemes: %q is not a URL scheme (a letter, then letters, digits, +, - or .)", scheme)
+		}
+	}
+	for _, scheme := range c.OptionalURLSchemes {
+		if !schemeRe.MatchString(scheme) {
+			return fmt.Errorf("optionalUrlSchemes: %q is not a URL scheme (a letter, then letters, digits, +, - or .)", scheme)
+		}
+		if slices.ContainsFunc(c.URLSchemes, func(s string) bool { return strings.EqualFold(s, scheme) }) {
+			return fmt.Errorf("optionalUrlSchemes: %q is in urlSchemes too", scheme)
 		}
 	}
 	for _, v := range []string{c.Name, c.Version, c.Identifier} {

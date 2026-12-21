@@ -78,12 +78,19 @@ func adminScript(prompt string, steps ...Step) string {
 	return "do shell script " + strings.Join(exprs, ` & " && " & `) + " with prompt " + appleString(prompt) + " with administrator privileges"
 }
 
-func installStep(tmp, dst string) (Step, error) {
-	return Step{"/usr/sbin/chown root:admin ", tmp, " && /bin/chmod 4755 ", tmp, " && /bin/mv -f ", tmp, " ", dst}, nil
+// statOwner prints the current directory's owner and mode.
+const statOwner = "/usr/bin/stat -f %u:%Lp ."
+
+// sumCommand prints a file's SHA-256 and its name. shasum is Perl, which
+// reads its options from the environment too: it gets none.
+func sumCommand() string { return "/usr/bin/env -i /usr/bin/shasum -a 256" }
+
+func installStep(tmp, sum, dst string) (Step, error) {
+	return rootInstall(tmp, sum, dst, "/usr/sbin/chown root:admin core && /bin/chmod 4755 core"), nil
 }
 
-func installScript(tmp, dst string) string {
-	st, _ := installStep(tmp, dst)
+func installScript(tmp, sum, dst string) string {
+	st, _ := installStep(tmp, sum, dst)
 	return adminScript(Prompt(), st)
 }
 
@@ -101,6 +108,9 @@ func runScript(script string) error {
 	msg := strings.TrimSpace(string(out))
 	if strings.Contains(msg, "-128") || strings.Contains(msg, "User canceled") {
 		return ErrCanceled
+	}
+	if err := changedErr(msg); err != nil {
+		return err
 	}
 	if msg == "" {
 		msg = err.Error()

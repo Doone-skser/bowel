@@ -30,14 +30,7 @@ func (u *UI) backupRows(p *pal) {
 		phoneSays(i18n.T("把设置、Provider、规则和规则集存成一个文件，换电脑或重装时用；端口、局域网、TUN 等本机设置不在里面",
 			"Saves the settings, Providers, rules and rule sets as one file, for another computer or a reinstall; this machine's own settings (ports, LAN, TUN…) are left out")), func() {
 			u.backupAction(p, "config-export", i18n.T("导出…", "Export…"), func(v map[string]string) (string, error) {
-				path, err := u.app.exportConfigDialog(bg(), v["backup-pass"])
-				if err != nil || path == "" {
-					return "", err
-				}
-				if v["backup-pass"] == "" {
-					return fmt.Sprintf(i18n.T("已导出到 %s（未加密）", "Exported to %s (not encrypted)"), filepath.Base(path)), nil
-				}
-				return fmt.Sprintf(i18n.T("已导出到 %s（已加密）", "Exported to %s (encrypted)"), filepath.Base(path)), nil
+				return u.exportConfigAct(v["backup-pass"])
 			})
 		})
 	optRow(p, i18n.T("导入配置（兼容）", "Import configuration (merge)"),
@@ -73,6 +66,31 @@ func (u *UI) backupRows(p *pal) {
 				return i18n.T("已导入；本机的端口、局域网和接管设置没有变", "Imported; this machine's ports, LAN and takeover settings are as they were"), nil
 			})
 		})
+}
+
+// exportConfigAct exports the configuration where the user chooses, and is
+// what to say of it: nothing when they chose nowhere.
+func (u *UI) exportConfigAct(password string) (string, error) {
+	path, err := u.app.exportConfigDialog(bg(), password)
+	if err != nil || path == "" {
+		return "", err
+	}
+	return configExported(path, password != ""), nil
+}
+
+// configExported says that the configuration went to path. A phone's picker
+// does not say what the user called the file there.
+func configExported(path string, sealed bool) string {
+	switch name := filepath.Base(path); {
+	case exportsByCopy() && sealed:
+		return i18n.T("已导出（已加密）", "Exported (encrypted)")
+	case exportsByCopy():
+		return i18n.T("已导出（未加密）", "Exported (not encrypted)")
+	case sealed:
+		return fmt.Sprintf(i18n.T("已导出到 %s（已加密）", "Exported to %s (encrypted)"), name)
+	default:
+		return fmt.Sprintf(i18n.T("已导出到 %s（未加密）", "Exported to %s (not encrypted)"), name)
+	}
 }
 
 // backupAction is optAction for an action that may come to nothing, a

@@ -25,7 +25,8 @@ const (
 )
 
 // Use makes rules check GeoSite and GeoIP lists against the data in dir,
-// the core's (routes.GeoLists), and reads it in the background, so that
+// the core's (routes.GeoLists), has routes.Explain look in them
+// (routes.GeoHolds), and reads their names in the background, so that
 // the first rule typed doesn't wait for it.
 func Use(dir string) {
 	routes.GeoLists = func(kind string) ([]string, bool) {
@@ -35,6 +36,12 @@ func Use(dir string) {
 		}
 		names, err := Lists(filepath.Join(dir, f))
 		return names, err == nil
+	}
+	routes.GeoHolds = func(kind, list, host, ip string) (bool, bool) {
+		if kind == routes.KindGeoIP {
+			return hasAddr(filepath.Join(dir, IPFile), list, ip)
+		}
+		return hasDomain(filepath.Join(dir, SiteFile), list, host)
 	}
 	go func() {
 		for _, f := range []string{SiteFile, IPFile} {
@@ -209,44 +216,58 @@ func (r *streamReader) readString(n int64) (string, error) {
 }
 
 // parseStream reads the names out of a GeoSiteList or a GeoIPList without
-// buffering the whole file in memory: entries (field 1), each with its name
-// first (field 1, country_code) and then its domains or ranges, which are
-// sought past.
+// buffering the whole file in memory.
 func parseStream(rs io.ReadSeeker, size int64) ([]string, error) {
-	r := &streamReader{rs: rs, size: size}
 	var names []string
-	for r.pos < size {
-		v, err := r.uvarint(size)
-		if err != nil {
-			return nil, errFormat
-		}
-		field, wire := v>>3, int(v&7)
-		if wire != 2 {
-			if err := r.skipWire(wire, size); err != nil {
-				return nil, errFormat
-			}
-			continue
-		}
-		n, err := r.uvarint(size)
-		if err != nil || n > uint64(size-r.pos) {
-			return nil, errFormat
-		}
-		entryEnd := r.pos + int64(n)
-		if field == 1 {
-			name, ok, err := entryName(r, entryEnd)
-			if err != nil {
-				return nil, err
-			}
-			if ok {
-				names = append(names, strings.ToLower(name))
-			}
-		}
-		if err := r.skipTo(entryEnd); err != nil {
-			return nil, errFormat
-		}
+	err := walk(&streamReader{rs: rs, size: size}, func(name string, _ int64) (bool, error) {
+		names = append(names, strings.ToLower(name))
+		return true, nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	slices.Sort(names)
 	return slices.Compact(names), nil
+}
+
+// walk goes through the entries (field 1) of a list of lists, each with its
+// name first (field 1, country_code) and then its domains or ranges, which
+// are sought past. visit is given the name, with r just after it, and where
+// the entry ends; it says whether to go on.
+func walk(r *streamReader, visit func(name string, end int64) (bool, error)) error {
+	for r.pos < r.size {
+		v, err := r.uvarint(r.size)
+		if err != nil {
+			return errFormat
+		}
+		field, wire := v>>3, int(v&7)
+		if wire != 2 {
+			if err := r.skipWire(wire, r.size); err != nil {
+				return errFormat
+			}
+			continue
+		}
+		n, err := r.uvarint(r.size)
+		if err != nil || n > uint64(r.size-r.pos) {
+			return errFormat
+		}
+		end := r.pos + int64(n)
+		if field == 1 {
+			name, ok, err := entryName(r, end)
+			if err != nil {
+				return err
+			}
+			if ok {
+				if more, err := visit(name, end); err != nil || !more {
+					return err
+				}
+			}
+		}
+		if err := r.skipTo(end); err != nil {
+			return errFormat
+		}
+	}
+	return nil
 }
 
 func entryName(r *streamReader, limit int64) (string, bool, error) {

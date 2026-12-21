@@ -3,9 +3,13 @@ package main
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/egoist/mygo/ui"
 
 	"github.com/oboo/moho/internal/pack"
 	"github.com/oboo/moho/internal/routes"
@@ -160,12 +164,12 @@ func TestPackGoesWhereAsked(t *testing.T) {
 }
 
 // What can't be imported says why, and offers nothing to import: a file
-// with mistakes, a group pack, a source that can't be read.
+// with mistakes, a group pack without a service, a source that can't be read.
 func TestPackRefused(t *testing.T) {
-	group := "names: {en: Games}\ngroup: {names: {en: Games}}\nservices:\n  - {id: discord, names: {en: Discord}, domains: [discord.com]}\n"
+	group := "names: {en: Games}\ngroup: {names: {en: Games}}\nservices: []\n"
 	for data, want := range map[string]string{
 		"name: X\ndomains: [x.example]\nproxies: []\n": "不能导入这个服务包",
-		group: "这是分组包",
+		group: "不能导入这个服务包",
 	} {
 		u, _ := packUI(t, data)
 		u.askPack("https://packs.example.com/x.yaml")
@@ -204,7 +208,7 @@ func TestPackSourceInput(t *testing.T) {
 	u.openPackImport("ai")
 	tt := dialogParts(u.packDialog)
 	tt.Advance(time.Second)
-	if !hasTextPart(tt, "粘贴服务包的 https 链接") {
+	if !hasTextPart(tt, "粘贴服务包或分组包的 https 链接") {
 		t.Fatalf("%q", tt.Texts())
 	}
 	u.pack.text.Set("https://github.com/u/r/blob/main/chatgpt.yaml")
@@ -251,5 +255,88 @@ func TestPackPolicyOf(t *testing.T) {
 	}
 	if q := packPolicyOf(&pack.Strategy{Mode: "order", Regions: []string{"US", "JP"}}, []string{"a", "b"}); q == nil || q.Mode != routes.ModeOrder || len(q.Order) != 2 {
 		t.Errorf("order: %+v", q)
+	}
+}
+
+// galleryIndex is an index of the gallery's packs/: what the first step
+// lists.
+func galleryIndex(t *testing.T) *pack.Index {
+	t.Helper()
+	b, err := pack.BuildIndex("packs", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &b.Index
+}
+
+// 导入服务包 lists the gallery above the link; 导入 on a pack fetches it
+// from the gallery and goes on to the confirmation, which says it is the
+// gallery's, signature checked.
+func TestPackGalleryList(t *testing.T) {
+	u, _ := packUI(t, uiPack)
+	idx := galleryIndex(t)
+	u.pack.index = func(context.Context, bool) (*pack.Index, error) { return idx, nil }
+	asked := make(chan pack.Entry, 1)
+	u.pack.fromGallery = func(_ context.Context, e pack.Entry) (*pack.Fetched, error) {
+		asked <- e
+		data, err := os.ReadFile(filepath.Join("packs", e.ID, pack.GalleryFile))
+		if err != nil {
+			return nil, err
+		}
+		f := fetchedPack(t, "https://bowel.dev/packs/files/"+e.ID+"-"+e.Version+".yaml", string(data))
+		f.Gallery, f.Version = e.ID, e.Version
+		return f, nil
+	}
+	u.openPackImport("dev")
+	tt := dialogParts(u.packDialog)
+	tt.Advance(time.Second)
+	for _, want := range []string{"服务包库", "Notion", "网站 5 个 · 应用 3 个 · 作者 Bowel", "从链接或文件"} {
+		if !hasTextPart(tt, want) {
+			t.Errorf("no %q in %q", want, tt.Texts())
+		}
+	}
+	wantParts(t, tt, "路由组", "AI 服务", "Bowel 自带 · 19 个服务", "已有", "香港银行", "服务")
+	shot(t, tt, "pack-gallery")
+	size := tt.Image().Bounds()
+	err := tt.Click("导入「Notion」")
+	for i := 0; err != nil && i < 100; i++ { // the services are below the groups, however many there are
+		tt.Scroll(ui.Point{X: float32(size.Dx()) / 2, Y: float32(size.Dy()) * .4}, 0, 100)
+		tt.Frame()
+		err = tt.Click("导入「Notion」")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := <-asked; e.ID != "notion" {
+		t.Errorf("asked for %s", e.ID)
+	}
+	tt.Advance(time.Second)
+	for _, want := range []string{"导入服务包「Notion」", "来自 Bowel 服务包库，已核对签名。", "版本 1.0.0。"} {
+		if !hasTextPart(tt, want) {
+			t.Errorf("no %q in %q", want, tt.Texts())
+		}
+	}
+	shot(t, tt, "pack-gallery-confirm")
+}
+
+// A gallery that can't be read says why and offers 重试; the link still works.
+func TestPackGalleryUnreadable(t *testing.T) {
+	u, _ := packUI(t, uiPack)
+	calls := 0
+	u.pack.index = func(context.Context, bool) (*pack.Index, error) {
+		calls++
+		return nil, pack.ErrSignature
+	}
+	u.openPackImport("dev")
+	tt := dialogParts(u.packDialog)
+	tt.Advance(time.Second)
+	if !hasTextPart(tt, "读不到服务包库") || !hasTextPart(tt, "粘贴服务包或分组包的 https 链接") {
+		t.Fatalf("%q", tt.Texts())
+	}
+	if err := tt.Click("重试"); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 2 {
+		t.Errorf("index asked %d times", calls)
 	}
 }

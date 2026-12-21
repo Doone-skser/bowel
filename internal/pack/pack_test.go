@@ -43,6 +43,7 @@ var badAt = map[string]string{
 	"bad-quic.yaml":                "policy.quic",
 	"bad-lock.yaml":                "policy.lock",
 	"bad-id.yaml":                  "id",
+	"bad-tags.yaml":                "tags[0]",
 	"bad-version.yaml":             "version",
 	"bad-minapp.yaml":              "minApp",
 	"bad-no-name.yaml":             "names",

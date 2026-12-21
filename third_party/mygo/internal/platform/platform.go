@@ -384,6 +384,13 @@ type AppController interface {
 	RegisterURLScheme(scheme, id, name string) error
 	UnregisterURLScheme(scheme, id, name string) error
 	IsURLSchemeRegistered(scheme, id, name string) bool
+	// URLSchemeHandler is what opens the URLs of scheme now, in the form
+	// SetURLSchemeHandler takes, and its name for people; "" for none, or
+	// none that can be told.
+	URLSchemeHandler(scheme string) (handler, name string)
+	// SetURLSchemeHandler gives scheme to another application, as
+	// URLSchemeHandler named it. It fails when that one is gone.
+	SetURLSchemeHandler(scheme, handler string) error
 	// SetOpenAtLogin makes the app start at login, passing arg where the
 	// start command takes arguments; OpenedAtLogin reports whether the
 	// system started it so without one (macOS login items).

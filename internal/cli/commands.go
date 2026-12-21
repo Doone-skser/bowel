@@ -536,19 +536,24 @@ func runMode(c *Ctx) error {
 	return nil
 }
 
+// configGroups are the groups of a provider's config in use, alone or under
+// the user's rules.
+type configGroups struct {
+	Provider string `json:"provider"`
+	Groups   []struct {
+		Name       string `json:"name"`
+		Kind       string `json:"kind"`
+		Now        string `json:"now"`
+		Selectable bool   `json:"selectable"`
+	} `json:"groups"`
+	Unused []string `json:"unusedSettings"`
+}
+
 func runRoutes(c *Ctx) error {
 	var out struct {
-		Routes   []route `json:"routes"`
-		Imported *struct {
-			Provider string `json:"provider"`
-			Groups   []struct {
-				Name       string `json:"name"`
-				Kind       string `json:"kind"`
-				Now        string `json:"now"`
-				Selectable bool   `json:"selectable"`
-			} `json:"groups"`
-			Unused []string `json:"unusedSettings"`
-		} `json:"imported"`
+		Routes   []route       `json:"routes"`
+		Imported *configGroups `json:"imported"`
+		Below    *configGroups `json:"below"`
 	}
 	raw, err := c.get("list_routes", nil, &out)
 	if err != nil {
@@ -571,9 +576,13 @@ func runRoutes(c *Ctx) error {
 		rows = append(rows, []cell{t(r.ID), t(r.Name), c.nodeText(r), t(rules), {r.Summary, gray}})
 	}
 	c.table([]string{"ID", i18n.T("路由", "Route"), i18n.T("节点", "Node"), i18n.T("我的规则", "My rules"), i18n.T("说明", "About")}, rows)
-	if im := out.Imported; im != nil {
+	im, head := out.Imported, i18n.T("正在使用 %s 自带的路由组：", "Using %s's own groups:")
+	if im == nil {
+		im, head = out.Below, i18n.T("你的规则没命中的，按 %s 的规则走它的路由组：", "What your rules leave goes by %s's rules, to its groups:")
+	}
+	if im != nil {
 		fmt.Fprintln(c.out)
-		fmt.Fprintf(c.out, i18n.T("正在使用 %s 自带的路由组：", "Using %s's own groups:")+"\n", im.Provider)
+		fmt.Fprintf(c.out, head+"\n", im.Provider)
 		rows = nil
 		for _, g := range im.Groups {
 			sel := ""
@@ -628,6 +637,8 @@ func runNodes(c *Ctx) error {
 		// Unresolved are the providers whose failed nodes' names mostly
 		// did not resolve.
 		Unresolved []string `json:"namesUnresolved"`
+		// DNSSilent are those of them whose DNS servers gave no answer.
+		DNSSilent []string `json:"dnsSilent"`
 	}
 	stop := func() {}
 	if c.has("test") {
@@ -663,14 +674,19 @@ func runNodes(c *Ctx) error {
 	}
 	c.table([]string{" ", i18n.T("节点", "Node"), i18n.T("延迟", "Delay"), i18n.T("类型", "Kind"), "Provider", i18n.T("位置", "Location")}, rows)
 	for _, id := range out.Unresolved {
-		c.warn(namesHint(cmpOr(out.Providers[id], id)))
+		c.warn(namesHint(cmpOr(out.Providers[id], id), slices.Contains(out.DNSSilent, id)))
 	}
 	return nil
 }
 
 // namesHint says that most of a provider's failed nodes have names that
-// did not resolve, and where to give them its DNS.
-func namesHint(provider string) string {
+// did not resolve, and where to give them its DNS; with silent, that the
+// DNS servers gave no answer, and where to change those.
+func namesHint(provider string, silent bool) string {
+	if silent {
+		return fmt.Sprintf(i18n.T("%s 的节点域名大多没有解析出来，因为 DNS 服务器没有答复：在 设置 › DNS › 上游服务器 里换成连得上的服务器",
+			"Most of %s's node names did not resolve because the DNS servers gave no answer: change them to ones you can reach in Settings › DNS › Upstream servers"), provider)
+	}
 	return fmt.Sprintf(i18n.T("%s 的节点域名大多没有解析出来，可能要用它自己的 DNS：在 设置 › DNS › 节点域名策略 里为这些域名指定它的服务器",
 		"Most of %s's node names did not resolve, so they may need its own DNS: give them its server in Settings › DNS › Policy for node names"), provider)
 }
@@ -695,6 +711,8 @@ type providerView struct {
 	} `json:"usage"`
 	// NamesUnresolved: most of its failed nodes' names did not resolve.
 	NamesUnresolved bool `json:"namesUnresolved"`
+	// DNSSilent: because the DNS servers gave no answer.
+	DNSSilent bool `json:"dnsSilent"`
 }
 
 func (c *Ctx) providerTable(ps []providerView) {
@@ -728,7 +746,7 @@ func (c *Ctx) providerTable(ps []providerView) {
 		i18n.T("到期", "Expires"), i18n.T("更新于", "Updated"), i18n.T("状态", "State")}, rows)
 	for _, p := range ps {
 		if p.Enabled && p.Error == "" && p.NamesUnresolved {
-			c.warn(namesHint(p.Name))
+			c.warn(namesHint(p.Name, p.DNSSilent))
 		}
 	}
 }
@@ -952,8 +970,8 @@ func runRuleTest(c *Ctx) error {
 	}
 	if !out.Sure {
 		fmt.Fprintln(c.out, host+" → "+c.paint(yellow, i18n.T("不确定", "not sure")))
-		fmt.Fprintln(c.out, "  "+c.paint(gray, i18n.T("没有明确匹配的规则：由 GeoSite/GeoIP 数据决定，否则走默认路由。用 `bowel conns --filter <域名>` 看实际走向。",
-			"No rule matches for sure: GeoSite/GeoIP data decides, else the default route. See what happens with `bowel conns --filter <host>`.")))
+		fmt.Fprintln(c.out, "  "+c.paint(gray, i18n.T("没有明确匹配的规则，通常走默认路由；按应用、端口或解析到的 IP 匹配的规则，连接时才能确定。用 `bowel conns --filter <域名>` 看实际走向。",
+			"No rule matches for sure, so it usually takes the default route; rules for apps, ports or resolved IPs are only known once it connects. See what happens with `bowel conns --filter <host>`.")))
 		return nil
 	}
 	fmt.Fprintln(c.out, host+" → "+c.paint(bold, out.Route))
@@ -982,6 +1000,7 @@ type conn struct {
 	// from before them has only route, rule and payload.
 	RouteName string `json:"routeName"`
 	RuleName  string `json:"ruleName"`
+	WhyName   string `json:"whyName"` // why a blocked one was refused
 	Rule      string `json:"rule"`
 	Payload   string `json:"payload"`
 }
@@ -1025,6 +1044,9 @@ func connCells(cn conn) []cell {
 		st.color = red
 	case "blocked":
 		st.color = yellow
+		if cn.WhyName != "" {
+			st.text += " · " + cn.WhyName
+		}
 	}
 	nodeName := cn.Node
 	if nodeName == "" {

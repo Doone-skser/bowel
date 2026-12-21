@@ -288,10 +288,10 @@ func (u *UI) routeNode(rid string) func() (NodeView, bool) {
 	}
 }
 
-// spentPeak is the most a route carried in the range, at least 1.
+// spentPeak is the most a row of 按分组 carried in the range, at least 1.
 func (u *UI) spentPeak() int64 {
 	sp, _ := u.spentNow()
-	var peak int64 = 1
+	peak := max(1, sp.Unsorted)
 	for _, v := range sp.ByRoute {
 		peak = max(peak, v)
 	}
@@ -362,6 +362,44 @@ func (u *UI) anaRoutes(p *pal) {
 				anaDelay(p, u.routeNode(rid))
 			})
 		})
+		ui.Show(func() bool { sp, ok := u.spentNow(); return ok && sp.Unsorted > 0 }, func() { u.anaUnsorted(p, phone) })
+	})
+}
+
+func unsortedWord() string { return i18n.T("未归类", "Unsorted") }
+
+// anaUnsorted is the last row of 按分组: what went through connections too
+// short to tell whose they were, so that the rows add up to the total.
+func (u *UI) anaUnsorted(p *pal, phone bool) {
+	tip := i18n.T("很快结束的连接只计入总量，分不出是哪个分组和网站", "Connections that end quickly count only in the total: their group and site are not known")
+	bytes := func() string { sp, _ := u.spentNow(); return fmtBytes(sp.Unsorted) }
+	bar := func() {
+		ui.Box().Style(s.Grow(1), s.Shrink(1), s.MinWidth(24), s.Height(4), s.Radius(p.r(radiusMark)), s.Background(p.hair2)).Children(func() {
+			ui.Box().Style(s.Height(s.Fill), s.Radius(p.r(radiusMark)), s.Background(p.faint), s.Width(func() s.Length {
+				sp, _ := u.spentNow()
+				return s.Percent(float32(sp.Unsorted) / float32(u.spentPeak()) * 100)
+			}))
+		})
+	}
+	if phone {
+		// No tooltip to ask for: the words are under the name.
+		ui.Column().Key("ana-r-unsorted").Style(s.Gap(6), s.Padding(8, 0), s.MinHeight(48), s.Justify(s.Center), s.BorderColor(p.hair2), ruleT(p)).Children(func() {
+			ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+				swatch(p.faint, 8).Style(s.NoShrink(true))
+				ui.Text(unsortedWord()).Style(s.FontSize(textRow), s.FontWeight(600), s.TextColor(p.ink), s.Grow(1), s.Basis(0), s.MinWidth(0), s.MaxLines(1), s.Ellipsis("…"))
+				ui.Text(bytes).Style(s.FontSize(textRow), s.FontFeatures("tnum"), s.TextColor(p.ink), s.NoWrap(true), s.NoShrink(true))
+			})
+			ui.Text(tip).Style(s.FontSize(textMeta), s.TextColor(p.mute), s.Padding(0, 0, 0, 18))
+		})
+		return
+	}
+	ui.Row().Key("ana-r-unsorted").Style(s.Gap(10), s.Height(30), s.Align(s.Center), s.BorderColor(p.hair2), ruleT(p)).Tooltip(tip).Children(func() {
+		swatch(p.faint, 8).Style(s.NoShrink(true))
+		cellClip(ui.Text(unsortedWord()).Style(s.FontSize(textBody), s.FontWeight(600), s.TextColor(p.ink), s.Width(76), s.NoShrink(true)), unsortedWord())
+		bar()
+		ui.Text(bytes).Style(s.FontSize(textBody), s.FontFeatures("tnum"), s.TextColor(p.ink), s.NoWrap(true), s.NoShrink(true))
+		ui.Box().Style(s.Width(76), s.NoShrink(true)) // no rate of its own
+		ui.Box().Style(s.Width(48), s.NoShrink(true)) // and no node to delay it
 	})
 }
 
@@ -467,7 +505,13 @@ func (u *UI) anaHostRows(p *pal) {
 		return nil
 	}
 	ui.Show(func() bool { return len(hosts()) == 0 }, func() {
-		anaNote(p, i18n.T("这段时间没有记录到流量", "No traffic recorded in this range"))
+		ui.DynamicOn(func() bool { sp, ok := u.spentNow(); return ok && sp.Unsorted > 0 }, func(short bool) {
+			if short {
+				anaNote(p, i18n.T("这段时间的连接都很快结束，分不出是哪些网站", "Every connection in this range ended too quickly to tell its site"))
+				return
+			}
+			anaNote(p, i18n.T("这段时间没有记录到流量", "No traffic recorded in this range"))
+		})
 	}, func() {
 		ui.Column().Style(s.Margin(6, 0, 0, 0)).Children(func() {
 			phone := ui.Untrack(onPhone)

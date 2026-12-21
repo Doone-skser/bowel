@@ -15,7 +15,7 @@ import (
 	"github.com/oboo/moho/internal/provider"
 )
 
-// linkAsk is a bowel:// link waiting for the user: what it would add, or
+// linkAsk is a bowel:// or clash:// link waiting for the user: what it would add, or
 // why it can't be taken.
 type linkAsk struct {
 	open *ui.Signal[bool]
@@ -30,7 +30,7 @@ type linkAsk struct {
 	add func(ctx context.Context, src string) (ProviderView, error)
 }
 
-// onOpenURL takes a bowel:// link the system opened Bowel with, at launch
+// onOpenURL takes a bowel:// or clash:// link the system opened Bowel with, at launch
 // or while it runs. Any web page can open one, so nothing is added here:
 // the window comes up and asks first. On the main thread.
 func (a *App) onOpenURL(raw string) {
@@ -39,7 +39,7 @@ func (a *App) onOpenURL(raw string) {
 	}
 	if id, ok := skinLinkID(raw); ok {
 		log.Println("link: open skin", id)
-		if u := a.uiRef(); u != nil {
+		if u := a.interfaceUp(); u != nil {
 			u.openSkinLink(id) // ui_skin_link.go
 		}
 		return
@@ -53,7 +53,7 @@ func (a *App) onOpenURL(raw string) {
 		}
 		return
 	}
-	l, err := provider.ParseAddLink(raw)
+	l, err := a.readLink(raw)
 	// The link is not logged: a subscription's address carries its token.
 	switch {
 	case err != nil:
@@ -67,6 +67,18 @@ func (a *App) onOpenURL(raw string) {
 	if u := a.uiRef(); u != nil {
 		u.openAddLink(l, err)
 	}
+}
+
+// readLink reads a bowel:// link, or a clash:// one where the user lets
+// Bowel take them.
+func (a *App) readLink(raw string) (provider.AddLink, error) {
+	switch {
+	case !provider.IsClashLink(raw):
+		return provider.ParseAddLink(raw)
+	case !a.clashRecord().On:
+		return provider.AddLink{}, errClashOff()
+	}
+	return provider.ParseClashLink(raw)
 }
 
 // openAddLink asks about what ParseAddLink read: a service pack goes to
@@ -109,7 +121,7 @@ func linkWhere(raw string) string {
 	return strings.TrimSuffix(s.Host+s.EscapedPath(), "/")
 }
 
-// linkDialog asks before a bowel://add-provider link adds anything. Its
+// linkDialog asks before a link opened from outside adds anything. Its
 // content is made for each link askLink kept, as it opens or while it
 // shows, and adds the link it names.
 func (u *UI) linkDialog(p *pal) {
@@ -136,6 +148,12 @@ func (u *UI) linkAsked(p *pal, panel ui.Element, l provider.AddLink, why string)
 		dialogTitle(p, i18n.T("添加订阅", "Add a subscription"))
 		ui.Textf(i18n.T("一个链接要添加来自 %s 的订阅。", "A link asks to add a subscription from %s."), l.Host).Style(style.FontSize(textBody), style.TextColor(p.ink2))
 		ui.Text(linkWhere(l.URL)).Style(style.FontSize(textMeta), style.TextColor(p.mute), style.MaxLines(1), style.Ellipsis("…"))
+		if l.Name != "" {
+			ui.Textf(i18n.T("添加后叫「%s」，这个名字是链接给的。", "It will be called “%s”, the name the link gives."), l.Name).Style(style.FontSize(textBody), style.TextColor(p.ink2))
+		}
+		if l.Plain {
+			ui.Text(i18n.T("这个地址是 http，没有加密：途经的网络能看到它，也能改动下载的节点。", "This address is http, so it isn't encrypted: networks on the way can see it and change the nodes you download.")).Style(style.FontSize(textBody), style.FontWeight(600), style.TextColor(p.warn))
+		}
 		ui.Text(i18n.T("网页也能打开这种链接。只在你认得这个来源时添加：添加后 Bowel 会下载它的节点，并按设定自动更新。", "Any web page can open such a link. Add it only if you know this source: Bowel then downloads its nodes and keeps them updated.")).Style(style.FontSize(textBody), style.TextColor(p.ink2))
 		dialogFoot(func() {
 			button(p, i18n.T("取消", "Cancel"), ctlPlain, ctlM).Key("link-cancel").OnClick(func() { k.open.Set(false) })
@@ -144,7 +162,9 @@ func (u *UI) linkAsked(p *pal, panel ui.Element, l provider.AddLink, why string)
 				k.open.Set(false)
 				u.page.Set("providers")
 				if add == nil {
-					add = u.app.addProvider
+					add = func(ctx context.Context, src string) (ProviderView, error) {
+						return u.app.addProviderNamed(ctx, src, l.Name)
+					}
 				}
 				go func() {
 					v, err := add(context.Background(), src)

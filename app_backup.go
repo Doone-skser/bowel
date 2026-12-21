@@ -143,6 +143,9 @@ func readImport(path, password string, local settings.Settings) (importedConfig,
 	if s.ImportedRouting != "" && !known[s.ImportedRouting] {
 		s.ImportedRouting = "" // its provider is not in the file
 	}
+	if s.Routing.Below != "" && !known[s.Routing.Below] {
+		s.Routing.Below = ""
+	}
 	c.settings = settings.KeepMachine(local, s)
 	if err := c.settings.Validate(); err != nil {
 		return c, err
@@ -268,14 +271,10 @@ var configFilter = func() []mygo.FileFilter {
 // exportConfigDialog asks where, and exports there. It is "" when the user
 // chose nowhere.
 func (a *App) exportConfigDialog(ctx context.Context, password string) (string, error) {
-	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
+	return a.exportFile(mygo.SaveDialogOptions{
 		Parent: mygo.CallerWindow(ctx), Title: i18n.T("导出配置", "Export configuration"),
 		DefaultPath: exportName(time.Now()), Filters: configFilter(),
-	})
-	if err != nil || path == "" {
-		return "", err
-	}
-	return path, a.exportConfig(path, password)
+	}, func(path string) error { return a.exportConfig(path, password) })
 }
 
 // importConfigDialog asks which file, and imports it in the given mode. It is

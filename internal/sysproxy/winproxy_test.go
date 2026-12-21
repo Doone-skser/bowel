@@ -73,6 +73,15 @@ func TestWinBypass(t *testing.T) {
 	}
 }
 
+// Multicast is never reached through a proxy, and its wildcards (234.*)
+// would send names such as 234.example.com around it (#693).
+func TestWinBypassMulticast(t *testing.T) {
+	got, dropped := winBypass([]string{"192.168.0.0/16", "224.0.0.0/4", "239.255.0.0/16", "239.255.255.250"})
+	if got != "192.168.*;239.255.255.250;<local>" || dropped != nil {
+		t.Errorf("winBypass = %q, dropped %v", got, dropped)
+	}
+}
+
 // An IPv6 address in ProxyOverride makes InternetSetOption reject the whole
 // call, so none may reach it; everything else is written as before.
 func TestWinBypassIPv6(t *testing.T) {

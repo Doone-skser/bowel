@@ -14,6 +14,8 @@
 package tun
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"os"
 	"path/filepath"
@@ -95,7 +97,10 @@ func Install(src, dst string) error {
 
 // InstallStep copies src beside dst as Install does and returns what is
 // left to do as root, for Admin to run together with other steps under
-// one authorisation. The copy is the step's first path.
+// one authorisation. The copy is the step's first path. It is the user's
+// until the step runs, and any program of theirs can change it while the
+// prompt is open: so the step carries its digest, and installs nothing
+// else.
 func InstallStep(src, dst string) (Step, error) {
 	dir := stageDir(dst)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -112,11 +117,11 @@ func InstallStep(src, dst string) (Step, error) {
 	}
 	// A copy that becomes dst only once it is root's: dst may be the copy
 	// TUN runs on now, and must outlive a refused authorization.
-	tmp, err := copyTemp(src, dir)
+	tmp, sum, err := copyTemp(src, dir)
 	if err != nil {
 		return nil, err
 	}
-	step, err := installStep(tmp, dst)
+	step, err := installStep(tmp, sum, dst)
 	if err != nil {
 		_ = os.Remove(tmp)
 		return nil, err
@@ -135,17 +140,20 @@ func Admin(prompt string, steps ...Step) error {
 	return runAdmin(prompt, steps)
 }
 
-func copyTemp(src, dir string) (string, error) {
+// copyTemp copies src into dir, and returns the copy's path and the
+// SHA-256, in hex, of what was read from src.
+func copyTemp(src, dir string) (path, sum string, err error) {
 	in, err := os.Open(src)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	defer in.Close()
 	out, err := os.CreateTemp(dir, ".mihomo-*")
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	_, err = io.Copy(out, in)
+	h := sha256.New()
+	_, err = io.Copy(io.MultiWriter(out, h), in)
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
@@ -154,7 +162,16 @@ func copyTemp(src, dir string) (string, error) {
 	}
 	if err != nil {
 		_ = os.Remove(out.Name())
-		return "", err
+		return "", "", err
 	}
-	return out.Name(), nil
+	return out.Name(), hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// changedMark is what the elevated command says when a staged copy is not
+// what was staged.
+const changedMark = "bowel-staged-copy-changed"
+
+func changedText() string {
+	return i18n.T("待安装的内核在授权期间被其他程序改动了，没有安装。请检查电脑上是否有可疑程序，再重试",
+		"Another program changed the core while the authorization was open, so it wasn't installed. Check this computer for suspicious programs, then try again")
 }

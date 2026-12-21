@@ -63,7 +63,7 @@ func restoredMedia(t *testing.T, u *UI, live, ruleIn string) {
 	}
 }
 
-// TestRestoreGroupsMenuSays: the desktop's 恢复内置分组 says for each group
+// TestRestoreGroupsMenuSays: the desktop's 恢复分组 says for each group
 // when it was deleted, and offers it again with the rules moved away when
 // it was; either brings back its strategy, lock and 拦下 QUIC.
 func TestRestoreGroupsMenuSays(t *testing.T) {
@@ -73,7 +73,7 @@ func TestRestoreGroupsMenuSays(t *testing.T) {
 		u.openRoutes("ai", "")
 		tt := ui.NewTester(u.view, 1060, 760)
 		tt.Advance(time.Second)
-		openMenu(t, tt, "恢复内置分组")
+		openMenu(t, tt, "恢复分组")
 		want := []string{"恢复「流媒体」", "恢复「流媒体」并移回 1 条规则"}
 		if got := tt.Menu(); !slices.Equal(got, want) {
 			t.Fatalf("menu %q, want %q", got, want)
@@ -97,8 +97,8 @@ func TestRestoreGroupsMenuSays(t *testing.T) {
 		if u.cellSub().Peek() != "media" {
 			t.Errorf("restored group not opened: sub=%q", u.cellSub().Peek())
 		}
-		if tt.HasText("恢复内置分组") {
-			t.Error("恢复内置分组 still shown")
+		if tt.HasText("恢复分组") {
+			t.Error("恢复分组 still shown")
 		}
 		noUntracked(t, tt)
 	}
@@ -160,7 +160,7 @@ func TestTVRestoreGroups(t *testing.T) {
 	}
 	live := deletedMedia(t, u)
 	tt.Advance(time.Second)
-	if !tt.HasText("删除的内置分组：流媒体") {
+	if !tt.HasText("删除的分组：流媒体") {
 		t.Fatalf("no 恢复分组 under the groups: %q", tt.Texts())
 	}
 	if err := tt.Click("恢复分组"); err != nil {

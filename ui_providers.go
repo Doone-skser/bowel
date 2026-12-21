@@ -40,7 +40,6 @@ type providersUI struct {
 	focus bool
 
 	open       *ui.Signal[string]  // the provider shown on the right; the first listed when "" or gone
-	offer      *ui.Signal[string]  // the provider just added whose config brings a routing: it is asked about once
 	sideW      *ui.Signal[float32] // the desktop list's width, kept between runs
 	widthDir   string              // where that local preference is saved
 	widthSaved bool                // whether widthDir supplied sideW
@@ -71,8 +70,9 @@ type providersUI struct {
 	delOpen *ui.Signal[bool] // 删除 asks, in a dialog, what it takes with it
 	delID   string           // of which provider
 
-	useOpen *ui.Signal[bool] // 使用其提供配置 asks, in a dialog, to pause the rules
-	useID   string           // of which provider
+	useOpen  *ui.Signal[bool] // 使用方式 asks, in a dialog, how a config is used (ui_use.go)
+	useID    string           // of which provider
+	useAdded bool             // it was only just added
 
 	// The camera's dialog: scanning for a code to add.
 	camOpen  *ui.Signal[bool]
@@ -168,7 +168,6 @@ func newProvidersUI(a *App) providersUI {
 	return providersUI{
 		input:      ui.NewSignal(""),
 		open:       ui.NewSignal(""),
-		offer:      ui.NewSignal(""),
 		sideW:      ui.NewSignal(sideW),
 		widthDir:   dataDir,
 		widthSaved: widthSaved,
@@ -690,6 +689,10 @@ func (u *UI) provSubmit(input string, fail func(string)) {
 	if input == "" || u.app == nil || u.pending("add") {
 		return
 	}
+	if u.takeRuleLink(input) {
+		u.prov.input.Set("")
+		return
+	}
 	go func() {
 		pv, err := u.app.addProvider(bg(), input)
 		if err != nil {
@@ -709,12 +712,11 @@ func (u *UI) provSubmit(input string, fail func(string)) {
 
 // provAdded shows the provider just added. One whose config brings a
 // routing of its own is asked about there and then: it is the moment
-// someone knows what they added, and the line under the name is easy to
-// miss.
+// someone knows what they added.
 func (u *UI) provAdded(pv ProviderView) {
 	u.provSelect(pv.ID)
 	if pv.Routing.Groups > 0 && pv.Routing.Problem == "" && !pv.Routing.InUse {
-		u.prov.offer.Set(pv.ID)
+		u.provUseOpen(pv.ID, true)
 	}
 }
 
@@ -1535,8 +1537,8 @@ func (u *UI) provActions(p *pal, pv ProviderView, busy bool) ui.Element {
 }
 
 // provMore is 更多: where the source comes from, which copies it, whether
-// its config's own routing is used (仅使用节点 or 使用其提供配置, the one
-// in use ticked), 重命名, 分享 and 删除.
+// its config's own routing is used (使用方式…, ui_use.go),
+// 重命名, 分享 and 删除.
 func (u *UI) provMore(p *pal, pv ProviderView) {
 	c := ui.Current()
 	b := btnChevron(p, i18n.T("更多", "More"), false).Key("more").Label(i18n.T("更多", "More"))
@@ -1561,25 +1563,7 @@ func (u *UI) provMoreItems(c *ui.Context, m *ui.Menu, pv ProviderView) {
 		m.Separator()
 	}
 	if r.Problem == "" && r.Groups > 0 && pv.Enabled {
-		m.Item(i18n.T("仅使用节点", "Use its nodes only")).Checked(!r.InUse).OnClick(func() {
-			if r.InUse {
-				u.useRouting("")
-			}
-		})
-		m.Item(i18n.T("使用其提供配置", "Use its config")).
-			Subtitle(fmt.Sprintf(i18n.T("%d 个路由组、%d 条规则", "%d route groups, %d rules"), r.Groups, r.Rules)).
-			Checked(r.InUse).OnClick(func() {
-			if r.InUse {
-				return
-			}
-			if len(u.shownSettings().Rules)+len(u.snap.Get().RuleSets) > 0 {
-				pr.useID = id
-				pr.useOpen.Set(true)
-			} else {
-				pr.offer.Set("")
-				u.useRouting(id)
-			}
-		})
+		m.Item(useWord() + "…").Subtitle(useNow(r)).OnClick(func() { u.provUseOpen(id, false) })
 		m.Separator()
 	}
 	m.Item(i18n.T("重命名", "Rename")).OnClick(func() { u.provRenameStart(pv) })
@@ -1602,32 +1586,6 @@ func (u *UI) provClosesGone(open *ui.Signal[bool], id *string) {
 		if gone {
 			open.Set(false)
 		}
-	})
-}
-
-// provUseDialog asks before a config's routing is used, as it pauses the
-// user's own rules and rule sets.
-func (u *UI) provUseDialog(p *pal) {
-	pr := &u.prov
-	u.provClosesGone(pr.useOpen, &pr.useID)
-	ui.Dialog(pr.useOpen, func(panel ui.Element) {
-		panel.Key("use")
-		pv := provByID(u.snap.Peek().Providers, pr.useID)
-		rules, sets := len(ui.Untrack(u.shownSettings).Rules), len(u.snap.Peek().RuleSets)
-		id := pv.ID
-		dialogBox(panel, p, 400, func() {
-			dialogTitle(p, fmt.Sprintf(i18n.T("使用「%s」提供的配置？", "Use the config of “%s”?"), pv.Name))
-			ui.Textf(i18n.T("按它的 %d 个路由组、%d 条规则分流。你的 %d 条规则和 %d 个规则集会暂停，改回「仅使用节点」后恢复。", "Traffic is sorted by its %d route groups and %d rules. Your %d rules and %d rule sets pause until you go back to its nodes only."), pv.Routing.Groups, pv.Routing.Rules, rules, sets).
-				Style(style.FontSize(textBody), style.LineHeight(leadText), style.TextColor(p.ink2))
-			dialogFoot(func() {
-				button(p, i18n.T("取消", "Cancel"), ctlPlain, ctlM).Key("use-no").OnClick(func() { pr.useOpen.Set(false) })
-				button(p, i18n.T("确认使用", "Use it"), ctlPrimary, ctlM).Key("use-yes").OnClick(func() {
-					pr.useOpen.Set(false)
-					pr.offer.Set("")
-					u.useRouting(id)
-				})
-			})
-		})
 	})
 }
 
@@ -1739,9 +1697,14 @@ func (u *UI) provLines(p *pal, pv ProviderView, nodes []NodeView) {
 	u.provRouting(p, pv, false)
 	provDialers(p, pv, nodes)
 	if pv.Enabled && pv.NamesUnresolved {
+		hint := i18n.T("失败的节点大多是域名没有解析出来，可能要用这个 Provider 自己的 DNS：在 设置 › DNS › 节点域名策略 里为这些域名指定它的服务器",
+			"Most of the failed nodes' names did not resolve, so they may need this Provider's own DNS: give them its server in Settings › DNS › Policy for node names")
+		if pv.DNSSilent {
+			hint = i18n.T("失败的节点大多是域名没有解析出来，因为 DNS 服务器没有答复：在 设置 › DNS › 上游服务器 里换成连得上的服务器",
+				"Most of the failed nodes' names did not resolve because the DNS servers gave no answer: change them to ones you can reach in Settings › DNS › Upstream servers")
+		}
 		ui.Text(i18n.T("节点域名未解析", "Node names not resolved")).Key("names").Style(style.FontSize(textMeta), style.TextColor(p.signal), style.NoWrap(true)).
-			Tooltip(i18n.T("失败的节点大多是域名没有解析出来，可能要用这个 Provider 自己的 DNS：在 设置 › DNS › 节点域名策略 里为这些域名指定它的服务器",
-				"Most of the failed nodes' names did not resolve, so they may need this Provider's own DNS: give them its server in Settings › DNS › Policy for node names"))
+			Tooltip(hint)
 	}
 }
 

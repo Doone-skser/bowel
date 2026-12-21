@@ -106,6 +106,9 @@ type picker struct {
 	providers map[string]string
 	sel, off  int
 	order     []string // the route's backup order, first preferred (tui_groups.go)
+	// fix, when set, is a strategy change waiting for its fixed node:
+	// Enter sends it with the node, Esc drops it (chooseFixed).
+	fix func(n node)
 }
 
 // chooser is a short list to take one of: a setting's values, the modes.
@@ -731,6 +734,10 @@ func (t *tui) openPicker() {
 
 func (t *tui) handlePicker(k key) {
 	p := t.pick
+	if p.fix != nil {
+		t.handleFixPicker(k)
+		return
+	}
 	use := func(nodeName, label string) {
 		t.pick = nil
 		t.call(i18n.T("正在切换节点…", "Switching the node…"), fmt.Sprintf(i18n.T("%s 现在使用 %s", "%s now uses %s"), p.route.Name, label),

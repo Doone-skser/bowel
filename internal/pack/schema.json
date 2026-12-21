@@ -50,6 +50,13 @@
       "description": "The pack's page.",
       "$ref": "#/$defs/webLink"
     },
+    "tags": {
+      "description": "Words the gallery filters by (ai, games, social…): [a-z0-9-], at most 8.",
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
     "domains": {
       "description": "A service pack's sites.",
       "$ref": "#/$defs/domains"

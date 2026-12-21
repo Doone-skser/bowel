@@ -93,6 +93,29 @@ func TestInfoPlist(t *testing.T) {
 	}
 }
 
+// A scheme other apps have too is declared below theirs, apart from the
+// app's own, and a development build declares none.
+func TestInfoPlistOptionalURLSchemes(t *testing.T) {
+	c := &Config{Name: "A", Identifier: "com.example.a", URLSchemes: []string{"own"}, OptionalURLSchemes: []string{"shared"}}
+	plist := string(infoPlist(c, "A", "", ""))
+	own, shared := strings.Index(plist, "<string>own</string>"), strings.Index(plist, "<string>shared</string>")
+	if own < 0 || shared < own || strings.Count(plist, "<string>Alternate</string>") != 1 {
+		t.Fatalf("Info.plist:\n%s", plist)
+	}
+	if i := strings.Index(plist, "<string>Alternate</string>"); i < own {
+		t.Errorf("the app's own scheme has the rank Alternate:\n%s", plist)
+	}
+	if dev := string(infoPlist(devConfig(c), "A", "", "")); strings.Contains(dev, "shared") || !strings.Contains(dev, "<string>own</string>") {
+		t.Errorf("development Info.plist:\n%s", dev)
+	}
+	if e := linuxDesktopEntry(c, "a", "a"); strings.Contains(e, "shared") {
+		t.Errorf("the desktop entry claims the optional scheme:\n%s", e)
+	}
+	if reg, unreg, _ := nsisAssociations(c, "a.exe"); strings.Contains(reg, "shared") || !strings.Contains(unreg, `StrCmp $0 '"$INSTDIR\a.exe" "%1"' 0 +2`) {
+		t.Errorf("installer registers:\n%s\nunregisters:\n%s", reg, unreg)
+	}
+}
+
 func TestIcons(t *testing.T) {
 	t.Parallel()
 	src := defaultIcon()

@@ -522,11 +522,13 @@ func TestRecvTailnet(t *testing.T) {
 // nothing; a bad bowel:// link says what's wrong with it.
 func TestRecvAddLinkPack(t *testing.T) {
 	a := &App{}
-	err := a.recvAddLink("bowel://add-pack?url=https%3A%2F%2Fpacks.example.com%2Fp.yaml")
-	if err == nil || !strings.Contains(err.Error(), "电视") {
-		t.Errorf("a pack link on the TV: %v; want it refused", err)
+	for _, src := range []string{"https%3A%2F%2Fpacks.example.com%2Fp.yaml", "https%3A%2F%2Fbowel.dev%2Fpacks%2Ffiles%2Fnotion-1.0.0.yaml"} {
+		err := a.recvAddLink("bowel://add-pack?url=" + src)
+		if err == nil || !strings.Contains(err.Error(), "电视") {
+			t.Errorf("pack link %s on the TV: %v; want it refused", src, err)
+		}
 	}
-	err = a.recvAddLink("bowel://add-provider?url=http%3A%2F%2Fsub.example.com%2Fs")
+	err := a.recvAddLink("bowel://add-provider?url=http%3A%2F%2Fsub.example.com%2Fs")
 	if err == nil || !strings.Contains(err.Error(), "https") {
 		t.Errorf("an http subscription in a bowel link: %v; want it refused", err)
 	}

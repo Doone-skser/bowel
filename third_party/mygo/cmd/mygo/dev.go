@@ -600,6 +600,7 @@ func devConfig(c *Config) *Config {
 	d.Name += " Dev"
 	d.Identifier += ".dev"
 	d.MacOS.Extensions = nil
+	d.OptionalURLSchemes = nil // other apps' too: never the development build's
 	d.Android.dev = true
 	if d.Slug != "" {
 		d.Slug += "-dev"

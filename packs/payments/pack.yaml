@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: payments
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 支付与汇款, en: Payments and transfers, ja: 決済と送金, zh-Hant: 支付與匯款}
+notes:
+  zh: PayPal、Wise、Revolut、Stripe 和 Payoneer。频繁换地区可能触发安全验证，导入后建议在这个组里固定一个节点
+  en: PayPal, Wise, Revolut, Stripe and Payoneer. Changing region often can trigger checks, so fix the group to one node after importing
+  ja: PayPal、Wise、Revolut、Stripe、Payoneer。地域が頻繁に変わると確認を求められることがあるため、インポート後、ノードを 1 つに固定するのがおすすめです
+  zh-Hant: PayPal、Wise、Revolut、Stripe 和 Payoneer。頻繁換地區可能觸發安全驗證，匯入後建議在這個組裡固定一個節點
+author: Bowel
+tags: [finance]
+group:
+  names: {zh: 支付与汇款, en: Payments and transfers, ja: 決済と送金, zh-Hant: 支付與匯款}
+services:
+  - {id: paypal, names: {en: PayPal}, domains: [paypal.com, paypalobjects.com, paypal.me]}
+  - {id: wise, names: {en: Wise}, domains: [wise.com, transferwise.com]}
+  - {id: revolut, names: {en: Revolut}, domains: [revolut.com, revolut.me]}
+  - {id: stripe, names: {en: Stripe}, domains: [stripe.com, stripe.network, stripecdn.com, link.com]}
+  - {id: payoneer, names: {en: Payoneer}, domains: [payoneer.com]}

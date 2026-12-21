@@ -51,11 +51,11 @@ After a change of settings, a switch of routing or a provider's update, Bowel ha
 
 ### …: the last update wasn't applied; the routing is unchanged
 
-You are routing by a config's own groups (Use its config, under More on the Providers page), and what this update downloaded can't be used: it has no route groups any more, or the core refuses it. Bowel keeps the last one, so the routing doesn't change. Hover over the message for the reason, which starts with "This update wasn't applied; the last one stays:". It is usually a problem in the provider's config; update again later, and if it persists, ask the provider.
+You are routing by a config's own groups (Merge or Overwrite, in How it's used… under More on the Providers page), and what this update downloaded can't be used: it has no route groups any more, or the core refuses it. Bowel keeps the last one, so the routing doesn't change. Hover over the message for the reason, which starts with "This update wasn't applied; the last one stays:". It is usually a problem in the provider's config; update again later, and if it persists, ask the provider.
 
 ### This config's routing can't be read; Bowel's routing is in use
 
-The config in use no longer has route groups that can be read (say the file was replaced by one without `proxy-groups`), so Bowel went back to its own route groups and traffic is still routed. Hover over the message for the reason. Once the config is fixed, select it on the Providers page and choose Use its config under More again.
+The config in use no longer has route groups that can be read (say the file was replaced by one without `proxy-groups`), so Bowel went back to its own route groups and traffic is still routed. Hover over the message for the reason. Once the config is fixed, select it on the Providers page and choose Merge or Overwrite again in How it's used… under More.
 
 ### … of this config's rule sets haven't been downloaded
 

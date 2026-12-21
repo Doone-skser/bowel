@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: brokers
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 券商与行情, en: Brokers and markets, ja: 証券と相場, zh-Hant: 券商與行情}
+notes:
+  zh: 盈透、富途、老虎、长桥和 TradingView，导入后建议在这个组里固定一个节点
+  en: Interactive Brokers, Futu, Tiger, Longbridge and TradingView; fix the group to one node after importing
+  ja: Interactive Brokers、Futu、Tiger、Longbridge、TradingView。インポート後、ノードを 1 つに固定するのがおすすめです
+  zh-Hant: 盈透、富途、老虎、長橋和 TradingView，匯入後建議在這個組裡固定一個節點
+author: Bowel
+tags: [finance]
+group:
+  names: {zh: 券商与行情, en: Brokers and markets, ja: 証券と相場, zh-Hant: 券商與行情}
+services:
+  - {id: interactive-brokers, names: {zh: 盈透证券, en: Interactive Brokers, ja: Interactive Brokers, zh-Hant: 盈透證券}, domains: [interactivebrokers.com, interactivebrokers.com.hk, interactivebrokers.co.uk, ibkr.com, ibkr.com.hk, ibkr.com.sg, ibllc.com, ibkrguides.com]}
+  - {id: futu, names: {zh: 富途 · moomoo, en: Futu · moomoo, ja: Futu · moomoo, zh-Hant: 富途 · moomoo}, domains: [futunn.com, futuhk.com, futusg.com, futustatic.com, moomoo.com]}
+  - {id: tiger, names: {zh: 老虎证券, en: Tiger Brokers, ja: Tiger Brokers, zh-Hant: 老虎證券}, domains: [itiger.com, itigerup.com, tigerbbs.com]}
+  - {id: longbridge, names: {zh: 长桥, en: Longbridge, ja: Longbridge, zh-Hant: 長橋}, domains: [longbridge.com, longbridge.hk, longbridge.sg, longbridgeapp.com, longportapp.com]}
+  - {id: robinhood, names: {en: Robinhood}, domains: [robinhood.com]}
+  - {id: webull, names: {zh: 微牛, en: Webull, ja: Webull, zh-Hant: 微牛}, domains: [webull.com, webullbroker.com]}
+  - {id: tradingview, names: {en: TradingView}, domains: [tradingview.com]}

@@ -18,6 +18,7 @@ var (
 	// LaunchServices.
 	lsSetDefaultHandlerForURLScheme  func(scheme, bundleID id) int32
 	lsCopyDefaultHandlerForURLScheme func(scheme id) id
+	lsCopyAllHandlersForURLScheme    func(scheme id) id
 
 	// Power.
 	iopsCopyPowerSourcesInfo          func() uintptr
@@ -72,6 +73,7 @@ func loadCF() {
 
 	purego.RegisterLibFunc(&lsSetDefaultHandlerForURLScheme, libCoreServices, "LSSetDefaultHandlerForURLScheme")
 	purego.RegisterLibFunc(&lsCopyDefaultHandlerForURLScheme, libCoreServices, "LSCopyDefaultHandlerForURLScheme")
+	purego.RegisterLibFunc(&lsCopyAllHandlersForURLScheme, libCoreServices, "LSCopyAllHandlersForURLScheme")
 
 	if iokit, err := purego.Dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", purego.RTLD_GLOBAL|purego.RTLD_NOW); err == nil {
 		purego.RegisterLibFunc(&iopsCopyPowerSourcesInfo, iokit, "IOPSCopyPowerSourcesInfo")

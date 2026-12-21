@@ -33,7 +33,7 @@ const (
 
 // The fields of each part of a pack.
 var (
-	metaKeys    = []string{"$schema", "format", "id", "version", "minApp", "names", "name", "notes", "author", "homepage"}
+	metaKeys    = []string{"$schema", "format", "id", "version", "minApp", "names", "name", "notes", "author", "homepage", "tags"}
 	bodyKeys    = []string{"domains", "rulesets", "apps", "url"}
 	topKeys     = slices.Concat(metaKeys, bodyKeys, []string{"policy", "group", "services"})
 	serviceKeys = slices.Concat([]string{"id", "names", "name"}, bodyKeys)
@@ -229,6 +229,9 @@ func (c *checker) pack(o map[string]any) *Pack {
 	if v, ok := o["homepage"]; ok {
 		p.Homepage = c.webLink("homepage", v)
 	}
+	if v, ok := o["tags"]; ok {
+		p.Tags = c.tags("tags", v)
+	}
 
 	if g, ok := o["group"]; ok {
 		for _, k := range append(slices.Clone(bodyKeys), "policy") {
@@ -300,6 +303,36 @@ func (c *checker) id(path string, o map[string]any, required bool) string {
 		return ""
 	}
 	return s
+}
+
+// tags are a pack's words for the gallery's filter: each [a-z0-9-] like
+// an id, at most MaxTags, none twice.
+func (c *checker) tags(path string, v any) []string {
+	l, ok := c.list(path, v)
+	if !ok {
+		return nil
+	}
+	if len(l) > MaxTags {
+		c.err(path, "%d tags: at most %d", len(l), MaxTags)
+	}
+	var out []string
+	for i, t := range l {
+		at := fmt.Sprintf("%s[%d]", path, i)
+		s, ok := c.str(at, t)
+		if !ok {
+			continue
+		}
+		if !idRe.MatchString(s) {
+			c.err(at, "%q: a tag is [a-z0-9-], 2-32 characters, like an id", s)
+			continue
+		}
+		if slices.Contains(out, s) {
+			c.err(at, "%q is there twice", s)
+			continue
+		}
+		out = append(out, s)
+	}
+	return out
 }
 
 func (c *checker) version(key string, o map[string]any, re *regexp.Regexp, required bool, what string) string {

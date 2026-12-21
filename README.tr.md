@@ -10,7 +10,7 @@ Bowel; macOS, Windows, Linux ve Android için <a href="https://github.com/MetaCu
 
 <p align="center">
   <a href="https://github.com/21stware/bowel/releases/latest"><b>İndir</b></a> ·
-  <a href="https://bowel.dev/en/">Web Sitesi</a> ·
+  <a href="https://bowel.dev/">Web Sitesi</a> ·
   <a href="https://bowel.dev/en/docs/">Belgeler</a> ·
   <a href="https://t.me/+BI3KVgBn7SE3YjVh">Telegram</a> ·
   <a href="README.md">English</a> ·
@@ -79,7 +79,7 @@ Sistem vekil sunucusu (proxy) devralmasını açıp kapatın, vekil sunucu modla
 <img src="site/shots/panel-en.webp" width="300" alt="Menü çubuğu paneli">
 
 ### Temalar
-Tüm arayüzün görünümünü değiştiren on yedi tema.
+Tüm arayüzün görünümünü değiştiren on yedi tema; topluluğun yaptıkları [tema galerisinde](https://bowel.dev/skins/), Bowel tek tıkla açar.
 
 <table>
   <tr>
@@ -109,13 +109,16 @@ Tüm arayüzün görünümünü değiştiren on yedi tema.
   </tr>
   <tr>
     <td><img src="site/shots/skin-samaritan-en.webp" alt="Samaritan"><br><sub>Samaritan</sub></td>
+    <td><img src="site/shots/skin-christmas-en.webp" alt="Christmas"><br><sub>Christmas</sub></td>
   </tr>
 </table>
 
 ### Diğer
 - **Özel kurallar**: Belirli alan adlarını, anahtar kelimeleri, IP aralıklarını veya GeoSite ve GeoIP listelerini yönlendirin ve adreslerin nereye gittiğini test edin; mihomo sözdiziminde yapıştırılan bir kural da çalışır; macOS, Windows, Linux ve Android 10 veya üzeri sürümlerde uygulamaya göre de yönlendirme yapabilirsiniz: bir rota grubuna bir App kuralı ekleyin ve o uygulamanın tüm bağlantıları onun üzerinden geçsin.
+- **Hizmet paketleri**: Bir hizmetin ihtiyaç duyduğu her şeyi tek seferde içe aktarın: siteleri, kural kümeleri, uygulamaları ve istediği çıkış. İncelenmiş [paket galerisinden](packs/) (şimdilik Notion, Figma, Slack ve Linear), bir bağlantıdan veya dosyadan ekleyin; siz onaylamadan hiçbir şey eklenmez ve kurallar her gün güncellenir. Bkz. [Service packs](https://bowel.dev/en/docs/routes/#service-packs).
+- **QUIC engelleme**: Tek bir rota grubunun QUIC trafiğini (UDP 443) reddedin; siteleri ve uygulamaları aynı düğüm üzerinden TCP'ye döner. Düğüm UDP'yi yavaşlattığında veya düşürdüğünde bu genellikle daha kararlıdır. `bowel route quic ai on` aynı işi yapar.
 - **Ölçülen çıkış konumları**: Cloudflare trace üzerinden gerçek çıkış konumlarını doğrulayın.
-- **Ağ geçidi (Gateway) modu** (macOS, Linux): Bu bilgisayarı TV'ler ve konsollar gibi cihazlar için bir LAN ağ geçidine dönüştürün. İnsanlar ve ajanlar için tam kılavuz [docs/gateway.md](docs/gateway.md) dosyasındadır.
+- **Ağ geçidi (Gateway) modu** (macOS, Linux; Windows'ta otomatik adres dağıtımı olmadan): Bu bilgisayarı TV'ler ve konsollar gibi cihazlar için bir LAN ağ geçidine dönüştürün. İnsanlar ve ajanlar için tam kılavuz [docs/gateway.md](docs/gateway.md) dosyasındadır.
 - **TUN** (macOS, Windows, Linux): Sistem vekil sunucusu ayarlarını yok sayan uygulamalardan gelen trafiği yakalayın.
 - **Geliştirici araçları** (macOS, Linux): Docker, terminal ve Git sistem vekil sunucusunu yok sayar. Bowel hangilerinin bağlı olmadığını listeler, kendi yapılandırmalarını tek tıkla yazar ve geri aldığınızda temiz bir şekilde kaldırır.
 - **İndirme kaynakları**: npm, pip, Go ve Cargo için resmi kaynağı ve her yansıyı ölçer ve tek tıkla geçiş yapar. Mevcut kaynak yanıt vermeyi durdurduğunda, tek tıkla yanıt veren en hızlı kaynağa geçirir veya tekrar bir düğüm üzerinden gönderir.
@@ -176,7 +179,7 @@ Bazı özellikler platforma bağlıdır:
 | | macOS | Windows | Linux | Android |
 | --- | --- | --- | --- | --- |
 | Devralma (Takeover) | Sistem vekil sunucusu veya TUN | Sistem vekil sunucusu veya TUN | Sistem vekil sunucusu (GNOME, KDE) veya TUN | Sistem VPN'i |
-| Ağ geçidi modu | Evet | Hayır | Evet | Hayır |
+| Ağ geçidi modu | Evet | Yalnızca elle | Evet | Hayır |
 | Geliştirici araçları | Evet | Hayır | Evet (zsh, bash) | Hayır |
 | Ekrandaki QR kodlarını tarama | Evet | Evet | Evet | Hayır |
 | Kamera ile QR kodlarını tarama | Evet | Hayır | Hayır | Evet |
@@ -261,7 +264,7 @@ go tool mygo build -platform ios/simulator .   # the app, for the simulator
 
 - Nasıl çalıştığı ve kodun nerede olduğu: [docs/architecture.md](docs/architecture.md)
 - Ürünün bilgi mimarisi: [docs/product-ia.md](docs/product-ia.md)
-- Web sitesi statiktir ve `site/` içindedir; önizlemek için `site/index.html` dosyasını açın. Belgeleri `docs/guide/` içindeki Markdown dosyalarından (ve `docs/cli*.md`, `docs/gateway.md`) `docs-site/` içindeki Fumadocs uygulamasıyla oluşturulur; sayfaların sırası onun `pages.ts` dosyasındadır: Node.js 22 kuruluyken `python3 scripts/build-site.py` tüm siteyi `build/site/` içine yazar. Değişiklikler `main` dalına ulaştığında yayına girer. Bowel'ın nasıl kullanıldığına dair bir değişiklik, aynı pull request içinde her iki dildeki `docs/guide/` sayfasını da günceller.
+- Web sitesi statiktir ve `site/` içindedir: sayfalar İngilizce yazılır, Geleneksel Çince, Japonca ve Korece `scripts/site-i18n.json` içindedir. `python3 scripts/build-site.py --no-docs` sayfaları Node.js olmadan `build/site/` içine yazar; `python3 -m http.server -d build/site` ile önizleyin. Belgeleri `docs/guide/` içindeki Markdown dosyalarından (ve `docs/cli*.md`, `docs/gateway.md`) `docs-site/` içindeki Fumadocs uygulamasıyla oluşturulur; sayfaların sırası onun `pages.ts` dosyasındadır: Node.js 22 kuruluyken `python3 scripts/build-site.py` tüm siteyi `build/site/` içine yazar. Değişiklikler `main` dalına ulaştığında yayına girer. Bowel'ın nasıl kullanıldığına dair bir değişiklik, aynı pull request içinde her iki dildeki `docs/guide/` sayfasını da günceller.
 - Sürüm yayınlamak için `mygo.json` içinde sürümü ayarlayın ve `v0.2.0` gibi eşleşen bir etiket (tag) gönderin. GitHub Actions macOS, Windows, Linux ve Android sürümlerini derler ve tek bir sürüm olarak yayınlar. iOS yalnızca iş akışı elle çalıştırıldığında derlenir ve yayınlanmaz.
 
 Bowel eskiden Moho olarak adlandırılıyordu. Go modülü hâlâ `github.com/oboo/moho` ve paket kimliği `dev.moho.app` şeklindedir; bu da macOS'in kamera ve ekran kaydı izinlerini korur. İlk açılışta `~/Library/Application Support/Moho` içindeki veriler `…/bowel` konumuna taşınır.

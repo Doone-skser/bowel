@@ -14,6 +14,7 @@ import (
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -1279,6 +1280,24 @@ func (a app) IsURLSchemeRegistered(scheme, id, name string) bool {
 	a.b.mu.Lock()
 	defer a.b.mu.Unlock()
 	return a.b.URLSchemes[scheme] == id+" "+name
+}
+
+func (a app) URLSchemeHandler(scheme string) (handler, name string) {
+	a.b.mu.Lock()
+	defer a.b.mu.Unlock()
+	h := a.b.URLSchemes[scheme]
+	_, name, _ = strings.Cut(h, " ")
+	return h, name
+}
+
+func (a app) SetURLSchemeHandler(scheme, handler string) error {
+	a.b.mu.Lock()
+	defer a.b.mu.Unlock()
+	if a.b.URLSchemes == nil {
+		a.b.URLSchemes = map[string]string{}
+	}
+	a.b.URLSchemes[scheme] = handler
+	return nil
 }
 
 func (a app) AddRecentDocument(path string) error {

@@ -151,6 +151,9 @@ func (u *UI) provQRScreen() {
 }
 
 func (u *UI) provQRRead(s string) {
+	if u.takeRuleLink(s) {
+		return
+	}
 	u.provFill(s)
 	u.toasts.Update(func(m []string) []string {
 		return append(m, i18n.T("已读取二维码，确认后按添加", "QR code read: check it, then Add"))

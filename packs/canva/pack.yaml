@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: canva
+version: 1.0.0
+names: {zh: Canva, en: Canva, ja: Canva, zh-Hant: Canva}
+notes:
+  zh: Canva 的网站和应用
+  en: Canva on the web and in its apps
+  ja: Canva の Web 版とアプリ
+  zh-Hant: Canva 的網站和應用程式
+author: Bowel
+tags: [work, design]
+domains: [canva.com, canvastatus.com]
+apps:
+  windows: [Canva.exe]
+  macos: [{name: Canva.app}]
+  android: [com.canva.editor]

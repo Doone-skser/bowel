@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: news
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 新闻, en: News, ja: ニュース, zh-Hant: 新聞}
+notes:
+  zh: 纽约时报、BBC、路透社、彭博、经济学人等
+  en: The New York Times, BBC, Reuters, Bloomberg, The Economist and more
+  ja: ニューヨーク・タイムズ、BBC、ロイター、ブルームバーグ、エコノミストなど
+  zh-Hant: 紐約時報、BBC、路透社、彭博、經濟學人等
+author: Bowel
+tags: [news]
+group:
+  names: {zh: 新闻, en: News, ja: ニュース, zh-Hant: 新聞}
+services:
+  - {id: nytimes, names: {zh: 纽约时报, en: The New York Times, ja: ニューヨーク・タイムズ, zh-Hant: 紐約時報}, domains: [nytimes.com, nyt.com, nyt.net, nyti.ms]}
+  - {id: bbc, names: {en: BBC}, domains: [bbc.com, bbc.co.uk, bbci.co.uk, bbc.net.uk]}
+  - {id: reuters, names: {zh: 路透社, en: Reuters, ja: ロイター, zh-Hant: 路透社}, domains: [reuters.com, reutersmedia.net, reut.rs]}
+  - {id: bloomberg, names: {zh: 彭博, en: Bloomberg, ja: ブルームバーグ, zh-Hant: 彭博}, domains: [bloomberg.com, bbthat.com, bloomberg.co.jp]}
+  - {id: wsj, names: {zh: 华尔街日报, en: The Wall Street Journal, ja: ウォール・ストリート・ジャーナル, zh-Hant: 華爾街日報}, domains: [wsj.com, wsj.net]}
+  - {id: ft, names: {zh: 金融时报, en: Financial Times, ja: フィナンシャル・タイムズ, zh-Hant: 金融時報}, domains: [ft.com, ftchinese.com]}
+  - {id: economist, names: {zh: 经济学人, en: The Economist, ja: エコノミスト, zh-Hant: 經濟學人}, domains: [economist.com]}
+  - {id: guardian, names: {zh: 卫报, en: The Guardian, ja: ガーディアン, zh-Hant: 衛報}, domains: [theguardian.com, guim.co.uk, guardianapis.com]}
+  - {id: washington-post, names: {zh: 华盛顿邮报, en: The Washington Post, ja: ワシントン・ポスト, zh-Hant: 華盛頓郵報}, domains: [washingtonpost.com]}
+  - {id: cnn, names: {en: CNN}, domains: [cnn.com, cnn.io]}
+  - {id: cnbc, names: {en: CNBC}, domains: [cnbc.com, cnbcfm.com]}
+  - {id: nikkei, names: {zh: 日经, en: Nikkei, ja: 日本経済新聞, zh-Hant: 日經}, domains: [nikkei.com, nikkei.co.jp, nikkei.jp]}
+  - {id: medium, names: {en: Medium}, domains: [medium.com]}

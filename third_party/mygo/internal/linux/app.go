@@ -141,6 +141,7 @@ func (b *Backend) Init(h platform.AppHandler, opts platform.AppOptions) error {
 	if exe, err := os.Executable(); err == nil && gGetPrgname() == 0 {
 		gSetPrgname(cs(filepath.Base(exe)))
 	}
+	avoidWaylandCrash()
 	if !gtkInitCheck() {
 		return errors.New("mygo: cannot open display (is DISPLAY or WAYLAND_DISPLAY set?)")
 	}

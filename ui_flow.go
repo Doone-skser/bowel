@@ -188,6 +188,14 @@ func flowFail(p *pal, err, hint string, words bool) {
 	})
 }
 
+// flowRefused is why a connection was refused, as flowFail has why one
+// failed.
+func flowRefused(p *pal, why string) {
+	ui.Column().Key("refused").Style(style.Padding(space3), style.Radius(p.r(radiusBox)), style.Background(p.warn.Alpha(.08))).Children(func() {
+		ui.Text(whySay(why)).Style(style.FontSize(textBody), style.TextColor(p.ink2))
+	})
+}
+
 // connHint is what the other connections through cn's node, and its last
 // test, say of where the fault is.
 func connHint(conns []Conn, nodes []NodeView, cn Conn) string {

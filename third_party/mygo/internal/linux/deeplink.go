@@ -4,6 +4,7 @@ package linux
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -60,6 +61,44 @@ func (a appController) IsURLSchemeRegistered(scheme, id, name string) bool {
 	dir, file := handlerEntry(id)
 	return slices.Contains(handlerSchemes(filepath.Join(dir, file)), scheme) &&
 		mimeDefault("x-scheme-handler/"+scheme) == file
+}
+
+func (a appController) URLSchemeHandler(scheme string) (handler, name string) {
+	file := mimeDefault("x-scheme-handler/" + scheme)
+	if file == "" {
+		return "", ""
+	}
+	data, _ := os.ReadFile(desktopEntryPath(file))
+	for _, line := range strings.Split(string(data), "\n") {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(line), "Name="); ok {
+			return file, strings.TrimSpace(v)
+		}
+	}
+	return file, strings.TrimSuffix(file, ".desktop")
+}
+
+func (a appController) SetURLSchemeHandler(scheme, handler string) error {
+	if handler == "" || strings.ContainsAny(handler, "/;\r\n") || desktopEntryPath(handler) == "" {
+		return fmt.Errorf("mygo: no desktop entry %q", handler)
+	}
+	return setMimeDefault("x-scheme-handler/"+scheme, handler, "")
+}
+
+// desktopEntryPath is where the desktop entry file is installed, for the
+// user or the system; "" when it is not.
+func desktopEntryPath(file string) string {
+	dirs := []string{xdgDir("XDG_DATA_HOME", ".local/share")}
+	system := os.Getenv("XDG_DATA_DIRS")
+	if system == "" {
+		system = "/usr/local/share:/usr/share"
+	}
+	for _, d := range append(dirs, filepath.SplitList(system)...) {
+		p := filepath.Join(d, "applications", file)
+		if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
+			return p
+		}
+	}
+	return ""
 }
 
 func xdgDir(env, fallback string) string {

@@ -29,9 +29,15 @@ func (a *App) routes() []routes.Route {
 	defer a.routesMu.Unlock()
 	if a.routesAt != gen || a.routesNow == nil {
 		s := a.settings.Get()
-		if im := a.importedLocked(s); im != nil {
+		im := a.importedLocked(s)
+		switch {
+		case im != nil && s.ImportedRouting != "":
 			a.routesNow = im.Routes()
-		} else {
+		case im != nil:
+			a.routesNow = routes.Build(s.Routing, s.Rules)
+			routes.ApartFrom(a.routesNow, im.Names)
+		default:
+			s.Routing.Below = "" // its provider is off, or can't be read: bowel's alone
 			a.routesNow = routes.Build(s.Routing, s.Rules)
 		}
 		a.routesAt = gen
@@ -119,8 +125,10 @@ func (a *App) adoptSelections() {
 		return // the core's selectors are the source's groups, not the strategies'
 	}
 	s := a.settings.Get()
-	all := routes.Build(s.Routing, s.Rules)
-	if !slices.ContainsFunc(all, func(r routes.Route) bool { return !r.Direct && !r.Follows() && s.Routing.Policy(r.ID).Mode == "" }) {
+	all := a.routes()
+	if !slices.ContainsFunc(all, func(r routes.Route) bool {
+		return !r.Direct && !r.Follows() && r.Below == "" && s.Routing.Policy(r.ID).Mode == ""
+	}) {
 		return
 	}
 	var px map[string]mihomo.Proxy
@@ -133,7 +141,7 @@ func (a *App) adoptSelections() {
 	}
 	_, _ = a.settings.Update(func(st *settings.Settings) {
 		for _, r := range all {
-			if r.Direct || r.Follows() || st.Routing.Policy(r.ID).Mode != "" {
+			if r.Direct || r.Follows() || r.Below != "" || st.Routing.Policy(r.ID).Mode != "" {
 				continue
 			}
 			if now := px[routes.Group(r)].Now; now != "" && !routes.Internal(r, now) {

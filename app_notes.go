@@ -194,7 +194,7 @@ func settingsNotes(old, now settings.Settings) []Note {
 	if old.Mode != now.Mode {
 		out = append(out, Note{Kind: noteMode, Name: now.Mode})
 	}
-	if now.ImportedRouting != old.ImportedRouting {
+	if routingSource(now) != routingSource(old) || now.ImportedRouting != old.ImportedRouting {
 		return out // the groups are other ones
 	}
 	was := map[string]routes.Route{}

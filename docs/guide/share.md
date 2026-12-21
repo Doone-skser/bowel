@@ -36,10 +36,23 @@ The one-click import buttons and QR codes of many subscription services hold ano
 | `clash://install-config?url=<subscription link>` | the `url` parameter |
 | `clashx://`, `clash-meta://`, `mihomo://`, `stash://`, `clashmi://`, `flclash://` with `?url=` | the `url` parameter |
 | `sub://<subscription link in Base64>#name` (Shadowrocket) | the decoded link |
+| `loon://import?nodelist=<subscription link>` (Loon) | the `nodelist` parameter |
+| `loon://import?rules=<rule set link>` (Loon) | the `rules` parameter, as a [rule set](routes.md) |
 
-Clicking such a link on a web page doesn't open Bowel: Bowel doesn't register `clash://` and the like, so as not to compete with other Clash clients you have installed. For one-click adding from a web page, use the `bowel://` link below.
+The Loon links need a version after 0.5.8, the others one after 0.4.12; in earlier versions, paste what follows `url=` (URL-decoded) instead.
 
-Both need a version after 0.4.12; in earlier versions, paste what follows `url=` (URL-decoded) instead.
+Loon's links work in their web form too, `https://www.nsloon.com/openloon/import?…`. A rule set belongs to a route group: paste the link into Import rule set there. Pasted or scanned in Providers, it takes you to the route groups, and the next Import rule set you open has the link filled in. Bowel doesn't support Loon's other links, for plugins, whole configurations, or turning Loon on and off; it says what such a link is and changes nothing. A subscription that answers only in Loon's own node format can't be read either: use your provider's Clash or mihomo link.
+
+### Clicking clash:// links on a web page
+
+Clicking such a link on a web page doesn't open Bowel at first: `clash://` is shared by every Clash client, and one you have installed may be using it. To have Bowel take them, turn on **Open clash:// links with Bowel** in Settings › General (Windows, macOS and Linux, versions after 0.5.8).
+
+- Only `clash://install-config?url=<subscription link>` is taken. Bowel asks first, as for a `bowel://` link, and nothing is downloaded or added before you press Add. If the link carries a `name`, the confirmation shows it and the provider is called that.
+- Addresses starting with `http://` are taken too, as many sites have no other. The confirmation then says that the address isn't encrypted. One with a user name or password in it is refused.
+- The switch shows what your system does now. If another client takes the links later, the switch goes off and says which one has them; Bowel doesn't take them back by itself. Turn it on again to switch back.
+- Turning it off gives the links back to the app that had them before. If that app is gone, macOS gives them to another app that opens them. When there is none, clicking one on a Mac still opens Bowel, which says that it doesn't take them and adds nothing.
+
+`clashx://`, `stash://`, `loon://` and the rest can only be pasted or scanned. Bowel never registers them.
 
 ## bowel:// links
 
@@ -58,8 +71,6 @@ Clicking such a link (a button on a web page, a link in a chat) opens Bowel to a
 bowel://add-pack?url=<service pack link>
 ```
 
-Opens Bowel to import a service pack (a set of site rules, rule sets and apps), under the same rules as `add-provider`: only `https://`, no user name or password, and nothing is added before you confirm in the import panel, which shows what the pack would take. See [Service packs](routes.md#service-packs).
-
-Agreed but not built yet: a setting to let Bowel take `clash://install-config` as well, off by default.
+Opens Bowel to import a service pack (a set of site rules, rule sets and apps), under the same rules as `add-provider`: only `https://`, no user name or password, and nothing is added before you confirm in the import panel, which shows what the pack would take. See [Service packs](routes.md#service-packs). A link to a pack in the gallery at `bowel.dev/packs/` imports the gallery's current version, its signature checked, whichever version the link names.
 
 If you have thoughts on the format, [open an issue](https://github.com/21stware/bowel/issues) on GitHub.

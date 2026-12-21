@@ -1,0 +1,45 @@
+# Checks the packs a pull request adds or changes in packs/ (服务包库,
+# docs/pack-format.md §6) as the gallery does: Check in gallery mode, the
+# schema, the folder named as the id. The summary says what each pack adds,
+# as the gallery and the confirmation will show it, for the reviewer.
+#
+# Merged to main, the packs are published under bowel.dev/packs/ by
+# pages.yml, in an index signed with the release key.
+name: Packs
+
+on:
+  pull_request:
+    paths:
+      - "packs/**"
+      - "internal/pack/**"
+      - "internal/routes/**"
+      - ".github/workflows/packs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packs-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Every pack as the gallery checks it
+        run: go run ./internal/pack/cmd/packindex -check | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: The pack format's own tests (every packs/*/pack.yaml among them)
+        run: go test ./internal/pack/...
+
+      - name: Build the gallery as main would, unsigned (a dry run of publishing)
+        run: |
+          go run ./internal/pack/cmd/packindex -unsigned -out "$RUNNER_TEMP/site-packs"
+          ls -R "$RUNNER_TEMP/site-packs"

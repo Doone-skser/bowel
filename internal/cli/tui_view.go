@@ -306,6 +306,20 @@ func pickerHints() []hint {
 		{"o", i18n.T("备用顺序", "Backup order")}, {"Esc", i18n.T("返回", "Back")}}
 }
 
+// hints are the keys of picker p: while it chooses a fixed node, only
+// those that choose one or go back. A route that goes direct can't be
+// tested.
+func (p *picker) hints() []hint {
+	if p.fix == nil {
+		return pickerHints()
+	}
+	out := []hint{{"↑↓", i18n.T("选择", "Move")}, {enterKey, i18n.T("固定用这个节点", "Fix on this node")}}
+	if !p.route.Direct {
+		out = append(out, hint{"t", i18n.T("测速", "Test")})
+	}
+	return append(out, hint{"Esc", i18n.T("返回，策略不变", "Back; the strategy stays")})
+}
+
 func chooserHints() []hint {
 	return []hint{{"↑↓", i18n.T("选择", "Move")}, {enterKey, i18n.T("确定", "Choose")}, {"Esc", i18n.T("返回", "Back")}}
 }
@@ -353,7 +367,7 @@ func (t *tui) hints() []hint {
 	case t.choose != nil:
 		return chooserHints()
 	case t.pick != nil:
-		return pickerHints()
+		return t.pick.hints()
 	}
 	return append(t.pageHints(t.tab, false), hint{"?", i18n.T("帮助", "Help")}, hint{"q", i18n.T("退出", "Quit")}) // the tabs show their own numbers
 }
@@ -435,7 +449,11 @@ func (t *tui) helpLines() []string {
 
 func (t *tui) pickerLines(h int) []string {
 	p := t.pick
-	title := "  " + t.paint(bold, fmt.Sprintf(i18n.T("为「%s」选择节点", "Choose a node for %s"), p.route.Name))
+	head := i18n.T("为「%s」选择节点", "Choose a node for %s")
+	if p.fix != nil {
+		head = i18n.T("为「%s」选择固定节点", "Choose %s's fixed node")
+	}
+	title := "  " + t.paint(bold, fmt.Sprintf(head, p.route.Name))
 	if len(p.nodes) == 0 {
 		return []string{title, "", "  " + i18n.T("还没有节点。先在 Provider 页添加一个 Provider。", "No nodes yet. Add a Provider on the Providers page first.")}
 	}

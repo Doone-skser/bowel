@@ -151,3 +151,52 @@ func TestMapStatsKeepClear(t *testing.T) {
 		}
 	}
 }
+
+// What no group is known for has a row of its own, only while there is
+// some, and the sites say why they are none.
+func TestAnaUnsorted(t *testing.T) {
+	for _, dark := range []bool{false, true} {
+		u := fixtureUI()
+		sp := fixtureSpent(time.Minute)
+		u.hero.ana.spent.Set(sp)
+		u.home.x.Set("traffic")
+		tt := ui.NewTesterWith(u.view, 1060, 1100, ui.TesterOptions{Dark: dark})
+		tt.Advance(2 * time.Second)
+		if tt.HasText("未归类") {
+			t.Errorf("未归类 with nothing unsorted: %q", tt.Texts())
+		}
+		sp.Unsorted = 333 << 20
+		u.hero.ana.spent.Set(sp)
+		u.tick.Update(func(t *Tick) { t.Down += 900000 })
+		tt.Frame()
+		tt.Advance(time.Second)
+		if !tt.HasText("未归类") || !tt.HasText("333 MB") {
+			t.Errorf("no 未归类 in %q", tt.Texts())
+		}
+		shot(t, tt, "ana-unsorted"+map[bool]string{true: "-dark"}[dark])
+		sp.Hosts = nil
+		u.hero.ana.spent.Set(sp)
+		tt.Frame()
+		tt.Advance(time.Second)
+		if !tt.HasText("这段时间的连接都很快结束，分不出是哪些网站") {
+			t.Errorf("no reason for no sites in %q", tt.Texts())
+		}
+		noUntracked(t, tt)
+	}
+}
+
+// A second's bar is as tall as its speed: what no group is known for is in
+// it, and what the groups carried is as it was.
+func TestBarsHoldUnsorted(t *testing.T) {
+	u := fixtureUI()
+	p := palOf("paper", false)
+	by := map[string]int64{"ai": 100, "media": 200}
+	order, _, got := u.barColors(p, Tick{Down: 1000, ByRoute: by})
+	var sum int64
+	for _, id := range order {
+		sum += got[id]
+	}
+	if sum != 1000 || got["ai"] != 100 || got["media"] != 200 || len(by) != 2 {
+		t.Errorf("bars of %v are %v, %d in all", by, got, sum)
+	}
+}

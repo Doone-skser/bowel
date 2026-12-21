@@ -124,6 +124,8 @@ func (u *UI) openSettings() {
 		Content: ui.View(u.settingsView),
 	})
 	u.set.win.Store(w)
+	// Another client may have taken clash:// while the window was away.
+	w.OnFocus(func() { go u.app.readClashLinks() })
 	w.OnClosed(func() {
 		u.set.win.CompareAndSwap(w, nil)
 		if !u.app.isQuitting() {
@@ -1133,6 +1135,24 @@ func (u *UI) generalSection(p *pal, _ settings.Settings) {
 		})
 	}
 
+	if !mobileRows { // a phone's links are declared as it is built, clash:// not among them
+		optGroup(p, i18n.T("链接", "Links"), func() {
+			v := func() ClashLinksView { return u.snap.Get().ClashLinks }
+			u.optToggle(p, "clash-links", i18n.T("用 Bowel 打开 clash:// 链接", "Open clash:// links with Bowel"), func() string { return clashLinkDesc(v()) },
+				func() bool { return v().On() }, func() bool { return !v().Can }, func(on bool) {
+					if u.app == nil {
+						return
+					}
+					u.editSnap(func(s *Snapshot) { s.ClashLinks.Asked, s.ClashLinks.Ours = on, on }) // shown at once; the next snapshot says what the system did
+					go func() {
+						if err := u.app.setClashLinks(on); err != nil {
+							u.settingsToast(err.Error())
+						}
+					}()
+				})
+		})
+	}
+
 	if mobileRows && !androidRows {
 		return // iOS: no menu bar, and the VPN has no notification to show the rates in
 	}
@@ -1156,6 +1176,9 @@ func (u *UI) generalSection(p *pal, _ settings.Settings) {
 					func(s *settings.Settings, on bool) { s.TraySpeedTwoLines = on })
 			})
 		}
+		title, desc = lightweightLabel()
+		u.optSwitch(p, "lightweight", title, desc, func() bool { return u.shownSettings().Lightweight },
+			func(s *settings.Settings, on bool) { s.Lightweight = on })
 	})
 }
 
@@ -1284,6 +1307,13 @@ func skinColsFor(w float32) int {
 func traySpeedTwoLinesLabel() (title, desc string) {
 	return i18n.T("网速分两行显示", "Show the speed on two lines"),
 		i18n.T("上传在上、下载在下，在菜单栏里占的宽度更窄", "Upload on top and download below, which takes less room in the menu bar")
+}
+
+// lightweightLabel names the option that lets the interface go with its
+// window (app_lightweight.go).
+func lightweightLabel() (title, desc string) {
+	return i18n.T("轻量模式", "Lightweight mode"),
+		i18n.T("关闭窗口后释放界面占用的内存，代理照常运行；再打开时重新载入界面", "Closing the window frees the memory the interface uses while the proxy keeps running; opening it loads the interface again")
 }
 
 // loginLabel is what 开机启动 does, in the words of the system.

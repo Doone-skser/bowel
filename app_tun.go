@@ -51,6 +51,9 @@ func attachTun(bin string, pid int) core.Process {
 // A hidden window goes back to the tray afterwards, unless the user showed
 // it again while the prompt waited.
 func (a *App) tunPrompt() (owner uintptr, answered func()) {
+	if a.hasGUI() && a.uiRef() == nil {
+		mygo.RunOnMain(func() { a.interfaceUp() }) // 轻量模式 let it go
+	}
 	a.mu.Lock()
 	win := a.win
 	a.mu.Unlock()

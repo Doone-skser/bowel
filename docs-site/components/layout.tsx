@@ -14,7 +14,10 @@ export async function Layout({ lang, children }: { lang: Lang; children: ReactNo
       nav={{
         title: lang === 'zh' ? BrandZh : BrandEn,
       }}
-      links={[{ text: WORDS[lang].download, url: home + '#download', external: true }]}
+      links={[
+        { text: WORDS[lang].skins, url: home + 'skins/', external: true },
+        { text: WORDS[lang].download, url: home + 'download/', external: true },
+      ]}
     >
       {children}
     </DocsLayout>

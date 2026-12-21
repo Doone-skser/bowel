@@ -57,7 +57,7 @@ When you import a complete Clash or mihomo config with route groups and rules of
 
 **Local files**: the file paths a config names are never read, since they mean something only on the machine the config was written on. A `type: file` node provider works once you add a local file Provider of the same name in Bowel; a `type: file` rule set can't be read, so use a link or inline content. Where an `http` one is downloaded to is Bowel's choice, not the config's `path`.
 
-**While it is in use**: your own rules and rule sets are paused, and come back when you return to Bowel's routing; new route groups, rule changes and testing an address aren't available. Nodes you remove from the config's Provider also leave its route groups, and rules that send traffic straight to one block it instead.
+**With Overwrite, when a config brings its own rules**: your own rules and rule sets are paused, and come back when you return to Bowel's routing; new route groups, rule changes and testing an address aren't available; to keep them, choose [Merge](providers.md#merge). Nodes you remove from the config's Provider also leave its route groups, and rules that send traffic straight to one block it instead.
 
 ## Proxy chains
 

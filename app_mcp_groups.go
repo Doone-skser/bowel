@@ -122,14 +122,17 @@ func orNil(l []string) []string {
 	return l
 }
 
-// restorableViews are the built-in groups of p that were deleted, which
+// restorableViews are the groups of p that were deleted, which
 // restore_route_group brings back, with when, where that is on record.
 func restorableViews(p routes.Plan) []map[string]string {
 	out := []map[string]string{}
 	for _, id := range p.Restorable() {
-		v := map[string]string{"id": id, "name": templateTitle(id)}
+		v := map[string]string{"id": id, "name": removedTitle(p, id)}
 		if rec, ok := p.Deleted(id); ok {
 			v["deleted"] = rec.At.UTC().Format(time.RFC3339)
+		}
+		if p.Uninstalled(id) {
+			v["needs"] = "its group pack, deleted with it: the user restores it in Bowel's window, where they confirm the pack"
 		}
 		out = append(out, v)
 	}
@@ -145,11 +148,19 @@ func templateTitle(id string) string {
 	return id
 }
 
-// restorableOf is the deleted built-in group named s, by id or name.
+// removedTitle is what deleted group id of p was called.
+func removedTitle(p routes.Plan, id string) string {
+	if rec, ok := p.Deleted(id); ok {
+		return rec.Title()
+	}
+	return templateTitle(id)
+}
+
+// restorableOf is the deleted group named s, by id or name.
 func restorableOf(p routes.Plan, s string) (string, error) {
 	s = strings.TrimSpace(s)
 	for _, id := range p.Restorable() {
-		if strings.EqualFold(s, id) || strings.EqualFold(s, templateTitle(id)) {
+		if strings.EqualFold(s, id) || strings.EqualFold(s, removedTitle(p, id)) {
 			return id, nil
 		}
 	}
@@ -158,7 +169,7 @@ func restorableOf(p routes.Plan, s string) (string, error) {
 			return "", fmt.Errorf(i18n.T("路由组 %s 没有被删除", "Route group %s isn't deleted"), t.ID)
 		}
 	}
-	return "", fmt.Errorf(i18n.T("没有叫 %s 的内置路由组", "No built-in route group called %s"), s)
+	return "", fmt.Errorf(i18n.T("没有叫 %s 的已删除路由组", "No deleted route group called %s"), s)
 }
 
 // groupViews are the route groups in their order; only one, when only is
@@ -192,6 +203,8 @@ func (a *App) groupViews(only string) []groupView {
 			name := routes.ServiceTitle(sv)
 			if sv.Off {
 				name += i18n.T("（已关闭）", " (off)")
+			} else if sv.Aside {
+				name += i18n.T("（按订阅的规则）", " (by the subscription's rules)")
 			}
 			v.Services = append(v.Services, name)
 		}
@@ -661,6 +674,10 @@ func (a *App) routingView() map[string]any {
 		id := a.settings.Get().ImportedRouting
 		return map[string]any{"source": id, "name": a.providerTitle(id)}
 	}
+	if a.belowNow() != nil {
+		id := a.settings.Get().Routing.Below
+		return map[string]any{"source": id, "name": a.providerTitle(id), "merge": true}
+	}
 	return map[string]any{"source": "bowel", "name": "bowel"}
 }
 
@@ -789,11 +806,13 @@ func (a *App) routeGroupTools() []mcp.Tool {
 			Name: "delete_route_group", Title: "Delete a route group", Destructive: true,
 			Description: "Deletes a route group. Its services and the user's rules in it move to group to (default unless given), and its test sites go. With drop_rules the user's rules in it and the services they made there are deleted instead; only its built-in services move. default, direct and reject can't be deleted. An extra port pointing at it stays in the settings, closed, and a gateway device given it (set_device_route) follows the rules again: neither moves to group to.",
 			Input: obj(map[string]any{"route": routeArg, "to": str("The group that takes its services and rules; default unless given."),
-				"drop_rules": map[string]any{"type": "boolean", "description": "Delete the user's rules in it and the services they made there, instead of moving them."}}, "route"),
+				"drop_rules":  map[string]any{"type": "boolean", "description": "Delete the user's rules in it and the services they made there, instead of moving them."},
+				"delete_pack": map[string]any{"type": "boolean", "description": "For a group that came with a group pack: delete the pack too, with its services wherever they are, giving back the rules it took from other services. Without it the pack's services move like the others."}}, "route"),
 			Run: func(ctx context.Context, s *mcp.Session, raw json.RawMessage) (any, error) {
 				var p struct {
-					Route, To string
-					Drop      bool `json:"drop_rules"`
+					Route, To  string
+					Drop       bool `json:"drop_rules"`
+					DeletePack bool `json:"delete_pack"`
 				}
 				if err := mcp.Args(raw, &p); err != nil {
 					return nil, err
@@ -814,13 +833,24 @@ func (a *App) routeGroupTools() []mcp.Tool {
 				}
 				rules, services := routes.Own(r, a.settings.Get().Rules)
 				var gone []string
+				p.DeletePack = p.DeletePack && r.Pack != ""
 				_, err = a.editGroups(ctx, s, words{"删除路由组", "Delete a route group"}, func(old, next settings.Settings) string {
+					if n, _ := old.Routing.PackParts(r.Pack, r.ID); p.DeletePack {
+						w := fmt.Sprintf(i18n.T("删除路由组「%s」和它的分组包（%d 个服务），其余的服务和规则交给「%s」", "Delete route group %s with its group pack (%d services); its other services and rules go to %s"), routes.Title(r), n, routes.Title(to))
+						if p.Drop {
+							w = fmt.Sprintf(i18n.T("删除路由组「%s」和它的分组包（%d 个服务），还有我加的 %d 条规则、%d 个服务", "Delete route group %s with its group pack (%d services), and my %d rules and %d services in it"), routes.Title(r), n, rules, services)
+						}
+						return w
+					}
 					if p.Drop {
 						return fmt.Sprintf(i18n.T("删除路由组「%s」和我加的 %d 条规则、%d 个服务，内置服务交给「%s」", "Delete route group %s with my %d rules and %d services in it; its built-in services go to %s"), routes.Title(r), rules, services, routes.Title(to))
 					}
 					return fmt.Sprintf(i18n.T("删除路由组「%s」，它的服务和规则交给「%s」", "Delete route group %s; its services and rules go to %s"), routes.Title(r), routes.Title(to))
 				}, func(st *settings.Settings) error {
 					ok := false
+					if p.DeletePack {
+						st.Rules, _ = st.Routing.RemovePackParts(st.Rules, r.Pack)
+					}
 					if p.Drop {
 						st.Rules, gone, ok = st.Routing.DropGroup(st.Rules, r.ID, to.ID)
 					} else {
@@ -844,9 +874,9 @@ func (a *App) routeGroupTools() []mcp.Tool {
 			},
 		},
 		{
-			Name: "restore_route_group", Title: "Restore a deleted built-in route group",
-			Description: "Brings back a built-in route group that was deleted (list_route_groups gives them as restorable): its id, name and colour, and its built-in services with the user's rules in them, wherever they went. A group deleted within the last 90 days (restorable gives when) also gets back its name, node strategy, exit lock and QUIC blocking, and its place after the group that was before it; nodes of the strategy that are gone are left out. Otherwise it comes back on the fastest of every node, in its place among the built-in groups. The user's own rules that were in it, handed to another group when it was deleted, stay there unless moveRulesBack, and the other groups don't change. Test sites are the default ones.",
-			Input:       obj(map[string]any{"route": str("The deleted group, by id (ai, media, dev) or name."), "moveRulesBack": map[string]any{"type": "boolean", "description": "Also move back the user's own rules handed to another group when it was deleted, those still there."}}, "route"),
+			Name: "restore_route_group", Title: "Restore a deleted route group",
+			Description: "Brings back a route group that was deleted (list_route_groups gives them as restorable): its id, name and colour, and its built-in services with the user's rules in them, wherever they went. A group deleted within the last 90 days (restorable gives when) also gets back its name, node strategy, exit lock and QUIC blocking, and its place after the group that was before it; nodes of the strategy that are gone are left out. Otherwise it comes back on the fastest of every node, in its place among the built-in groups. The user's own rules that were in it, handed to another group when it was deleted, stay there unless moveRulesBack, and the other groups don't change. Test sites are the default ones. A group pack's group can come back too, within the 90 days, with the pack's services; one whose pack was deleted with it (restorable says needs) only in Bowel's window, where the user confirms the pack again.",
+			Input:       obj(map[string]any{"route": str("The deleted group, by id (ai, media, dev; others as restorable gives them) or name."), "moveRulesBack": map[string]any{"type": "boolean", "description": "Also move back the user's own rules handed to another group when it was deleted, those still there."}}, "route"),
 			Run: func(ctx context.Context, s *mcp.Session, raw json.RawMessage) (any, error) {
 				var p struct {
 					Route         string
@@ -861,6 +891,9 @@ func (a *App) routeGroupTools() []mcp.Tool {
 				id, err := restorableOf(a.settings.Get().Routing, p.Route)
 				if err != nil {
 					return nil, err
+				}
+				if a.settings.Get().Routing.Uninstalled(id) {
+					return nil, errors.New(i18n.T("这个路由组是和分组包一起删除的，要重新导入分组包：请在 Bowel 的路由组里点「恢复分组」并确认", "This route group was deleted with its group pack, which has to be imported again: use Restore groups in Bowel's route groups, and confirm there"))
 				}
 				live := liveNodes(a.snapshot())
 				_, err = a.editGroups(ctx, s, words{"恢复路由组", "Restore a route group"}, func(old, next settings.Settings) string {
@@ -1015,10 +1048,14 @@ func (a *App) routeGroupTools() []mcp.Tool {
 		},
 		{
 			Name: "set_routing_source", Title: "Choose whose routing is used", Destructive: true,
-			Description: "Chooses whose route groups and rules are used: Bowel's own (source bowel), or those of a provider whose config has groups and rules of its own (source: its id or name, as list_providers gives them). Either way the other is kept, for coming back. Open connections are closed so that they reconnect the new way.",
-			Input:       obj(map[string]any{"source": str("bowel, or a provider's id or name.")}, "source"),
+			Description: "Chooses whose route groups and rules are used: Bowel's own (source bowel), or those of a provider whose config has groups and rules of its own (source: its id or name, as list_providers gives them). Either way the other is kept, for coming back. With merge the two are used together: the user's own rules, rule sets and service packs first, in Bowel's route groups, and the provider's rules for what they leave; Bowel's built-in services then leave their traffic to the provider's rules unless the user turns one on. Open connections are closed so that they reconnect the new way.",
+			Input: obj(map[string]any{"source": str("bowel, or a provider's id or name."),
+				"merge": map[string]any{"type": "boolean", "description": "Merge: the provider's routing goes under the user's own rules. Without it, it takes their place (default false)."}}, "source"),
 			Run: func(ctx context.Context, s *mcp.Session, raw json.RawMessage) (any, error) {
-				var p struct{ Source string }
+				var p struct {
+					Source string
+					Merge  bool
+				}
 				if err := mcp.Args(raw, &p); err != nil {
 					return nil, err
 				}
@@ -1030,16 +1067,24 @@ func (a *App) routeGroupTools() []mcp.Tool {
 					}
 					id = pv.ID
 				}
+				withMine := p.Merge && id != ""
 				from := a.routingView()
-				if from["source"] == cmp.Or(id, "bowel") {
+				if from["source"] == cmp.Or(id, "bowel") && (from["merge"] == true) == withMine {
 					return map[string]any{"changed": false, "routing": from}, nil
 				}
 				to := "bowel"
 				if id != "" {
 					to = a.providerTitle(id)
 				}
-				err := a.change(ctx, s, words{"更改使用的路由", "Change which routing is used"}, fmt.Sprintf(i18n.T("路由：%s → %s", "Routing: %s → %s"), from["name"], to),
-					func() error { return a.setImportedRouting(id) })
+				was := fmt.Sprint(from["name"])
+				if from["merge"] == true {
+					was = fmt.Sprintf(i18n.T("我的规则 + %s", "my rules + %s"), was)
+				}
+				if withMine {
+					to = fmt.Sprintf(i18n.T("我的规则 + %s", "my rules + %s"), to)
+				}
+				err := a.change(ctx, s, words{"更改使用的路由", "Change which routing is used"}, fmt.Sprintf(i18n.T("路由：%s → %s", "Routing: %s → %s"), was, to),
+					func() error { return a.setRouting(id, withMine) })
 				if err != nil {
 					return nil, err
 				}

@@ -303,12 +303,22 @@ func infoPlist(c *Config, executable, icon, iconName string) []byte {
 	if docs != nil {
 		d["CFBundleDocumentTypes"] = docs
 	}
+	var urls []any
 	if len(c.URLSchemes) > 0 {
 		var schemes []any
 		for _, s := range c.URLSchemes {
 			schemes = append(schemes, s)
 		}
-		d["CFBundleURLTypes"] = []any{map[string]any{"CFBundleURLName": c.Identifier, "CFBundleURLSchemes": schemes}}
+		urls = append(urls, map[string]any{"CFBundleURLName": c.Identifier, "CFBundleURLSchemes": schemes})
+	}
+	// Launch Services opens a scheme with any app that declares it plainly,
+	// the newest perhaps, unasked; one of the rank Alternate only when no
+	// other app declares it, or once it is made the default.
+	for _, s := range c.OptionalURLSchemes {
+		urls = append(urls, map[string]any{"CFBundleURLName": c.Identifier + "." + s, "CFBundleURLSchemes": []any{s}, "LSHandlerRank": "Alternate"})
+	}
+	if urls != nil {
+		d["CFBundleURLTypes"] = urls
 	}
 	if c.native != nil {
 		for k, v := range c.native.info {

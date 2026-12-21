@@ -282,19 +282,19 @@ func (u *UI) setupReady(p *pal) {
 	})
 	// A complete config is asked about here too: someone who added one for
 	// its routing would otherwise leave this page on bowel's. Made anew as
-	// what the line says changes: the source, its routing, the question.
+	// what the line says changes: the source and its routing.
 	type routingLine struct {
-		id      string
-		r       ProviderRouting
-		on, ask bool
+		id string
+		r  ProviderRouting
+		on bool
 	}
 	ui.Column().Key("routing").Style(style.Margin(10, 0, 0, 0)).Children(func() {
 		ui.DynamicOn(func() routingLine {
 			pv := first()
-			return routingLine{pv.ID, pv.Routing, pv.Enabled, u.prov.offer.Get() == pv.ID}
+			return routingLine{pv.ID, pv.Routing, pv.Enabled}
 		}, func(routingLine) { u.provRouting(p, ui.Untrack(first), true) })
 	})
-	u.provUseDialog(p) // 使用它们 asks there before pausing the rules
+	u.provUseDialog(p)
 	u.setupOnBtn(p)
 }
 

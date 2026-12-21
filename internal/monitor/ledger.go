@@ -26,6 +26,7 @@ type bucket struct {
 	start   time.Time
 	groups  map[string]int64
 	hosts   map[HostKey]int64
+	missed  int64 // bytes of connections too short for a poll to see
 	blocked int
 	failed  int
 }
@@ -94,6 +95,16 @@ func (l *ledger) addBytes(now time.Time, k HostKey, n int64) {
 	}
 }
 
+// addMissed counts bytes whose connection no poll saw: no group, host or
+// program is known for them.
+func (l *ledger) addMissed(now time.Time, n int64) {
+	if n <= 0 {
+		return
+	}
+	l.fine.at(now).missed += n
+	l.coarse.at(now).missed += n
+}
+
 func (l *ledger) addBlocked(now time.Time) {
 	l.fine.at(now).blocked++
 	l.coarse.at(now).blocked++
@@ -111,6 +122,7 @@ type Usage struct {
 	Since   time.Time
 	Groups  map[string]int64 // bytes downloaded, by group (chains[len-1])
 	Hosts   []HostUse        // busiest first, at most the n asked for
+	Missed  int64            // bytes downloaded that no group or host is known for
 	Blocked int              // dials a rule refused
 	Failed  int              // dials that failed
 }
@@ -155,6 +167,7 @@ func (m *Monitor) usageAt(now time.Time, d time.Duration, n int) Usage {
 				hosts[k] += v
 			}
 		}
+		u.Missed += b.missed
 		u.Blocked += b.blocked
 		u.Failed += b.failed
 	}

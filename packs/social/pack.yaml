@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: social
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 社交与聊天, en: Social and chat, ja: SNS とチャット, zh-Hant: 社群與聊天}
+notes:
+  zh: Telegram、Discord、X、Instagram、WhatsApp 等，共用一个出口
+  en: Telegram, Discord, X, Instagram, WhatsApp and more, through one exit
+  ja: Telegram、Discord、X、Instagram、WhatsApp などを 1 つの出口で
+  zh-Hant: Telegram、Discord、X、Instagram、WhatsApp 等，共用一個出口
+author: Bowel
+tags: [social, chat]
+group:
+  names: {zh: 社交与聊天, en: Social and chat, ja: SNS とチャット, zh-Hant: 社群與聊天}
+services:
+  - {id: telegram, names: {en: Telegram}, domains: [telegram.org, telegram.me, telegram.dog, telegram.space, t.me, tg.dev, telegra.ph, telesco.pe, graph.org, tdesktop.com, cdn-telegram.org, comments.app, fragment.com, geoip:telegram], apps: {windows: [Telegram.exe], macos: [{name: Telegram.app}], android: [org.telegram.messenger]}}
+  - {id: discord, names: {en: Discord}, domains: [discord.com, discord.gg, discord.gift, discord.gifts, discord.media, discord.co, discord.dev, discord.new, discord.store, discordapp.com, discordapp.net, discordapp.io, discordcdn.com, discordstatus.com, discordsays.com, discord-activities.com, discordactivities.com], apps: {windows: [Discord.exe], macos: [{name: Discord.app}], android: [com.discord]}}
+  - {id: twitter, names: {en: X}, domains: [x.com, twitter.com, twimg.com, t.co, twttr.com, twttr.net, tweetdeck.com, periscope.tv, pscp.tv], apps: {android: [com.twitter.android]}}
+  - {id: instagram, names: {en: Instagram}, domains: [instagram.com, cdninstagram.com, ig.me, igsonar.com], apps: {android: [com.instagram.android]}}
+  - {id: threads, names: {en: Threads}, domains: [threads.com, threads.net], apps: {android: [com.instagram.barcelona]}}
+  - {id: facebook, names: {en: Facebook}, domains: [facebook.com, facebook.net, fbcdn.net, fb.com, fb.me, fb.watch, fbsbx.com, fb.gg, messenger.com, m.me], apps: {android: [com.facebook.katana]}}
+  - {id: whatsapp, names: {en: WhatsApp}, domains: [whatsapp.com, whatsapp.net, wa.me], apps: {windows: [WhatsApp.exe], macos: [{name: WhatsApp.app}], android: [com.whatsapp]}}
+  - {id: signal, names: {en: Signal}, domains: [signal.org, signal.art, signal.group, signal.link, signal.me, signal.tube, whispersystems.org], apps: {windows: [Signal.exe], macos: [{name: Signal.app}], android: [org.thoughtcrime.securesms]}}
+  - {id: line, names: {en: LINE}, domains: [line.me, line.biz, line-apps.com, line-cdn.net, line-scdn.net, line.naver.jp, linecorp.com, lin.ee], apps: {android: [jp.naver.line.android]}}
+  - {id: reddit, names: {en: Reddit}, domains: [reddit.com, redd.it, redditmedia.com, redditstatic.com, redditspace.com, redditinc.com], apps: {android: [com.reddit.frontpage]}}
+  - {id: pinterest, names: {en: Pinterest}, domains: [pinterest.com, pinimg.com, pin.it]}
+  - {id: linkedin, names: {en: LinkedIn}, domains: [linkedin.com, licdn.com, lnkd.in]}
+  - {id: snapchat, names: {en: Snapchat}, domains: [snapchat.com, snap.com, sc-cdn.net, sc-gw.com, sc-static.net, snapkit.co]}
+  - {id: bluesky, names: {en: Bluesky}, domains: [bsky.app, bsky.network, bsky.social]}
+  - {id: quora, names: {en: Quora}, domains: [quora.com, quoracdn.net, qr.ae]}

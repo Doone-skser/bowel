@@ -13,9 +13,12 @@ type Spent struct {
 	// app started if that is later (the ledger lives in memory).
 	Since   time.Time        `json:"since"`
 	ByRoute map[string]int64 `json:"byRoute"` // bytes downloaded
-	Blocked int              `json:"blocked"` // dials a rule refused
-	Failed  int              `json:"failed"`
-	Hosts   []HostSpent      `json:"hosts"` // busiest first
+	// Unsorted is the bytes downloaded whose group and host nobody knows:
+	// the connection was over before the monitor could see it.
+	Unsorted int64       `json:"unsorted,omitempty"`
+	Blocked  int         `json:"blocked"` // dials a rule refused
+	Failed   int         `json:"failed"`
+	Hosts    []HostSpent `json:"hosts"` // busiest first
 }
 
 type HostSpent struct {
@@ -28,7 +31,7 @@ type HostSpent struct {
 // spent adds up the last d, with its n busiest hosts.
 func (a *App) spent(d time.Duration, n int) Spent {
 	u := a.mon.Usage(d, n)
-	s := Spent{Range: d, Since: u.Since, ByRoute: map[string]int64{}, Blocked: u.Blocked, Failed: u.Failed}
+	s := Spent{Range: d, Since: u.Since, ByRoute: map[string]int64{}, Unsorted: u.Missed, Blocked: u.Blocked, Failed: u.Failed}
 	for g, v := range u.Groups {
 		if id := a.routeOfGroup(g, "x"); id != "" {
 			s.ByRoute[id] += v

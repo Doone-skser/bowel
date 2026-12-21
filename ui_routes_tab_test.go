@@ -100,15 +100,15 @@ func TestRoutesTabViewingIsolation(t *testing.T) {
 }
 
 // TestRoutesRestoreBuiltinGroup verifies that deleting a built-in route group
-// reveals 恢复内置分组 in the list and restores it with one click.
+// reveals 恢复分组 in the list and restores it with one click.
 func TestRoutesRestoreBuiltinGroup(t *testing.T) {
 	u := windowFixture(t)
 	u.openRoutes("ai", "")
 	tt := ui.NewTester(u.view, 1060, 760)
 	tt.Advance(time.Second)
 
-	if tt.HasText("恢复内置分组") {
-		t.Fatalf("恢复内置分组 shown when all built-in groups exist")
+	if tt.HasText("恢复分组") {
+		t.Fatalf("恢复分组 shown when all built-in groups exist")
 	}
 
 	// Delete AI 服务.
@@ -121,10 +121,10 @@ func TestRoutesRestoreBuiltinGroup(t *testing.T) {
 	}
 	tt.Advance(300 * time.Millisecond)
 
-	if !tt.HasText("恢复内置分组") {
-		t.Fatalf("恢复内置分组 did not appear after deleting AI 服务: %q", tt.Texts())
+	if !tt.HasText("恢复分组") {
+		t.Fatalf("恢复分组 did not appear after deleting AI 服务: %q", tt.Texts())
 	}
-	choose(t, tt, "恢复内置分组", "恢复「AI 服务」")
+	choose(t, tt, "恢复分组", "恢复「AI 服务」")
 	tt.Advance(300 * time.Millisecond)
 
 	if !slices.Contains(u.shownSettings().Routing.GroupOrder(), "ai") {
@@ -133,8 +133,8 @@ func TestRoutesRestoreBuiltinGroup(t *testing.T) {
 	if u.cellSub().Peek() != "ai" {
 		t.Errorf("restored group not opened: sub=%q", u.cellSub().Peek())
 	}
-	if tt.HasText("恢复内置分组") {
-		t.Errorf("恢复内置分组 still shown after restoring all built-in groups")
+	if tt.HasText("恢复分组") {
+		t.Errorf("恢复分组 still shown after restoring all built-in groups")
 	}
 	noUntracked(t, tt)
 }

@@ -87,6 +87,7 @@ var skinsUI atomic.Pointer[UI]
 func skinsChanged() {
 	u := skinsUI.Load()
 	if u == nil || u.win == nil {
+		// Before the interface, or while 轻量模式 has let it go.
 		skins = makeSkins()
 		return
 	}

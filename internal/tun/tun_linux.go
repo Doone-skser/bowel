@@ -139,24 +139,14 @@ func checkDir(dir string) error {
 	return nil
 }
 
-// toolDirs are where the commands run as root are looked for, in the
-// order pkexec's own PATH has them.
-var toolDirs = []string{"/usr/sbin", "/usr/bin", "/sbin", "/bin"}
+// statOwner prints the current directory's owner and mode.
+const statOwner = "stat -c %u:%a ."
 
-// tool is a command's full path, or its bare name when it is in none of
-// toolDirs (pkexec's PATH is those).
-func tool(name string) string {
-	for _, d := range toolDirs {
-		p := filepath.Join(d, name)
-		if st, err := os.Stat(p); err == nil && !st.IsDir() {
-			return p
-		}
-	}
-	return name
-}
+// sumCommand prints a file's SHA-256 and its name.
+func sumCommand() string { return tool("sha256sum") }
 
-func installStep(tmp, dst string) (Step, error) {
-	st := installStepWith(tool("setcap"), tmp, dst)
+func installStep(tmp, sum, dst string) (Step, error) {
+	st := installStepWith(tool("setcap"), tmp, sum, dst)
 	rule, err := ruleStep(tmp, dst)
 	if err != nil {
 		return nil, err
@@ -166,14 +156,14 @@ func installStep(tmp, dst string) (Step, error) {
 
 // installStepWith gives the copy to root first: chown drops capabilities
 // and the setuid bit, so the rights come after it.
-func installStepWith(setcap, tmp, dst string) Step {
-	st := Step{tool("chown") + " root:root ", tmp}
+func installStepWith(setcap, tmp, sum, dst string) Step {
+	rights := tool("chown") + " root:root core && " + tool("chmod")
 	if filepath.IsAbs(setcap) {
-		st = append(st, " && "+tool("chmod")+" 0755 ", tmp, " && "+setcap+" "+fileCaps+" ", tmp)
+		rights += " 0755 core && " + setcap + " " + fileCaps + " core"
 	} else {
-		st = append(st, " && "+tool("chmod")+" 4755 ", tmp)
+		rights += " 4755 core"
 	}
-	return append(st, " && "+tool("mv")+" -f ", tmp, " ", dst)
+	return rootInstall(tmp, sum, dst, rights)
 }
 
 // shellQuote makes s one word of a POSIX shell.
@@ -235,6 +225,9 @@ func exitCode(err error) int {
 func adminError(code int, msg string, err error) error {
 	if code == 126 {
 		return ErrCanceled
+	}
+	if err := changedErr(msg); err != nil {
+		return err
 	}
 	if msg == "" {
 		msg = err.Error()

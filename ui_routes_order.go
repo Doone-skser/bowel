@@ -90,7 +90,7 @@ func (u *UI) ruleOrderNote(p *pal, s routes.Service, l routes.Rule) {
 	ui.DynamicOn(func() note {
 		o := u.routes.order.Get()
 		switch sh, hid := o.shadows[routes.ShadowKey(s.ID, l.Text)]; {
-		case l.Off || s.Off:
+		case l.Off || s.Off || s.Aside && l.Builtin:
 		case o.aheadOfDev(l):
 			return note{i18n.T("在开发者网络里，所以排在「开发者网络」前面", "Inside Developer networks, so it goes before them"), false}
 		case hid:

@@ -17,6 +17,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -50,6 +51,8 @@ func controlHolds(id string) bool {
 // to where its things are changed.
 func (u *UI) openCell(id string) {
 	switch {
+	case wideWhole(id) && u.home.layout().wide: // squeezed, it comes back whole
+		u.home.fold()
 	case id == "routes" && u.hasRoutesTab():
 		u.openRoutes("", "")
 	case id == "hero" && u.hasRoutesTab() && !ui.Untrack(u.exitOpens):
@@ -356,6 +359,10 @@ func (u *UI) controlView(p *pal, id, v string, box ui.Rect) {
 	case "hero":
 		switch v {
 		case "normal":
+			if u.home.layout().wide {
+				u.exitWide(p, box)
+				return
+			}
 			u.exitNormal(p, box)
 		case "expanded":
 			u.exitExpanded(p, box)
@@ -383,6 +390,10 @@ func (u *UI) controlView(p *pal, id, v string, box ui.Rect) {
 	case "groups":
 		switch v {
 		case "normal":
+			if u.home.layout().wide {
+				u.groupsTable(p, box, true)
+				return
+			}
 			u.groupsNormal(p, box)
 		case "expanded":
 			u.groupsExpanded(p, box)
@@ -398,6 +409,10 @@ func (u *UI) controlView(p *pal, id, v string, box ui.Rect) {
 	case "apps":
 		switch v {
 		case "normal":
+			if u.home.layout().wide {
+				u.appsWide(p, box)
+				return
+			}
 			u.appsWatch(p, box)
 		case "expanded":
 			u.appsWatchOpen(p)
@@ -407,6 +422,10 @@ func (u *UI) controlView(p *pal, id, v string, box ui.Rect) {
 	case "events":
 		switch v {
 		case "normal":
+			if u.home.layout().wide {
+				u.notesWide(p, box)
+				return
+			}
 			u.notesWatch(p, box)
 		case "expanded":
 			u.notesOpen(p)
@@ -423,7 +442,7 @@ func (u *UI) policyShort(r RouteView) string {
 	switch {
 	case r.Reject:
 		return i18n.T("拒绝", "Block")
-	case u.snap.Get().Imported != nil:
+	case u.snap.Get().byConfig(r.ID):
 		if r.Direct {
 			return i18n.T("直连", "Direct")
 		}
@@ -450,13 +469,13 @@ func (u *UI) policyShort(r RouteView) string {
 // importedChooses says whether route rid is an imported config's group whose
 // member is chosen by hand.
 func (u *UI) importedChooses(rid string) bool {
-	im := u.snap.Get().Imported
+	im := u.snap.Get().config()
 	return im != nil && slices.ContainsFunc(im.Groups, func(g GroupView) bool { return g.Route == rid && g.Selectable })
 }
 
 // policyLong is the strategy's whole name (policyTypes).
 func (u *UI) policyLong(r RouteView) string {
-	if r.Reject || u.snap.Get().Imported != nil || !routes.ChoosesExit(r.ID) {
+	if r.Reject || u.snap.Get().byConfig(r.ID) || !routes.ChoosesExit(r.ID) {
 		if r.Reject {
 			return i18n.T("拒绝连接", "Block connections")
 		}
@@ -476,7 +495,7 @@ func (u *UI) policyLong(r RouteView) string {
 
 // picks says whether group r's node or strategy is chosen in the drawer.
 func (u *UI) picks(r RouteView) bool {
-	if u.snap.Get().Imported != nil {
+	if u.snap.Get().byConfig(r.ID) {
 		return !r.Direct
 	}
 	return routes.ChoosesExit(r.ID)
@@ -511,7 +530,8 @@ func (u *UI) exitNormal(p *pal, box ui.Rect) {
 		u.exitHead(p)
 		// The whole line, the flag, and the name, opens the cell, or the
 		// drawer where there is no other group to show.
-		leads := func() bool { return u.exitOpens() || u.flowPicks(now.Get().mode, now.Get().rid) }
+		wide := u.home.layout().wide // its nodes are under it
+		leads := func() bool { return !wide && u.exitOpens() || !wide && u.flowPicks(now.Get().mode, now.Get().rid) }
 		line := ui.ButtonBase().Key("flow-node").Group().Style(s.Direction(s.Horizontal), s.Gap(12), s.Align(s.Baseline), s.Margin(tight(8, 14), -8, 0, -8), s.Padding(2, 8), s.Radius(p.r(radiusBox)), s.MinWidth(0),
 			s.When(leads, s.Hover(s.Background(p.hover)), s.Pressed(s.Background(p.hair2))),
 			s.Cursor(s.CursorPointer)).
@@ -571,7 +591,7 @@ func (u *UI) exitNormal(p *pal, box ui.Rect) {
 			ui.DynamicOn(func() flowHeadLook {
 				n := now.Get()
 				r := u.route(n.rid)
-				return flowHeadLook{n.rid, n.mode, n.nodes, n.imported, u.picks(r), u.policyLong(r)}
+				return flowHeadLook{n.rid, n.mode, n.nodes, u.snap.Get().byConfig(n.rid), u.picks(r), u.policyLong(r)}
 			}, func(l flowHeadLook) { u.flowButtons(p, l) })
 		})
 	}
@@ -619,7 +639,7 @@ func (u *UI) exitHead(p *pal) {
 			if l.rid != "" {
 				swatch(p.routeColor(l.rid), 8).Style(s.NoShrink(true))
 			}
-			if l.opens {
+			if l.opens && !u.home.layout().wide {
 				boardKicker(p, "exit", l.label, false)
 				return
 			}
@@ -915,7 +935,9 @@ func (u *UI) flowButtons(p *pal, l flowHeadLook) {
 			u.cellTab().Set("rules")
 		})
 	default:
-		pill(p, i18n.T("换节点", "Change node"), true).Key("change").OnClick(func() { u.openDrawer(l.rid) })
+		if !u.home.layout().wide { // its nodes are in sight
+			pill(p, i18n.T("换节点", "Change node"), true).Key("change").OnClick(func() { u.openDrawer(l.rid) })
+		}
 		if l.imported {
 			return
 		}
@@ -1213,6 +1235,14 @@ const (
 	flowTodayW  = 96
 )
 
+// flowToday is flowTodayW, or with large text what its words take.
+func flowToday(p *pal) float32 {
+	if p.largeText {
+		return flowTodayW + 22
+	}
+	return flowTodayW
+}
+
 // flowCols are which of the table's columns there is room for.
 type flowCols struct{ policy, conns bool }
 
@@ -1333,7 +1363,7 @@ func (u *UI) groupsRow(p *pal, rs *ui.Store[routeRowItem], cols flowCols) {
 	}
 	pick := func() bool { return u.picks(u.route(rid)) && len(u.snap.Get().Nodes) > 0 }
 	openDrawer := func() {
-		if ui.Untrack(pick) {
+		if ui.Untrack(pick) && !u.home.layout().wide { // there its nodes show beside the table
 			u.openDrawer(rid)
 			return
 		}
@@ -1381,7 +1411,7 @@ func (u *UI) groupsRow(p *pal, rs *ui.Store[routeRowItem], cols flowCols) {
 			}
 			return "—"
 		})
-		ui.Column().Style(s.Width(flowTodayW), s.NoShrink(true), s.Gap(4), s.Align(s.End)).Children(func() {
+		ui.Column().Style(s.Width(flowToday(p)), s.NoShrink(true), s.Gap(4), s.Align(s.End)).Children(func() {
 			ui.Text(func() string {
 				if reject() {
 					return fmt.Sprintf(i18n.T("拦截 %d 次", "Blocked %d×"), u.tick.Get().Blocked)
@@ -1406,9 +1436,17 @@ func (u *UI) groupsRow(p *pal, rs *ui.Store[routeRowItem], cols flowCols) {
 
 // groupsExpanded is 分组出口 open: every group in a table, with what goes
 // through each.
-func (u *UI) groupsExpanded(p *pal, box ui.Rect) {
+func (u *UI) groupsExpanded(p *pal, box ui.Rect) { u.groupsTable(p, box, false) }
+
+// groupsTable is the table, as the open cell has it or, wide, as a large
+// window's board does, which has no way back to show.
+func (u *UI) groupsTable(p *pal, box ui.Rect, wide bool) {
 	cols := flowColsFor(box.W)
-	u.detailHead(p, "groups", groupsWord(), func() {
+	head := func(title func()) { u.detailHead(p, "groups", groupsWord(), title, nil) }
+	if wide {
+		head = func(func()) { u.groupsWideHead(p) }
+	}
+	head(func() {
 		ui.DynamicOn(func() string { return u.snap.Get().Mode }, func(m string) {
 			t := fmt.Sprintf(i18n.T("%d 个分组", "%d groups"), len(u.snap.Peek().Routes))
 			switch m {
@@ -1419,7 +1457,7 @@ func (u *UI) groupsExpanded(p *pal, box ui.Rect) {
 			}
 			detailTitle(p, t)
 		})
-	}, nil)
+	})
 	ui.Row().Key("flow-cols").Style(s.Gap(10), s.Padding(8, paneX, 6, paneX), s.Align(s.Center), ruleB(p), s.BorderColor(p.hair)).Children(func() {
 		col := func(w float32, name string, end bool) {
 			t := tableHeadText(p, name, p.mute)
@@ -1449,7 +1487,7 @@ func (u *UI) groupsExpanded(p *pal, box ui.Rect) {
 			col(flowConnsW, i18n.T("连接", "Conns"), true)
 		}
 		col(flowRateW, i18n.T("速度", "Speed"), true)
-		col(flowTodayW, i18n.T("今日", "Today"), true)
+		col(flowToday(p), i18n.T("今日", "Today"), true)
 	})
 	ui.ScrollView().Key("flow-table").Style(s.Grow(1), s.Basis(0), s.MinHeight(0)).Children(func() {
 		ui.ForStore(func() []routeRowItem { return u.routeRows(p, box.W-2*paneX, 0, true, false) }, func(r routeRowItem) string { return r.rid }, func(rs *ui.Store[routeRowItem]) {
@@ -1719,6 +1757,9 @@ func (u *UI) modeSay() string {
 	}
 	if sn.Imported != nil {
 		return fmt.Sprintf(i18n.T("按导入配置「%s」的规则分流", "By the rules of the imported config %s"), sn.Imported.Name)
+	}
+	if sn.Below != nil {
+		return fmt.Sprintf(i18n.T("先按你的规则分流，其余按「%s」的规则", "Your rules first, then those of %s"), sn.Below.Name)
 	}
 	return fmt.Sprintf(i18n.T("按 %d 条规则分到各组，其余使用「其他流量」", "%d rules send traffic to the groups, the rest is Other's"), sn.RuleCount)
 }
@@ -2599,6 +2640,9 @@ func (u *UI) toldApart(rid string) string {
 	return routes.Default
 }
 
+// unsortedBar is the id, no group's, of what barColors knows no group for.
+const unsortedBar = ""
+
 // barColors are the groups the bars of a second stack, from the bottom up,
 // and the color of each. On 总控 the group shown alone is at the bottom and
 // the rest are faint; where the groups are not told apart, what is no
@@ -2610,9 +2654,30 @@ func (u *UI) barColors(p *pal, t Tick) ([]string, func(string) s.Color, map[stri
 			order = append(order, r.ID)
 		}
 	}
-	col := func(id string) s.Color { return p.routeColor(id).Alpha(.85) }
+	// What no group is known for goes on top, in grey, so that a bar is as
+	// tall as the speed says.
+	colorOf := func(id string, a float32) s.Color {
+		if id == unsortedBar {
+			return p.faint.Alpha(a)
+		}
+		return p.routeColor(id).Alpha(a)
+	}
+	col := func(id string) s.Color { return colorOf(id, .85) }
+	sorted := func() map[string]int64 {
+		by, left := maps.Clone(t.ByRoute), t.Down
+		for _, v := range t.ByRoute {
+			left -= v
+		}
+		if left > 0 {
+			if by == nil {
+				by = map[string]int64{}
+			}
+			by[unsortedBar] = left
+		}
+		return by
+	}
 	if !u.hasRoutesTab() {
-		return order, col, t.ByRoute
+		return append(order, unsortedBar), col, sorted()
 	}
 	if mode := u.snap.Peek().Mode; mode != "rule" {
 		rest := routes.Default
@@ -2629,14 +2694,15 @@ func (u *UI) barColors(p *pal, t Tick) ([]string, func(string) s.Color, map[stri
 		by[rest] += max(0, left)
 		return order, col, by
 	}
+	order = append(order, unsortedBar)
 	if one := ui.Untrack(u.focused); one != "" {
 		order = append([]string{one}, slices.DeleteFunc(order, func(id string) bool { return id == one })...)
 		return order, func(id string) s.Color {
 			if id != one {
-				return p.routeColor(id).Alpha(.18)
+				return colorOf(id, .18)
 			}
-			return p.routeColor(id).Alpha(.9)
-		}, t.ByRoute
+			return colorOf(id, .9)
+		}, sorted()
 	}
-	return order, col, t.ByRoute
+	return order, col, sorted()
 }

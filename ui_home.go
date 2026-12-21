@@ -101,6 +101,7 @@ type homeUI struct {
 	// has come in, 0 to 1 (slideIn).
 	listIn float32
 	hist   *ui.Signal[[]Tick] // the last 90 seconds
+	plain  *ui.Signal[bool]   // a large window keeps the small one's board
 	// focus is the group 总控's right side shows alone, "" for all of
 	// them (ui_control.go).
 	focus *ui.Signal[string]
@@ -122,6 +123,7 @@ func newHomeUI() homeUI {
 		targetsOpen: ui.NewSignal(false), targetsNew: ui.NewSignal(""), targetsErr: ui.NewSignal(""),
 		bwOpen: ui.NewSignal(false), devOpen: ui.NewSignal(false),
 		paused: ui.NewSignalFunc[[]Event](nil, nil),
+		plain:  ui.NewSignal(false),
 		hist:   ui.NewSignalFunc[[]Tick](nil, nil),
 		focus:  ui.NewSignal(""), evAll: ui.NewSignal(0),
 		colScroll: ui.NewScrollState(), colY: ui.NewSignal[float32](0),
@@ -467,6 +469,8 @@ type boardLayout struct {
 	// are 总控's (ui_control.go), the desktop's.
 	ids     [nCells]string
 	control bool
+	// wide: 总控 as a large window has it (ui_wide.go).
+	wide bool
 }
 
 // layBoard lays the board out at w×hh with cell x open ("" for none); in
@@ -474,7 +478,11 @@ type boardLayout struct {
 // the page's size, the others staying as they are under it.
 func (u *UI) layBoard(w, hh float32, x string, colY float32) boardLayout {
 	if u.hasRoutesTab() {
-		return layControl(w, hh, x, colY, u.shownSettings().LargeText)
+		l := layControl(w, hh, x, colY, u.shownSettings().LargeText)
+		if u.wideBoard(w, hh) {
+			l.layWide(len(u.snap.Get().Routes), x, u.shownSettings().LargeText)
+		}
+		return l
 	}
 	l := boardLayout{w: w, h: hh, contentH: hh, short: hh < shortBoard}
 	for i, cl := range cells {
@@ -532,6 +540,12 @@ func (u *UI) homePage(p *pal) {
 			return
 		}
 		if l := h.layout(); !slices.Contains(l.ids[:], x) || l.control && !controlOpens(x) {
+			c.Post(h.fold)
+		}
+	})
+	// Opened in a small window that was then made large, where it is whole.
+	ui.Watch(func() bool { return wideWhole(h.x.Get()) && h.board != nil && h.board.Get().wide }, func(whole, _ bool) {
+		if whole {
 			c.Post(h.fold)
 		}
 	})
@@ -664,6 +678,8 @@ func (u *UI) cell(p *pal, i int, id string, lay *ui.Memo[boardLayout]) {
 		switch x := h.x.Get(); {
 		case x == id:
 			return "expanded"
+		case lay.Get().wide && lay.Get().stays(i): // the open one took none of its room
+			return "normal"
 		case x != "" && (!lay.Get().column || lay.Get().control): // in the column, the open one covers the others
 			return "compact"
 		}
@@ -685,8 +701,12 @@ func (u *UI) cell(p *pal, i int, id string, lay *ui.Memo[boardLayout]) {
 		}),
 		ui.Animate(&ui.Transition{Animation: motion, Colors: true, Position: true, Size: true})).
 		FocusRingOffset(-3) // inside: the board clips what goes past a cell, and Tab's ring on a cell showed nowhere
+	// All it has is in sight already, in a large window: nothing to open.
+	whole := func() bool { l := lay.Get(); return l.wide && wideWhole(id) && l.stays(i) }
+	e.Style(style.When(whole, style.Hover(style.Background(paper)), style.Cursor(style.CursorDefault)))
 	e.OnClick(func() {
 		switch {
+		case ui.Untrack(whole):
 		case h.x.Peek() != id:
 			u.openCell(id)
 		case id != "routes":
@@ -1678,7 +1698,7 @@ func (u *UI) heroChoices() []RouteView {
 	var def, rest []RouteView
 	for _, r := range s.Routes {
 		switch {
-		case r.Direct && (!routes.ChoosesExit(r.ID) || s.Imported != nil):
+		case r.Direct && (!routes.ChoosesExit(r.ID) || s.byConfig(r.ID)):
 			// 直连, 拦截: nothing to watch or change
 		case r.ID == routes.Default:
 			def = append(def, r)
@@ -1780,10 +1800,16 @@ func stabilityBars(p *pal, hist []int, w, h float32) ui.Element {
 
 // stabilityDots is a node's recent tests as dots, oldest first, each in
 // its delay's color, a failure in the signal's; none tested, nothing.
+const stabilityDot, stabilityGap = 5, 3
+
+// stabilityDotsW is how wide stabilityDots draws hist.
+func stabilityDotsW(hist []int) float32 {
+	return float32(max(len(hist), 1))*(stabilityDot+stabilityGap) - stabilityGap
+}
+
 func stabilityDots(p *pal, hist []int) ui.Element {
-	const d, gap = 5, 3
-	n := len(hist)
-	return ui.Box().Style(style.Width(float32(max(n, 1))*(d+gap)-gap), style.Height(d), style.NoShrink(true)).AccessHidden(true).Draw(func(pt *ui.Painter, r ui.Rect) {
+	const d, gap = stabilityDot, stabilityGap
+	return ui.Box().Style(style.Width(stabilityDotsW(hist)), style.Height(d), style.NoShrink(true)).AccessHidden(true).Draw(func(pt *ui.Painter, r ui.Rect) {
 		for i, ms := range hist {
 			col := p.signal
 			if ms > 0 {
@@ -1948,7 +1974,7 @@ func (u *UI) goneNodes(q routes.Policy) []string {
 func (u *UI) nodePicker(p *pal, rid string, w float32, lead func(), seePage string) {
 	h := &u.home
 	phone := u.shell == "phone"
-	ui.DynamicOn(func() bool { return u.snap.Get().Imported != nil }, func(imported bool) {
+	ui.DynamicOn(func() bool { return u.snap.Get().byConfig(rid) }, func(imported bool) {
 		if imported {
 			u.groupPicker(p, u.snap.Peek().route(rid))
 			return
@@ -2306,7 +2332,11 @@ func (u *UI) pickNotes(p *pal, rid string) {
 func (u *UI) pickCols(p *pal, it pickRow) {
 	h := &u.home
 	// The head's background, the detail's sheet, hides the rows it pins over.
-	tableHeadRule(ui.Row().Key("\x00cols").Style(style.Gap(nodeGap), style.Padding(7, nodeX(), 5, nodeX()), style.Align(style.Center), style.Background(p.sheet)), p).Children(func() {
+	ground := p.sheet
+	if ui.Untrack(func() bool { return u.onPage("home") }) && h.layout().wide { // under 当前出口, on the board
+		ground = p.paper
+	}
+	tableHeadRule(ui.Row().Key("\x00cols").Style(style.Gap(nodeGap), style.Padding(7, nodeX(), 5, nodeX()), style.Align(style.Center), style.Background(ground)), p).Children(func() {
 		columnHead := func(key, s, tip string, start bool) {
 			b := tableSortHead(p, "sort"+key, s, it.sortBy == key, start, start, !start, func() { h.setNodeSort(key) }).Style(style.NoShrink(true))
 			if !start {
@@ -2494,7 +2524,11 @@ func pickCells(p *pal, it pickRow) {
 	})
 	// Ping, with the recent tests as dots under it: one column, not
 	// two, so the name keeps the room.
-	ui.Column().Style(style.Width(nodeColW), style.NoShrink(true), style.Gap(4), style.Align(style.End)).Children(func() {
+	dots := float32(nodeColW)
+	if !it.testing { // as many as there are, clear of the line before them
+		dots = max(dots, stabilityDotsW(n.History))
+	}
+	ui.Column().Style(style.Width(dots), style.NoShrink(true), style.Gap(4), style.Align(style.End)).Children(func() {
 		ui.Text(fmtMs(n.Ping, n.Ping > 0)).Style(style.FontSize(textMeta), style.FontFeatures("tnum"), style.Width(nodeColW), style.NoWrap(true), style.TextAlign(style.End), style.TextColor(delayColor(p, n.Ping, n.Ping > 0)))
 		if it.testing {
 			ui.Box().Style(style.Width(36), style.Height(5), style.Radius(p.r(radiusPill)), style.Background(sub.Alpha(.2)))
@@ -3109,7 +3143,7 @@ func (u *UI) routeRows(p *pal, w, h float32, short, phone bool) []routeRowItem {
 	for i, r := range shown {
 		rid := r.ID
 		it := routeRowItem{kind: "route", rid: rid, name: r.Name, nameW: nameW, cut: widths[i] > nameW,
-			opens:  !r.Direct || routes.ChoosesExit(rid) && s.Imported == nil,
+			opens:  !r.Direct || routes.ChoosesExit(rid) && !s.byConfig(rid),
 			policy: u.policyShort(r), dim: !u.inMode(rid), locked: r.Locked, anyLocked: anyLocked, busy: u.pending("node:" + rid)}
 		it.exit, it.delay = i18n.T("直接连接", "Direct"), i18n.T("国内 · 局域网", "Domestic · LAN")
 		if r.Reject {
@@ -3120,7 +3154,7 @@ func (u *UI) routeRows(p *pal, w, h float32, short, phone bool) []routeRowItem {
 			it.node, it.hasNode = n.On(rid), true
 			it.exit, it.delay = it.node.Display, fmtDelay(it.node)
 			it.delayShared = it.node.Tested && !p.timedOut(it.node.Delay, it.node.Tested)
-		} else if r.Direct && routes.ChoosesExit(rid) && s.Imported == nil {
+		} else if r.Direct && routes.ChoosesExit(rid) && !s.byConfig(rid) {
 			it.delay = "—" // direct by choice, whatever it holds
 		} else if !r.Direct && r.Locked {
 			it.exit, it.delay = u.exitWord(r), "" // refused, where another group goes direct

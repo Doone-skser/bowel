@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -78,7 +79,7 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 		}
 		b, _ := io.ReadAll(resp.Body)
 		if json.Unmarshal(b, &e) == nil && e.Message != "" {
-			return fmt.Errorf("mihomo: %s", e.Message)
+			return &apiError{e.Message}
 		}
 		return fmt.Errorf("mihomo: %s %s: %s", method, path, resp.Status)
 	}
@@ -88,6 +89,12 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 	}
 	return json.NewDecoder(resp.Body).Decode(out)
 }
+
+// apiError is what the core said of a request it refused or failed; any
+// other error of do means there was no answer from the core itself.
+type apiError struct{ msg string }
+
+func (e *apiError) Error() string { return "mihomo: " + e.msg }
 
 // Version is the answer of GET /version.
 type Version struct {
@@ -435,6 +442,76 @@ func (c *Client) LookupIP(ctx context.Context, host string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("mihomo: no address for %s", host)
+}
+
+// NameResult is what a lookup by the core's resolver came to.
+type NameResult int
+
+const (
+	NameUnknown  NameResult = iota // the core could not be asked
+	NameFound                      // the name has an address the core uses
+	NameMissing                    // a server answered, with no such address
+	NameNoAnswer                   // no server answered, or only with a failure
+)
+
+// ResolveName looks host up as the core does for a connection: both address
+// families while the core has IPv6 on, IPv4 alone otherwise. A lookup that
+// outlasts ctx's deadline had no answer. It asks the core's main resolver,
+// the only one /dns/query reaches: that is the one for the nodes' own names
+// only while the config gives them no proxy-server-nameserver. The core's
+// hosts, which come before any server, are not looked at.
+func (c *Client) ResolveName(ctx context.Context, host string) NameResult {
+	cfg, err := c.Config(ctx)
+	if err != nil {
+		return NameUnknown
+	}
+	if !cfg.IPv6 {
+		return c.resolveType(ctx, host, "A", 1)
+	}
+	v6 := make(chan NameResult, 1)
+	go func() { v6 <- c.resolveType(ctx, host, "AAAA", 28) }()
+	v4 := c.resolveType(ctx, host, "A", 1)
+	if v4 == NameFound {
+		return v4
+	}
+	six := <-v6
+	switch {
+	case six == NameFound:
+		return six
+	case v4 == NameUnknown || six == NameUnknown:
+		return NameUnknown
+	case v4 == NameNoAnswer || six == NameNoAnswer:
+		return NameNoAnswer
+	}
+	return NameMissing
+}
+
+func (c *Client) resolveType(ctx context.Context, host, name string, number int) NameResult {
+	var v struct {
+		Answer []struct {
+			Type int `json:"type"`
+		} `json:"Answer"`
+	}
+	q := url.Values{"name": {host}, "type": {name}}
+	err := c.do(ctx, http.MethodGet, "/dns/query?"+q.Encode(), nil, &v)
+	var said *apiError
+	switch {
+	case errors.As(err, &said):
+		if said.msg == "DNS section is disabled" {
+			return NameUnknown
+		}
+		return NameNoAnswer
+	case errors.Is(err, context.DeadlineExceeded):
+		return NameNoAnswer
+	case err != nil:
+		return NameUnknown
+	}
+	for _, a := range v.Answer {
+		if a.Type == number { // not a CNAME on the way there
+			return NameFound
+		}
+	}
+	return NameMissing
 }
 
 // FlushFakeIP forgets the fake-ip mappings.

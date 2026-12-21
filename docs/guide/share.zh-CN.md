@@ -36,10 +36,23 @@
 | `clash://install-config?url=<订阅链接>` | `url` 参数 |
 | `clashx://`、`clash-meta://`、`mihomo://`、`stash://`、`clashmi://`、`flclash://`，带 `?url=` | `url` 参数 |
 | `sub://<Base64 编码的订阅链接>#名字`（Shadowrocket） | 解码后的链接 |
+| `loon://import?nodelist=<订阅链接>`（Loon） | `nodelist` 参数 |
+| `loon://import?rules=<规则集链接>`（Loon） | `rules` 参数，作为[规则集](routes.zh-CN.md)导入 |
 
-点网页上的这类链接不会打开 Bowel：Bowel 不注册 `clash://` 这些协议，免得和装着的其他 Clash 客户端抢。要从网页一键添加，用下面的 `bowel://` 链接。
+Loon 的链接需要 0.5.8 之后的版本，其他的需要 0.4.12 之后的版本；更早的版本里，把 `url=` 后面的部分（URL 解码之后）粘贴进去。
 
-这两项需要 0.4.12 之后的版本；更早的版本里，把 `url=` 后面的部分（URL 解码之后）粘贴进去。
+Loon 链接的网页形式 `https://www.nsloon.com/openloon/import?…` 也认得。规则集属于某个路由组，把链接粘贴到那里的「导入规则集」。在「提供商」里粘贴或扫到它时，Bowel 会转到路由组，接着打开的「导入规则集」里已经填好链接。Loon 的其他链接（插件、整份配置、开关 Loon 等）Bowel 不支持，会说明它是什么，什么也不改。只返回 Loon 自己节点格式的订阅也读不了，请换用服务商的 Clash 或 mihomo 链接。
+
+### 点网页上的 clash:// 链接
+
+一开始，点网页上的这类链接不会打开 Bowel：`clash://` 是各个 Clash 客户端共用的，你装着的另一个可能正在用。要让 Bowel 接收，在「设置 › 通用」里打开**用 Bowel 打开 clash:// 链接**（Windows、macOS 和 Linux，0.5.8 之后的版本）。
+
+- 只接收 `clash://install-config?url=<订阅链接>`。和 `bowel://` 链接一样先问你，点「添加」之前什么都不下载、不添加。链接里带 `name` 时，确认窗口会写出来，添加后就用这个名字。
+- 很多网站只有 `http://` 地址，所以也接收，这时确认窗口会写明地址没有加密。带用户名或密码的地址不接收。
+- 开关显示的是系统现在的情况。以后别的客户端接管了这种链接，开关会变成关，并写明是哪一个；Bowel 不会自己抢回来。再次打开就能换回 Bowel。
+- 关闭后，链接会还给原来的应用。那个应用已经不在时，macOS 会交给另一个能打开它的应用；一个都没有时，在 Mac 上点这种链接仍会打开 Bowel，它只说明没有接收，不添加任何东西。
+
+`clashx://`、`stash://`、`loon://` 等其他链接只能粘贴或扫码，Bowel 从不注册它们。
 
 ## bowel:// 链接
 
@@ -58,8 +71,6 @@ bowel://add-provider?url=<订阅链接>
 bowel://add-pack?url=<服务包链接>
 ```
 
-打开 Bowel 导入服务包（一组网站规则、规则集和应用），规矩和 `add-provider` 一样：只接收 `https://`，不能带用户名或密码，在导入面板上确认之前什么都不加，面板会写明这个包要拿走什么。见[服务包](routes.zh-CN.md#服务包)。
-
-已经商定、还没有做的：在设置里让 Bowel 也接收 `clash://install-config`，默认不接收。
+打开 Bowel 导入服务包（一组网站规则、规则集和应用），规矩和 `add-provider` 一样：只接收 `https://`，不能带用户名或密码，在导入面板上确认之前什么都不加，面板会写明这个包要拿走什么。见[服务包](routes.zh-CN.md#服务包)。指向 `bowel.dev/packs/` 服务包库里的包的链接，会核对签名后导入服务包库现在的版本，不管链接里写的是哪个版本。
 
 对格式有想法，在 GitHub 上[提 issue](https://github.com/21stware/bowel/issues)。

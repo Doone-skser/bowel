@@ -108,32 +108,21 @@ func (d *darwin) SetForwarding(on bool) error {
 	return nil
 }
 
-// prepareSteps installs the rule written at tmp: it goes beside the
-// others under a name sudo skips (it has a dot), is checked there, where
-// no one but root can change it any more, and only then takes its name.
-func prepareSteps(tmp, dst string) []tun.Step {
+// prepareSteps writes the rule, whose text is in the command itself: a file
+// of the user's could be changed while the prompt is open. It goes beside
+// the others under a name sudo skips (it has a dot), is checked there,
+// where no one but root can change it, and only then takes its name.
+func prepareSteps(rule, dst string) []tun.Step {
 	stage := filepath.Join(filepath.Dir(dst), "."+filepath.Base(dst)+".new")
 	return []tun.Step{
-		{"/usr/bin/install -o root -g wheel -m 0440 ", tmp, " ", stage},
+		tun.WriteStep(stage, rule, "root:wheel", "0440"),
 		{"/usr/sbin/visudo -cqf ", stage},
 		{"/bin/mv -f ", stage, " ", dst},
 	}
 }
 
 func (d *darwin) Prepare(prompt string, before ...tun.Step) error {
-	f, err := os.CreateTemp("", "bowel-gateway-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	_, err = f.WriteString(rule(d.uid))
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		return err
-	}
-	steps := append(append([]tun.Step{}, before...), prepareSteps(f.Name(), d.rulePath())...)
+	steps := append(append([]tun.Step{}, before...), prepareSteps(rule(d.uid), d.rulePath())...)
 	if err := tun.Admin(prompt, steps...); err != nil {
 		return err
 	}

@@ -46,10 +46,10 @@ func (*Backend) NewTray(string, platform.TrayHandler) (platform.Tray, error) {
 	return nil, errUnsupported
 }
 func (*Backend) RegisterHotkey(int, string, platform.HotkeyOptions) error { return errUnsupported }
-func (*Backend) UnregisterHotkey(int)                     {}
-func (*Backend) NotificationsSupported() bool             { return false }
-func (*Backend) WebViewAvailable() bool                   { return false }
-func (*Backend) RemoveNotification(string)                {}
+func (*Backend) UnregisterHotkey(int)                                     {}
+func (*Backend) NotificationsSupported() bool                             { return false }
+func (*Backend) WebViewAvailable() bool                                   { return false }
+func (*Backend) RemoveNotification(string)                                {}
 
 func (*Backend) ShowNotification(_ *platform.Notification, done func(error)) {
 	done(errUnsupported)
@@ -83,6 +83,8 @@ func (App) Package() (platform.PackageInfo, bool)             { return platform.
 func (App) RegisterURLScheme(string, string, string) error    { return errUnsupported }
 func (App) UnregisterURLScheme(string, string, string) error  { return errUnsupported }
 func (App) IsURLSchemeRegistered(string, string, string) bool { return false }
+func (App) URLSchemeHandler(string) (handler, name string)    { return "", "" }
+func (App) SetURLSchemeHandler(string, string) error          { return errUnsupported }
 func (App) SetOpenAtLogin(bool, string, string, string) error { return errUnsupported }
 func (App) OpenAtLogin(string, string, string) bool           { return false }
 func (App) OpenedAtLogin() bool                               { return false }

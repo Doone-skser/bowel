@@ -45,7 +45,7 @@ func TestDesktopFontSize(t *testing.T) {
 				box(home, "设置", sz[0], sz[1]),
 				box(look, "外观", sz[2], sz[3]),
 				box(look, "100%", sz[2], sz[3]),
-				box(home, "换节点", sz[0], sz[1]),
+				box(home, "策略", sz[0], sz[1]), // 换节点 is not on a large window's board
 				box(home, "规则", sz[0], sz[1]),
 			}
 			box(look, "125%", sz[2], sz[3])
@@ -75,7 +75,7 @@ func TestDesktopFontSize(t *testing.T) {
 			if u.home.x.Peek() != "" || u.page.Peek() != "home" {
 				t.Fatal("rule click left the board")
 			}
-			click(home, "换节点")
+			click(home, "节点策略 自动最快")
 			if !u.drawer.open.Peek() || !home.HasText("选定节点") {
 				t.Fatal("node picker not open")
 			}

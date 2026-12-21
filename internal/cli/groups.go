@@ -68,8 +68,9 @@ type groupsAnswer struct {
 	Created string `json:"created"`
 	Changed *bool  `json:"changed"`
 	Routing struct {
-		Source string `json:"source"`
-		Name   string `json:"name"`
+		Source   string `json:"source"`
+		Name     string `json:"name"`
+		WithMine bool   `json:"merge"`
 	} `json:"routing"`
 }
 
@@ -101,11 +102,12 @@ func groupCommands() []*Command {
 			Examples: []string{`bowel route rename media "Video"`}, Run: runRouteRename},
 		{Name: "remove", Aliases: []string{"rm"}, Args: i18n.T("<路由>", "<route>"), Min: 1, Max: 1,
 			Flags: []Flag{{Name: "to", Kind: "string", Help: words{"接收它的服务和规则的路由组（默认 default）", "The group that takes its services and rules (default: default)"}},
-				{Name: "drop-rules", Kind: "bool", Help: words{"连同我加的规则和服务一起删除，只把内置服务交出去", "Delete my rules and services in it too; only its built-in services move"}}},
+				{Name: "drop-rules", Kind: "bool", Help: words{"连同我加的规则和服务一起删除，只把内置服务交出去", "Delete my rules and services in it too; only its built-in services move"}},
+				{Name: "delete-pack", Kind: "bool", Help: words{"它来自分组包时，连同分组包和包里的服务一起删除", "When it came with a group pack, delete the pack and its services too"}}},
 			Short:    words{"删除路由组，它的服务和规则交给另一个", "Delete a route group; its services and rules go to another"},
 			Examples: []string{"bowel route remove Netflix", "bowel route remove Netflix --to media", "bowel route remove work --drop-rules"}, Run: runRouteRemove},
 		{Name: "restore", Args: i18n.T("[路由]", "[route]"), Max: 1,
-			Short:    words{"恢复删掉的内置路由组（ai、media、dev）和它的内置服务；不写路由时列出能恢复的", "Bring back a deleted built-in route group (ai, media, dev) with its built-in services; with no route, list the ones that can come back"},
+			Short:    words{"恢复删掉的路由组（ai、media、dev 和分组包的分组）和它的服务；不写路由时列出能恢复的", "Bring back a deleted route group (ai, media, dev, or a group pack's) with its services; with no route, list the ones that can come back"},
 			Examples: []string{"bowel route restore", "bowel route restore media"}, Run: runRouteRestore},
 		{Name: "move", Args: i18n.T("<路由>", "<route>"), Min: 1, Max: 1, Flags: place,
 			Short:    words{"调整路由组的顺序：从上到下匹配，排在前面的先接走流量", "Reorder the route groups: they are tried from the top, and the one above takes the traffic first"},
@@ -154,7 +156,8 @@ func groupCommands() []*Command {
 func routingCommand() *Command {
 	return &Command{Name: "routing", Args: i18n.T("[bowel|<Provider>]", "[bowel|<provider>]"), Max: 1,
 		Short:    words{"查看或切换使用谁的路由：Bowel 自己的路由组和规则，或某个 Provider 配置自带的", "Show or choose whose routing is used: Bowel's own route groups and rules, or those a Provider's config has"},
-		Examples: []string{"bowel routing", "bowel routing a1b2c3", "bowel routing bowel"}, Run: runRouting}
+		Examples: []string{"bowel routing", "bowel routing a1b2c3", "bowel routing a1b2c3 --merge", "bowel routing bowel"},
+		Flags:    []Flag{{Name: "merge", Kind: "bool", Help: words{"合并：保留我的规则，没命中的按它的走", "Merge: keep my rules, and use its for what they do not match"}}}, Run: runRouting}
 }
 
 // listArg reads a list as typed: a JSON list, or names separated by
@@ -454,6 +457,9 @@ func runRouteRemove(c *Ctx) error {
 	if drop {
 		args["drop_rules"] = true
 	}
+	if c.has("delete-pack") {
+		args["delete_pack"] = true
+	}
 	var out struct {
 		MovedTo  string `json:"movedTo"`
 		Rules    int    `json:"droppedRules"`
@@ -479,7 +485,7 @@ func runRouteRestore(c *Ctx) error {
 			return err
 		}
 		if len(out.Restorable) == 0 {
-			c.done(raw, i18n.T("没有可以恢复的内置路由组", "No built-in route group to restore"))
+			c.done(raw, i18n.T("没有可以恢复的路由组", "No route group to restore"))
 			return nil
 		}
 		var names []string
@@ -496,7 +502,7 @@ func runRouteRestore(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	c.done(raw, fmt.Sprintf(i18n.T("已恢复路由组 %s 和它的内置服务", "Restored route group %s with its built-in services"), out.Restored))
+	c.done(raw, fmt.Sprintf(i18n.T("已恢复路由组 %s 和它的服务", "Restored route group %s with its services"), out.Restored))
 	return nil
 }
 
@@ -697,13 +703,18 @@ func runRouting(c *Ctx) error {
 			Imported *struct {
 				Provider string `json:"provider"`
 			} `json:"imported"`
+			Below *struct {
+				Provider string `json:"provider"`
+			} `json:"below"`
 		}
 		if _, err := c.get("list_routes", nil, &out); err != nil {
 			return err
 		}
-		v := map[string]string{"source": "bowel", "name": "bowel"}
+		v := map[string]any{"source": "bowel", "name": "bowel"}
 		if out.Imported != nil {
-			v = map[string]string{"source": "provider", "name": out.Imported.Provider}
+			v = map[string]any{"source": "provider", "name": out.Imported.Provider}
+		} else if out.Below != nil {
+			v = map[string]any{"source": "provider", "name": out.Below.Provider, "merge": true}
 		}
 		if c.json {
 			b, _ := json.Marshal(map[string]any{"routing": v})
@@ -712,18 +723,28 @@ func runRouting(c *Ctx) error {
 		}
 		if out.Imported != nil {
 			fmt.Fprintf(c.out, i18n.T("正在使用 %s 配置自带的路由组和规则", "Using the route groups and rules of %s's config")+"\n", out.Imported.Provider)
+		} else if out.Below != nil {
+			fmt.Fprintf(c.out, i18n.T("先用你的规则，没命中的按 %s 配置的规则", "Using your rules first, then those of %s's config")+"\n", out.Below.Provider)
 		} else {
 			fmt.Fprintln(c.out, i18n.T("正在使用 Bowel 自己的路由组和规则", "Using Bowel's own route groups and rules"))
 		}
 		return nil
 	}
 	var out groupsAnswer
-	raw, err := c.get("set_routing_source", map[string]any{"source": c.args[0]}, &out)
+	args := map[string]any{"source": c.args[0]}
+	if c.has("merge") {
+		args["merge"] = true
+	}
+	raw, err := c.get("set_routing_source", args, &out)
 	if err != nil {
 		return err
 	}
 	if out.Changed != nil && !*out.Changed && !c.json {
 		fmt.Fprintln(c.out, i18n.T("本来就是这样，没有改动", "Already so; nothing changed"))
+		return nil
+	}
+	if out.Routing.WithMine {
+		c.done(raw, fmt.Sprintf(i18n.T("现在先用你的规则，没命中的按 %s 的规则", "Now using your rules first, then %s's"), out.Routing.Name))
 		return nil
 	}
 	c.done(raw, fmt.Sprintf(i18n.T("现在使用 %s 的路由", "Now using %s's routing"), out.Routing.Name))

@@ -109,6 +109,10 @@ var settingTexts = map[string]settingText{
 		name:  words{"静默启动", "Start hidden"},
 		about: words{"开机启动时只留在菜单栏，不打开窗口", "When opened at login, stay in the menu bar without a window"},
 	},
+	"lightweight": {
+		name:  words{"轻量模式", "Lightweight mode"},
+		about: words{"关闭窗口后释放界面占用的内存，代理照常运行；再打开时重新载入界面", "Closing the window frees the memory the interface uses while the proxy keeps running; opening it loads the interface again"},
+	},
 	"traySpeed": {
 		name:  words{"在菜单栏显示网速", "Show network speed in the menu bar"},
 		about: words{"接管时，实时的下载和上传速度显示在图标旁边", "While taken over, the live download and upload rates stand beside the icon"},

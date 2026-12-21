@@ -142,6 +142,7 @@ func (a *App) shutdown() {
 		a.mu.Lock()
 		a.quitting = true
 		a.mu.Unlock()
+		a.stopDevWatch()
 		stopMCP()
 		stopCLI()
 		stopNearby()

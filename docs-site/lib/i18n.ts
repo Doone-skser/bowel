@@ -15,7 +15,7 @@ export const i18n = defineI18n<Lang>({
 
 export const LANGS = {
   zh: { suffix: '.zh-CN.md', prefix: '/docs/', html: 'zh-CN', og: 'zh_CN', name: '简体中文', home: '/' },
-  en: { suffix: '.md', prefix: '/en/docs/', html: 'en', og: 'en_US', name: 'English', home: '/en/' },
+  en: { suffix: '.md', prefix: '/en/docs/', html: 'en', og: 'en_US', name: 'English', home: '/' },
 } as const;
 
 export const other = (lang: Lang): Lang => (lang === 'zh' ? 'en' : 'zh');
@@ -28,6 +28,7 @@ export const WORDS = {
   zh: {
     docs: '文档',
     download: '下载',
+    skins: '皮肤库',
     source: '在 GitHub 上查看和修改这一页',
     only: '这一页目前只有英文。',
     suffix: 'bowel 文档',
@@ -37,6 +38,7 @@ export const WORDS = {
   en: {
     docs: 'Docs',
     download: 'Download',
+    skins: 'Skin gallery',
     source: 'View and edit this page on GitHub',
     only: 'This page is only in Chinese for now.',
     suffix: 'bowel docs',

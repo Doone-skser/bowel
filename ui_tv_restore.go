@@ -11,7 +11,7 @@ import (
 )
 
 // tvRestoreGroups is 恢复分组 under the TV's groups while a deleted
-// built-in group can come back: OK lists them in the TV's panel, and OK
+// group can come back: OK lists them in the TV's panel, and OK
 // on one brings it back.
 func (u *UI) tvRestoreGroups(p *pal) {
 	ui.DynamicOn(func() string { return restoreKey(u.restoreChoicesNow()) }, func(key string) {
@@ -25,7 +25,7 @@ func (u *UI) tvRestoreGroups(p *pal) {
 		for i, c := range cs {
 			labels[i] = c.label + " · " + c.sub
 			if !c.moveBack {
-				names = append(names, templateTitle(c.id))
+				names = append(names, c.name)
 			}
 		}
 		k := "tv-choice:restore-groups"
@@ -38,7 +38,7 @@ func (u *UI) tvRestoreGroups(p *pal) {
 		b.Children(func() {
 			ui.Column().Style(style.Gap(1), style.Grow(1), style.Basis(0), style.MinWidth(0)).Children(func() {
 				p.word(title).Style(style.FontSize(tvBody), style.FontWeight(700), tvInk(p, p.ink), style.NoWrap(true))
-				ui.Text(fmt.Sprintf(i18n.T("删除的内置分组：%s", "Deleted built-in groups: %s"), strings.Join(names, i18n.T("、", ", ")))).Style(style.FontSize(tvNote), tvInk(p, p.mute), style.SingleLine(true), style.Ellipsis("…"))
+				ui.Text(fmt.Sprintf(i18n.T("删除的分组：%s", "Deleted groups: %s"), strings.Join(names, i18n.T("、", ", ")))).Style(style.FontSize(tvNote), tvInk(p, p.mute), style.SingleLine(true), style.Ellipsis("…"))
 			})
 			ui.Text("›").Style(style.FontSize(26), style.FontWeight(300), tvInk(p, p.mute), style.NoShrink(true))
 		})

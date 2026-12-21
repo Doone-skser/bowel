@@ -15,4 +15,4 @@ function Brand({ home, href: _, ...props }: ComponentProps<'a'> & { home: string
 }
 
 export const BrandZh = (props: ComponentProps<'a'>) => <Brand {...props} home="/" />;
-export const BrandEn = (props: ComponentProps<'a'>) => <Brand {...props} home="/en/" />;
+export const BrandEn = (props: ComponentProps<'a'>) => <Brand {...props} home="/" />;

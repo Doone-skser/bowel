@@ -43,10 +43,12 @@ var dialFailRe = regexp.MustCompile(
 //	[TCP] 127.0.0.1:50567(curl) --> x.example:80 match DomainSuffix(example.com) using REJECT
 //	[UDP] 127.0.0.1:53631 --> 192.0.2.7:53 match IPCIDR(192.0.2.0/24) using REJECT
 //
-// A group left with no node ends in REJECT too, but is logged by the
-// group's name: only a rule aimed straight at REJECT matches here.
+//	[TCP] 127.0.0.1:50568(curl) --> y.example:80 match Match using AI 服务[REJECT]
+//
+// The last is a group left with no node but REJECT: it is logged by the
+// group's name, which the last group here is then.
 var rejectedRe = regexp.MustCompile(
-	`^\[(TCP|UDP)\] (\[[^\]]*\]:\d+|[^\s()]+)(?:\((.*?)\))? --> (\S+) match ([^\s()]+)(?:\((.*)\))? using REJECT$`)
+	`^\[(TCP|UDP)\] (\[[^\]]*\]:\d+|[^\s()]+)(?:\((.*?)\))? --> (\S+) match ([^\s()]+)(?:\((.*)\))? using (?:REJECT|(.+)\[REJECT\])$`)
 
 // Reject is the name of mihomo's refusing outbound.
 const Reject = "REJECT"
@@ -69,6 +71,9 @@ func parseRejected(text string) (dialFailure, bool) {
 		return dialFailure{}, false
 	}
 	f := dialFailure{Network: strings.ToLower(g[1]), Group: Reject, Rule: g[5], Payload: g[6], Source: g[2]}
+	if g[7] != "" {
+		f.Group = g[7]
+	}
 	f.place(g[3], g[4])
 	return f, true
 }
@@ -113,22 +118,27 @@ func (m *Monitor) Note(text string) {
 func (m *Monitor) addLog(l mihomo.Log, now time.Time) {
 	var blocked dialFailure
 	var isBlocked bool
-	var owner string
+	var owner, route, why string
 	if l.Type == "info" {
 		if blocked, isBlocked = parseRejected(l.Payload); isBlocked {
 			owner = m.ownerOf(blocked) // outside the lock: there can be many
+			if m.Why != nil {
+				route, why = m.Why(blocked.Group, blocked.Rule, blocked.Payload)
+			}
 		}
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if levelIndex(l.Type) >= m.keep {
 		m.seq++
-		m.logs = push(m.logs, Log{Seq: m.seq, Time: now, Level: l.Type, Text: l.Payload}, maxLogs)
+		m.logs = push(m.logs, Log{Seq: m.seq, Time: now, Level: l.Type, Text: l.Payload, Route: route, Why: why}, maxLogs)
 	}
 
 	if isBlocked {
 		if !m.repeated(blocked, now) {
-			m.blocked = push(m.blocked, m.connOf(blocked, owner, "blocked", now), maxClosed)
+			c := m.connOf(blocked, owner, "blocked", now)
+			c.Route, c.Why = route, why
+			m.blocked = push(m.blocked, c, maxClosed)
 			m.ledger.addBlocked(now)
 		}
 		return

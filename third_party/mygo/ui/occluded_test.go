@@ -197,6 +197,32 @@ func TestOccludedWindowReclaimsGPUAndAtlases(t *testing.T) {
 	}
 }
 
+// TestLastWindowClosedReleasesAtlases: the glyph atlases the windows share
+// go with the last window, though none was hidden long enough to reclaim
+// them; a window that stays keeps them.
+func TestLastWindowClosedReleasesAtlases(t *testing.T) {
+	if len(attachedHosts) != 0 {
+		t.Fatalf("%d windows left by other tests", len(attachedHosts))
+	}
+	host := func() *windowHost {
+		h := &windowHost{conn: &surface.Conn{Surface: &occludableSurface{}}, shown: true, last: &scene.Scene{}}
+		h.e = newEngine(h)
+		attachedHosts[h] = struct{}{}
+		return h
+	}
+	first, last := host(), host()
+	atlas := first.e.text.MaskAtlas
+	atlas.Grow()
+	first.detach()
+	if atlas.W <= 256 {
+		t.Fatal("the atlas was released with a window left")
+	}
+	last.detach()
+	if atlas.W != 256 || atlas.H != 256 {
+		t.Errorf("the atlas stays %dx%d after the last window", atlas.W, atlas.H)
+	}
+}
+
 // No other test waits for a window out of sight to free what left it: its
 // timer would run in a test after the one that made the window.
 func init() { unseenAfter = time.Hour }

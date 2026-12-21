@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: tv-us
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 美国影视, en: TV in the US, ja: アメリカの動画配信, zh-Hant: 美國影視}
+notes:
+  zh: 只在美国能看的影视，自动选美国的节点；Netflix、Disney+、HBO 和 Prime Video 在内置的「流媒体」里
+  en: Video that only plays in the US, on the fastest node there; Netflix, Disney+, HBO and Prime Video are in the built-in Streaming
+  ja: アメリカ限定の動画。アメリカのノードから自動で選びます。Netflix、Disney+、HBO、Prime Video は内蔵の「ストリーミング」にあります
+  zh-Hant: 只在美國能看的影視，自動選美國的節點；Netflix、Disney+、HBO 和 Prime Video 在內建的「串流媒體」裡
+author: Bowel
+tags: [video, us]
+group:
+  names: {zh: 美国影视, en: TV in the US, ja: アメリカの動画配信, zh-Hant: 美國影視}
+  policy:
+    strategy: {region: [US]}
+services:
+  - {id: hulu, names: {en: Hulu}, domains: [hulu.com, huluim.com, hulustream.com, huluplus.com]}
+  - {id: peacock, names: {en: Peacock}, domains: [peacocktv.com]}
+  - {id: paramount, names: {zh: Paramount+, en: Paramount+, ja: Paramount+, zh-Hant: Paramount+}, domains: [paramountplus.com, pplusstatic.com, cbsaavideo.com, cbsivideo.com]}
+  - {id: discovery, names: {zh: discovery+, en: discovery+, ja: discovery+, zh-Hant: discovery+}, domains: [discoveryplus.com, disco-api.com]}
+  - {id: espn, names: {en: ESPN}, domains: [espn.com, espn.net, espncdn.com, watchespn.com]}
+  - {id: sling, names: {zh: Sling TV, en: Sling TV, ja: Sling TV, zh-Hant: Sling TV}, domains: [sling.com, movetv.com]}
+  - {id: tubi, names: {en: Tubi}, domains: [tubi.tv, tubitv.com, tubi.io, tubi.video]}
+  - {id: pluto, names: {zh: Pluto TV, en: Pluto TV, ja: Pluto TV, zh-Hant: Pluto TV}, domains: [pluto.tv, plutotv.net]}
+  - {id: crunchyroll, names: {en: Crunchyroll}, domains: [crunchyroll.com, vrv.co]}

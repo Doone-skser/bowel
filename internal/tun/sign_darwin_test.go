@@ -9,8 +9,9 @@ import (
 	"testing"
 )
 
-// signed copies this test program to a file signed ad hoc as id.
-func signed(t *testing.T, id string) string {
+// signed copies this test program to a file signed ad hoc as id, with
+// args for codesign.
+func signed(t *testing.T, id string, args ...string) string {
 	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
@@ -24,7 +25,7 @@ func signed(t *testing.T, id string) string {
 	if err := os.WriteFile(p, b, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command("/usr/bin/codesign", "--force", "--sign", "-", "-i", id, p).CombinedOutput(); err != nil {
+	if out, err := exec.Command("/usr/bin/codesign", append(append([]string{"--force", "--sign", "-", "-i", id}, args...), p)...).CombinedOutput(); err != nil {
 		t.Skipf("codesign: %v\n%s", err, out)
 	}
 	return p
@@ -35,6 +36,7 @@ func signed(t *testing.T, id string) string {
 // dotted identifier; nothing else is, least of all a copy that cannot say.
 func TestSignedApart(t *testing.T) {
 	old, renamed, linker := signed(t, "mihomo"), signed(t, "dev.moho.app.core"), signed(t, "a.out")
+	memory := signed(t, "dev.moho.app.core", "--entitlements", "../../core.entitlements.plist")
 	script := fakeCore(t, "Mihomo Meta v1.19.33 darwin arm64")
 	for _, c := range []struct {
 		name               string
@@ -50,6 +52,21 @@ func TestSignedApart(t *testing.T) {
 		{"no copy", renamed, filepath.Join(t.TempDir(), "none"), false},
 	} {
 		if got := signedApart(c.bundled, c.installed); got != c.want {
+			t.Errorf("%s: %v", c.name, got)
+		}
+	}
+	for _, c := range []struct {
+		name               string
+		bundled, installed string
+		want               bool
+	}{
+		{"copy made before the entitlement", memory, renamed, true},
+		{"copy with it", memory, memory, false},
+		{"neither has it", renamed, renamed, false},
+		{"only the copy has it", renamed, memory, false},
+		{"no copy", memory, filepath.Join(t.TempDir(), "none"), false},
+	} {
+		if got := lacksMemory(c.bundled, c.installed); got != c.want {
 			t.Errorf("%s: %v", c.name, got)
 		}
 	}

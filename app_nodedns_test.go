@@ -52,3 +52,25 @@ func TestNamesUnresolved(t *testing.T) {
 		}
 	}
 }
+
+// TestHostsPattern: the names an entry of the core's hosts stands for.
+func TestHostsPattern(t *testing.T) {
+	for _, c := range []struct {
+		pattern, host string
+		want          bool
+	}{
+		{"a.example", "A.example", true},
+		{"a.example", "b.a.example", false},
+		{"+.example", "example", true},
+		{"+.example", "b.a.example", true},
+		{"+.example", "anexample", false},
+		{".example", "example", false},
+		{".example", "b.a.example", true},
+		{"*.example", "a.example", true},
+		{"*.example", "b.a.example", false},
+	} {
+		if got := hostsPattern(c.pattern, c.host); got != c.want {
+			t.Errorf("%s for %s: %v, want %v", c.pattern, c.host, got, c.want)
+		}
+	}
+}

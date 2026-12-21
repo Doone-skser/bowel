@@ -322,7 +322,7 @@ func TestRouteGroupsRestore(t *testing.T) {
 		}
 		return out
 	}
-	if out := must("route", "restore"); !strings.Contains(out, "No built-in route group to restore") {
+	if out := must("route", "restore"); !strings.Contains(out, "No route group to restore") {
 		t.Errorf("route restore with none deleted: %q", out)
 	}
 	must("rules", "add", "mine.example", "media")

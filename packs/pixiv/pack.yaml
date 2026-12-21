@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: pixiv
+version: 1.0.0
+names: {zh: pixiv, en: pixiv, ja: pixiv, zh-Hant: pixiv}
+notes:
+  zh: pixiv、FANBOX 和 BOOTH
+  en: pixiv, FANBOX and BOOTH
+  ja: pixiv、FANBOX、BOOTH
+  zh-Hant: pixiv、FANBOX 和 BOOTH
+author: Bowel
+tags: [art]
+domains: [pixiv.net, pximg.net, fanbox.cc, booth.pm, pixivision.net, pixiv.org]
+apps:
+  android: [jp.pxv.android]

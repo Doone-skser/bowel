@@ -29,8 +29,21 @@ var devDetect = (&devnet.Detector{}).Detect
 // while. Tests replace it.
 var devNow = time.Now
 
-// devEvery is how soon a network that came or went is noticed.
+// devWatch reports kernel interface and routing changes (AF_ROUTE on macOS).
+// Tests replace it.
+var devWatch = devnet.Watch
+
+// devEvery is how soon a network that came or went is noticed when no kernel
+// watcher fires.
 const devEvery = 20 * time.Second
+
+// devWait is how long the routes have to stay quiet after a kernel route
+// event before the networks are read. A VPN writes its split DNS with scutil,
+// which sends no AF_ROUTE message, a moment after its routes: reading once it
+// has settled sees both, so one connect reloads once. Each new event starts
+// it again; routes that never go quiet are read on the devEvery tick. Tests
+// shorten it.
+var devWait = 3 * time.Second
 
 // ipv6Watch finds out whether the network has IPv6. Tests replace it.
 var ipv6Watch interface {
@@ -58,6 +71,7 @@ type devState struct {
 	at         time.Time
 	dnsOutside bool
 	lease      dnsLease
+	stopWatch  context.CancelFunc
 }
 
 func (a *App) devEnv() devnet.Env {
@@ -183,11 +197,61 @@ func (a *App) applyDev(s settings.Settings, build func(devnet.Overlay) ([]byte, 
 	return false, err
 }
 
+func (a *App) stopDevWatch() {
+	a.dev.mu.Lock()
+	cancel := a.dev.stopWatch
+	a.dev.stopWatch = nil
+	a.dev.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
 // devLoop follows the machine's networks.
 func (a *App) devLoop() {
+	ctx, cancel := context.WithCancel(context.Background())
+	a.dev.mu.Lock()
+	a.dev.stopWatch = cancel
+	a.dev.mu.Unlock()
+	defer a.stopDevWatch()
+	if a.isQuitting() {
+		return
+	}
+	changes := devWatch(ctx)
 	t := time.NewTicker(devEvery)
 	defer t.Stop()
-	for range t.C {
+	var waitT *time.Timer
+	var waitC <-chan time.Time
+	stopWait := func() {
+		if waitT != nil {
+			waitT.Stop()
+			waitT, waitC = nil, nil
+		}
+	}
+	defer stopWait()
+	for {
+		var tick bool
+		select {
+		case <-ctx.Done():
+			return
+		case _, ok := <-changes:
+			if !ok {
+				changes = nil
+				continue
+			}
+			if waitT == nil {
+				waitT = time.NewTimer(devWait)
+				waitC = waitT.C
+			} else {
+				waitT.Reset(devWait)
+			}
+			continue
+		case <-waitC:
+			waitT, waitC = nil, nil
+		case <-t.C:
+			tick = true
+			stopWait()
+		}
 		if a.isQuitting() {
 			return
 		}
@@ -198,9 +262,11 @@ func (a *App) devLoop() {
 		}
 		a.devSync()
 		// Without a window nothing shows the tools or the sources.
-		if a.tools.ticks++; a.tools.ticks%toolsEvery == 0 && !a.headless {
-			a.refreshTools()
-			a.probeSources()
+		if tick {
+			if a.tools.ticks++; a.tools.ticks%toolsEvery == 0 && !a.headless {
+				a.refreshTools()
+				a.probeSources()
+			}
 		}
 	}
 }

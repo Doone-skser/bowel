@@ -98,7 +98,7 @@ Rules made with Send via… on the Log page go into that group's Added by me ser
 
 ### Testing an address
 
-Test an address, at the top of the Routes page: type a domain or an IP, and Bowel says which route group, service and rule it meets and where it leaves now; View goes to that rule. In rule mode, if the tester cannot determine the route, it shows the fallback. GeoSite, GeoIP or another rule can still select a different route when the connection opens. On a phone, tap Test at the bottom of the Activity tab.
+Test an address, at the top of the Routes page: type a domain or an IP, and Bowel says which route group, service and rule it meets and where it leaves now; View goes to that rule. It looks inside GeoSite and GeoIP lists and rule sets too. In rule mode, if no rule matches, it shows the fallback; rules for apps, or for the IP a name resolves to, are only decided when the connection opens. On a phone, tap Test at the bottom of the Activity tab.
 
 From the command line:
 
@@ -132,13 +132,26 @@ Open a route group; on a service you can:
 
 A service pack is one service written down by someone else: its sites, its rule sets, the apps whose traffic is all of it, and what exit it needs. ＋ Import service pack (next to ＋ Import rule set) takes a link or a local `.yaml` / `.json` file; GitHub and gist page links work too. A service pack pasted into Import rule set, or dropped on the window, is recognised and offered as a pack.
 
+The same dialog lists the **pack gallery** first: packs reviewed in the [Bowel repository](https://github.com/21stware/bowel/tree/main/packs) and published at `bowel.dev/packs/`. Bowel checks the gallery's signature and the file's hash before showing the confirmation, so a pack from it is exactly what was reviewed. Anyone can add one with a pull request; `packs/README.md` says how.
+
+Type in **Search packs** to narrow the list. It looks in names and descriptions in every language, tags and ids; the name of a built-in service, such as Netflix, finds the route group it comes in. Packs you haven't imported are listed first.
+
 Nothing is added before you confirm. The panel shows where the pack comes from, the group it goes into (one named in the pack, a new group named after the service, or one you pick), the apps on each platform with what an app means (all of its traffic, wherever it connects), how many sites and rule sets and where the rule sets come from, and which rules now in other services it takes over, such as "chatgpt.com and 4 more are now in OpenAI and will be here after import". The exit it asks for (a region, the exit lock, blocking QUIC) is filled in and can be changed; it applies to the whole group. Settings this version doesn't support yet are listed as ignored. Cancel leaves nothing behind.
 
 - After import it is a service like the built-in ones: turn rules off one by one, move it, turn it off. Its apps are tried first, before rule sets and site rules.
-- It updates daily, or with Update. An update changes only the rules; the exit settings and your changes stay. Apps an update adds don't take effect until you agree on the service.
+- It updates daily, or with Update; a pack from the gallery updates when the gallery has a higher version. An update changes only the rules; the exit settings and your changes stay. Apps an update adds don't take effect until you agree on the service.
 - Delete service pack removes its file, rules and rule sets, and gives rules it took over back to the services they came from.
-- While routing comes from an imported config, packs are installed but paused, like the rest of Bowel's routing.
+- While routing comes from an imported config, packs are installed but paused, like the rest of Bowel's routing; with [Merge](providers.md#merge) they apply.
 - Backups carry service packs.
+
+#### Group packs
+
+A group pack is a route group and the services in it. It is imported from the same places and confirmed the same way as a service pack. The panel lists the new group, its exit settings (which you can change), the rules it takes over from other services, and each service with its sites, rule sets and apps. Confirming makes the group and its services at once; the group goes by the pack's name unless you give it yours.
+
+- Its services can be moved to other groups and turned off, and their rules turned off one by one, but they can't be deleted one at a time.
+- An update changes only the rules and keeps your changes. A service an update adds shows at the top of the group's Rules, and an app it adds on its service; neither takes effect until you agree. A service the pack drops is removed; one you had moved to another group stays there as your own.
+- When you delete the group, "Also delete the group pack" is ticked: every service of the pack goes, rules it took over go back to the services they came from, and your own rules and services go to the group you choose. Unticked, the pack's services go there too, and keep updating.
+- Restore groups brings it back within 90 days. If the pack was deleted with it, Bowel reads the pack again and asks you to confirm, with the exit settings from before filled in.
 
 ### Order, and rules that never match
 

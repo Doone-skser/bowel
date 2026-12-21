@@ -85,13 +85,13 @@ func stageDir(string) string { return filepath.Join(os.TempDir(), "bowel-tun") }
 
 func checkDir(string) error { return nil }
 
-func installStep(tmp, dst string) (Step, error) {
+func installStep(tmp, sum, dst string) (Step, error) {
 	// The app's own program, to be the launcher.
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err
 	}
-	ltmp, err := copyTemp(exe, filepath.Dir(tmp))
+	ltmp, lsum, err := copyTemp(exe, filepath.Dir(tmp))
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +102,7 @@ func installStep(tmp, dst string) (Step, error) {
 		_ = os.Remove(ltmp)
 		return nil, err
 	}
-	return winInstallStep(tmp, ltmp, dst, taskName(), log), nil
+	return winInstallStep(tmp, sum, ltmp, lsum, dst, taskName(), log), nil
 }
 
 // installLogPath is where the elevated command's log is, and stays after
@@ -201,14 +201,14 @@ func shellRunas(file, params, dir string, owner uintptr) (windows.Handle, error)
 // runAdmin runs the steps in an elevated cmd.exe, hidden, and waits for
 // it. Windows' own prompt names the program, and cannot show prompt.
 func runAdmin(_ string, steps []Step) error {
-	sh, err := winScript(steps)
-	if err != nil {
-		return err
-	}
 	// An installation among the steps reports to a log (see
 	// winInstallStep): the exit code says only that something failed.
 	log := installLog(steps)
 	sys, err := windows.GetSystemDirectory()
+	if err != nil {
+		return err
+	}
+	sh, err := winScript(append([]Step{winHome(sys)}, steps...))
 	if err != nil {
 		return err
 	}

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: tv-japan
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 日本影视, en: TV in Japan, ja: 日本の動画配信, zh-Hant: 日本影視}
+notes:
+  zh: 只在日本能看的影视和广播，自动选日本的节点
+  en: Video and radio that only play in Japan, on the fastest node there
+  ja: 日本国内限定の動画とラジオ。日本のノードから自動で選びます
+  zh-Hant: 只在日本能看的影視和廣播，自動選日本的節點
+author: Bowel
+tags: [video, japan]
+group:
+  names: {zh: 日本影视, en: TV in Japan, ja: 日本の動画配信, zh-Hant: 日本影視}
+  policy:
+    strategy: {region: [JP]}
+services:
+  - {id: niconico, names: {zh: niconico, en: niconico, ja: niconico, zh-Hant: niconico}, domains: [nicovideo.jp, niconico.com, nico.ms, nimg.jp, nicochannel.jp, nicomanga.jp]}
+  - {id: tver, names: {en: TVer}, domains: [tver.jp, tver.co.jp]}
+  - {id: unext, names: {en: U-NEXT}, domains: [unext.jp, unext.co.jp, nxtv.jp]}
+  - {id: hulu-japan, names: {zh: Hulu 日本, en: Hulu Japan, ja: Hulu Japan, zh-Hant: Hulu 日本}, domains: [hulu.jp, happyon.jp]}
+  - {id: dmm, names: {en: DMM}, domains: [dmm.com]}
+  - {id: danime, names: {zh: dアニメストア, en: d Anime Store, ja: dアニメストア, zh-Hant: d動畫商店}, domains: [full:animestore.docomo.ne.jp]}
+  - {id: nhk, names: {en: NHK}, domains: [nhk.jp, nhk.or.jp, nhkworld.jp]}
+  - {id: radiko, names: {en: radiko}, domains: [radiko.jp, radiko-cf.com, smartstream.ne.jp]}
+  - {id: wowow, names: {en: WOWOW}, domains: [wowow.co.jp]}

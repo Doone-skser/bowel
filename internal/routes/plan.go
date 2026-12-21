@@ -105,6 +105,12 @@ type GroupConf struct {
 	// at all, whatever the mode, and while takeover is off too. Only the
 	// groups Lockable allows keep it.
 	Locked bool `json:"locked,omitempty"`
+	// Pack makes it an installed group pack's group (internal/pack), by the
+	// pack's id. Its name is then the pack's (PackInfo) until the user gives
+	// it one, as a built-in's is the template's; PackName is the pack's when
+	// imported, for when the file is gone.
+	Pack     string `json:"pack,omitempty"`
+	PackName string `json:"packName,omitempty"`
 }
 
 // ServiceConf is what differs from what Moho ships for a built-in service,
@@ -122,11 +128,15 @@ type ServiceConf struct {
 	// Source makes a Custom service a rule set: its rules come from this
 	// link or file (internal/ruleset), and its id names the set.
 	Source string `json:"source,omitempty"`
+	// Keep has a built-in's rules count over a config below (Plan.Below),
+	// where they would leave their traffic to it.
+	Keep bool `json:"keep,omitempty"`
 	// Pack makes a service an installed service pack's (internal/pack),
 	// by the pack's id: its rules come from the pack's file (Packs), as a
 	// built-in's come from the code, and OffRules, ResolveRules, Group and
 	// Off are the user's changes to it, which outlive its updates. Name is
-	// its name when imported, for when the file is gone.
+	// its name when imported, for when the file is gone. One of a group
+	// pack's services has PackPartID for its id.
 	Pack string `json:"pack,omitempty"`
 	// Took are the rules the pack took from other services when it was
 	// imported (Claim), which go back to them when it is removed.
@@ -152,11 +162,17 @@ type Plan struct {
 	// one a later version ships is told from one the user deleted; empty
 	// in a file from before it was kept, which stands for legacySeen.
 	Seen []string `json:"seen,omitempty"`
-	// Removed are the template's groups deleted lately, newest last, as
-	// they were when deleted, so that RestoreGroup brings back their
+	// Removed are the template's and the group packs' groups deleted lately,
+	// newest last, as they were when deleted, so that RestoreGroup brings back their
 	// settings too. It travels with the plan, so a backup restored on
 	// another device carries it.
 	Removed []RemovedGroup `json:"removed,omitempty"`
+	// Below is the provider whose config's own groups and rules take what
+	// no rule here matched, in place of the default route's strategy: the
+	// two are used together, this plan first. "" is the default route's own.
+	// The built-in services then leave their traffic to that config, but
+	// for those the user moved or kept (ServiceConf.Keep) and the LAN.
+	Below string `json:"below,omitempty"`
 }
 
 // RemovedGroup is a group as it was when deleted (Plan.Removed).
@@ -168,6 +184,20 @@ type RemovedGroup struct {
 	// Handed are the rules of its 我添加的, each with the Route of the
 	// group it was handed to; none when they were deleted along with it.
 	Handed []UserRule `json:"handed,omitempty"`
+	// Source and Gallery are where the pack of a group pack's group came
+	// from (PackInfo), to import it again once it is uninstalled.
+	Source  string `json:"source,omitempty"`
+	Gallery string `json:"gallery,omitempty"`
+}
+
+// Title is the group's name as it was when deleted.
+func (r RemovedGroup) Title() string {
+	for _, t := range Template() {
+		if t.ID == r.Group.ID {
+			return Title(t)
+		}
+	}
+	return cmp.Or(r.Group.Name, r.Group.PackName, r.Group.ID)
 }
 
 // Removed keeps at most this many groups, for at most this long.
@@ -321,7 +351,7 @@ func (p Plan) findService(id string) ServiceConf {
 // tidy forgets a built-in's entry once nothing differs.
 func (p *Plan) tidy() {
 	p.Services = slices.DeleteFunc(p.Services, func(s ServiceConf) bool {
-		return !s.Custom && s.Pack == "" && s.Group == "" && !s.Off && len(s.OffRules) == 0 && len(s.ResolveRules) == 0
+		return !s.Custom && s.Pack == "" && s.Group == "" && !s.Off && !s.Keep && len(s.OffRules) == 0 && len(s.ResolveRules) == 0
 	})
 }
 
@@ -349,7 +379,7 @@ func Build(p Plan, users []UserRule) []Route {
 			r.Rules = nil
 			builtinGroup[g.ID] = true
 		}
-		r.Label, r.Policy = g.Name, g.Policy.clone()
+		r.Label, r.Policy, r.Pack = g.Name, g.Policy.clone(), g.Pack
 		if r.Policy.Mode == "" {
 			r.Policy.Mode = ModeAuto
 		}
@@ -357,7 +387,19 @@ func Build(p Plan, users []UserRule) []Route {
 			r.Direct = true
 		}
 		r.Locked = g.Locked && Lockable(g.ID)
+		if g.ID == Default && p.Below != "" {
+			// Where the rest goes is the config's to say; the strategy
+			// stays in the plan.
+			r.Below, r.Direct, r.Policy = p.Below, false, Policy{Mode: ModeAuto}
+		}
 		out = append(out, r)
+	}
+	// A group pack's group goes by the pack's name, which changes with the
+	// language and the pack's updates: numbered here while another has it.
+	for i, g := range confs {
+		if g.Pack != "" && g.Name == "" {
+			out[i].Label = uniqueName(packGroupName(g), func(n string) bool { return groupTaken(out, g.ID, n) })
+		}
 	}
 	if d := slices.IndexFunc(out, func(r Route) bool { return r.ID == Default }); d >= 0 {
 		for i := range out {
@@ -381,6 +423,7 @@ func Build(p Plan, users []UserRule) []Route {
 			moved[out[i].ID] = true
 		}
 		s := Service{ID: b.id, Name: b.name, Group: out[i].ID, Builtin: true, Off: cf.Off, Except: slices.Clone(b.except),
+			Aside:   p.Below != "" && !cf.Off && !cf.Keep && b.id != lanService && out[i].ID == b.group,
 			Changed: cf.Off || out[i].ID != b.group || len(cf.OffRules) > 0 || len(cf.ResolveRules) > 0}
 		for _, text := range b.rules {
 			r := ruleOf(text)
@@ -434,8 +477,8 @@ func Build(p Plan, users []UserRule) []Route {
 		r := &out[i]
 		var names []string
 		for _, s := range r.Services {
-			if !s.Builtin || s.Off {
-				if !s.Mine && !s.Off {
+			if !s.Builtin || s.Off || s.Aside {
+				if !s.Mine && !s.Off && !s.Aside {
 					names = append(names, ServiceTitle(s))
 				}
 				continue
@@ -661,7 +704,7 @@ func FindMatched(all []Route, ruleType, payload string) (Service, bool) {
 				return s, true
 			}
 			for _, l := range s.Rules {
-				if l.Off && l.Builtin {
+				if (l.Off || s.Aside) && l.Builtin {
 					continue
 				}
 				if (UserRule{Kind: l.Kind, Value: l.Value}).Matched(ruleType, payload) {
@@ -831,7 +874,8 @@ func groupTaken(all []Route, id, name string) bool {
 func (p *Plan) insertGroup(name string, q Policy) string {
 	p.ensure()
 	id := p.freeID("g", func(s string) bool {
-		return slices.ContainsFunc(p.Groups, func(g GroupConf) bool { return g.ID == s })
+		return hasGroup(p.Groups, s) ||
+			slices.ContainsFunc(p.Removed, func(r RemovedGroup) bool { return r.Group.ID == s }) // it may come back
 	})
 	p.Groups = slices.Insert(p.Groups, newAt(p.Groups), GroupConf{ID: id, Name: name, Policy: q})
 	return id
@@ -927,9 +971,10 @@ func (p *Plan) RenameGroup(id, name string) {
 }
 
 // DeleteGroup removes a group. Its services move to group to, and the
-// user's rules go with them; those in 我添加的 join to's. A template group
-// is kept in Removed as it was, for RestoreGroup. It reports whether it
-// did: the fixed groups stay.
+// user's rules go with them; those in 我添加的 join to's. A template group,
+// or a group pack's, is kept in Removed as it was, for RestoreGroup. A
+// group pack stays installed, its services in to (RemovePackParts takes
+// them out). It reports whether it did: the fixed groups stay.
 func (p *Plan) DeleteGroup(users []UserRule, id, to string) bool {
 	if fixedGroup(id) || id == to || p.group(to) == nil || p.group(id) == nil {
 		return false
@@ -957,7 +1002,10 @@ func (p *Plan) DeleteGroup(users []UserRule, id, to string) bool {
 
 // DropGroup removes group id as DeleteGroup does, except that what the
 // user put in it goes instead of moving: their rules there and the
-// services they made in it. Only its built-in services move to group to.
+// services they made in it. Its built-in services move to group to, and so
+// do its group pack's (RemovePackParts takes those out); another group
+// pack's service moved here goes back to that pack's group, or to to when
+// that is gone.
 // It returns users without those rules, the ids of the services it took
 // out (a rule set's file can go with it), and whether it did.
 func (p *Plan) DropGroup(users []UserRule, id, to string) ([]UserRule, []string, bool) {
@@ -970,7 +1018,14 @@ func (p *Plan) DropGroup(users []UserRule, id, to string) ([]UserRule, []string,
 			continue
 		}
 		for _, s := range r.Services {
+			pk, _, part := PackPart(s.ID)
 			switch {
+			case part:
+				home := to
+				if g, ok := p.packGroup(pk); ok {
+					home = g.ID
+				}
+				p.MoveService(users, s.ID, home)
 			case s.Pack != "":
 				gone = append(gone, s.ID)
 				users = p.RemovePack(users, s.ID)
@@ -985,14 +1040,22 @@ func (p *Plan) DropGroup(users []UserRule, id, to string) ([]UserRule, []string,
 	return users, gone, true
 }
 
-// remember keeps template group id in Removed as it is before it is
-// deleted, its 我添加的 handed to group to.
+// remember keeps group id, the template's or a group pack's, in Removed as
+// it is before it is deleted, its 我添加的 handed to group to.
 func (p *Plan) remember(users []UserRule, id, to string) {
-	if !slices.ContainsFunc(Template(), func(t Route) bool { return t.ID == id }) {
+	i := slices.IndexFunc(p.Groups, func(g GroupConf) bool { return g.ID == id })
+	if p.Groups[i].Pack == "" && !slices.ContainsFunc(Template(), func(t Route) bool { return t.ID == id }) {
 		return // a group of the user's is gone with its services moved or deleted
 	}
-	i := slices.IndexFunc(p.Groups, func(g GroupConf) bool { return g.ID == id })
 	rec := RemovedGroup{Group: p.Groups[i], At: Now()}
+	if g := rec.Group; g.Pack != "" {
+		rec.Group.PackName = packGroupName(g)
+		if PackInfo != nil {
+			if in, ok := PackInfo(g.Pack); ok {
+				rec.Source, rec.Gallery = in.Source, in.Gallery
+			}
+		}
+	}
 	rec.Group.Policy = rec.Group.Policy.clone()
 	if i > 0 {
 		rec.After = p.Groups[i-1].ID
@@ -1043,6 +1106,22 @@ type Restore struct {
 	// MoveBack moves the rules handed on from its 我添加的 back to it,
 	// those still in the group they were handed to.
 	MoveBack bool
+	// Fresh leaves out what was kept of a group pack's group's exit: its
+	// policy and exit lock (RestorePack).
+	Fresh bool
+}
+
+// Gone are the nodes q picks that live doesn't know, each once: its fixed
+// node, those in its order and those picked for its range. None when live
+// is nil.
+func (q Policy) Gone(live func(string) bool) []string {
+	var out []string
+	for _, n := range slices.Concat([]string{q.Fixed}, q.Order, q.Nodes) {
+		if live != nil && n != "" && !live(n) && !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 // keepNodes drops the picks of nodes live doesn't know: the fixed node,
@@ -1064,8 +1143,10 @@ func (q *Policy) keepNodes(live func(string) bool) {
 	}
 }
 
-// Restorable are the template's groups that were deleted, which
-// RestoreGroup can bring back, in the template's order.
+// Restorable are the template's groups that were deleted, in the
+// template's order, then the group packs' deleted lately (Removed).
+// RestoreGroup can bring them back, but for a group of a pack that is
+// uninstalled (Uninstalled), which is imported again (RestorePack).
 func (p Plan) Restorable() []string {
 	confs := p.groups()
 	var ids []string
@@ -1074,7 +1155,25 @@ func (p Plan) Restorable() []string {
 			ids = append(ids, t.ID)
 		}
 	}
+	for _, r := range p.Removed {
+		if r.Group.Pack == "" || slices.Contains(ids, r.Group.ID) {
+			continue
+		}
+		if _, ok := p.Deleted(r.Group.ID); !ok {
+			continue
+		}
+		if p.HasPack(r.Group.Pack) || r.Source != "" || r.Gallery != "" {
+			ids = append(ids, r.Group.ID)
+		}
+	}
 	return ids
+}
+
+// Uninstalled says whether deleted group id is that of a group pack that
+// isn't installed any more: it comes back by importing the pack again.
+func (p Plan) Uninstalled(id string) bool {
+	r, ok := p.Deleted(id)
+	return ok && r.Group.Pack != "" && !p.HasPack(r.Group.Pack)
 }
 
 // RestoreGroup brings back template group id, deleted: its id, name and
@@ -1087,11 +1186,19 @@ func (p Plan) Restorable() []string {
 // The rules that were in its 我添加的 stay where they were handed unless
 // o.MoveBack, and the other groups don't change: one that took its name
 // meanwhile keeps it, and this one comes back numbered, as a new group
-// would. It reports whether it did.
+// would. A group pack's group comes back by its record alone, with every
+// service of the pack, wherever they went. It reports whether it did: not
+// for a group whose pack is uninstalled.
 func (p *Plan) RestoreGroup(users []UserRule, id string, o Restore) bool {
-	if !slices.Contains(p.Restorable(), id) {
+	if !slices.Contains(p.Restorable(), id) || p.Uninstalled(id) {
 		return false
 	}
+	p.bringBack(users, id, o)
+	return true
+}
+
+// bringBack is RestoreGroup for a group that can come back.
+func (p *Plan) bringBack(users []UserRule, id string, o Restore) {
 	rec, kept := p.Deleted(id)
 	p.ensure()
 	at := newAt(p.Groups)
@@ -1108,12 +1215,18 @@ func (p *Plan) RestoreGroup(users []UserRule, id string, o Restore) bool {
 		conf = rec.Group
 		conf.ID, conf.Policy = id, conf.Policy.clone()
 		conf.Policy.keepNodes(o.Node)
+		if o.Fresh {
+			conf.Policy, conf.Locked = Policy{Mode: ModeAuto}, false
+		}
 		conf.Locked = conf.Locked && Lockable(id)
 		if i := slices.IndexFunc(p.Groups, func(g GroupConf) bool { return g.ID == rec.After }); i >= 0 && rec.After != "" {
 			at = i + 1
 		}
 	}
 	all := Build(*p, users)
+	if conf.Pack != "" && conf.Name != "" { // without a name of its own Build numbers it
+		conf.Name = uniqueName(conf.Name, func(n string) bool { return groupTaken(all, id, n) })
+	}
 	for _, t := range Template() {
 		if t.ID != id {
 			continue
@@ -1129,6 +1242,9 @@ func (p *Plan) RestoreGroup(users []UserRule, id string, o Restore) bool {
 			p.MoveService(users, b.id, id)
 		}
 	}
+	for _, sid := range p.packParts(conf.Pack) {
+		p.MoveService(users, sid, id)
+	}
 	if kept && o.MoveBack {
 		for _, h := range rec.Handed {
 			for i := range users {
@@ -1142,7 +1258,6 @@ func (p *Plan) RestoreGroup(users []UserRule, id string, o Restore) bool {
 	if len(p.Removed) == 0 {
 		p.Removed = nil
 	}
-	return true
 }
 
 // Handed are the rules handed on from deleted group id's 我添加的 that are
@@ -1165,7 +1280,8 @@ func (p Plan) Handed(users []UserRule, id string) []UserRule {
 }
 
 // Own counts what the user put in group r, which DropGroup takes out with
-// it: their rules there and the services they made in it.
+// it: their rules there and the services they made in it. A group pack's
+// services aren't counted: they go with the pack.
 func Own(r Route, users []UserRule) (rules, services int) {
 	for _, u := range users {
 		if u.Route == r.ID {
@@ -1173,7 +1289,7 @@ func Own(r Route, users []UserRule) (rules, services int) {
 		}
 	}
 	for _, s := range r.Services {
-		if !s.Builtin && !s.Mine {
+		if _, _, part := PackPart(s.ID); !s.Builtin && !s.Mine && !part {
 			services++
 		}
 	}
@@ -1259,10 +1375,37 @@ func (p *Plan) RenameService(id, name string) {
 	p.tidy()
 }
 
-// ToggleService switches a built-in service off or back on.
+// lanService is the built-in that keeps the LAN off the nodes. It counts
+// over a config below too: not every config has rules for the LAN.
+const lanService = "lan"
+
+// ToggleService switches a service off or back on. Over a config below, a
+// built-in that leaves its traffic to the config is off until it is kept
+// (ServiceConf.Keep), and leaves it again when switched back.
 func (p *Plan) ToggleService(id string) {
+	state := func() (off, aside bool) {
+		for _, r := range Build(*p, nil) {
+			for _, s := range r.Services {
+				if s.ID == id {
+					return s.Off, s.Aside
+				}
+			}
+		}
+		return p.findService(id).Off, false
+	}
+	off, aside := state()
 	cf := p.service(id)
-	cf.Off = !cf.Off
+	if off || aside {
+		cf.Off = false
+		if _, aside = state(); aside {
+			cf.Keep = true
+		}
+	} else {
+		cf.Keep = false
+		if _, aside = state(); !aside {
+			cf.Off = true
+		}
+	}
 	p.tidy()
 }
 

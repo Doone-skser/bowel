@@ -65,6 +65,11 @@ func deviceRules(in Input, held []heldLine, guard bool) (top, section []string) 
 		src := "SRC-IP-CIDR," + ip.String() + "/32"
 		if target == "REJECT" {
 			top = append(top, src+",REJECT")
+			why := refusedWhy(in.Routes, d.Route, guard)
+			if why.Why == WhyRule {
+				why.Why = WhyDevice
+			}
+			in.Refused.add(top[len(top)-1], why)
 			continue
 		}
 		for _, h := range held {
@@ -87,10 +92,13 @@ func deviceRules(in Input, held []heldLine, guard bool) (top, section []string) 
 			}
 			if h.quic {
 				section = append(section, "AND,(("+src+"),(NETWORK,UDP),(DST-PORT,"+quicPort+"),("+sub+")),REJECT")
+				in.Refused.add(section[len(section)-1], Refusal{h.line.Route, WhyQUIC})
 			}
 			section = append(section, "AND,(("+src+"),("+sub+")),"+t)
+			in.Refused.add(section[len(section)-1], refusedWhy(in.Routes, h.line.Route, guard))
 			if h.hold {
 				section = append(section, "AND,(("+src+"),(NETWORK,UDP),("+sub+")),REJECT")
+				in.Refused.add(section[len(section)-1], Refusal{h.line.Route, WhyUDP})
 			}
 		}
 		// The device is one of the group's members: its QUIC is the
@@ -98,12 +106,14 @@ func deviceRules(in Input, held []heldLine, guard bool) (top, section []string) 
 		if blocksQUIC(in.Routes, d.Route, target) {
 			if block, ok := quicBlock(src); ok {
 				section = append(section, block)
+				in.Refused.add(block, Refusal{d.Route, WhyQUIC})
 			}
 		}
 		section = append(section, src+","+target)
 		if locked {
 			if hold, ok := udpHold(src); ok {
 				section = append(section, hold)
+				in.Refused.add(hold, Refusal{d.Route, WhyUDP})
 			}
 		}
 	}

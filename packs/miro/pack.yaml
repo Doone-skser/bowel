@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: miro
+version: 1.0.0
+names: {zh: Miro, en: Miro, ja: Miro, zh-Hant: Miro}
+notes:
+  zh: Miro 的网站
+  en: Miro on the web
+  ja: Miro の Web サイト
+  zh-Hant: Miro 的網站
+author: Bowel
+tags: [work, design]
+domains: [miro.com, realtimeboard.com]

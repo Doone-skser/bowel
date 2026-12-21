@@ -728,6 +728,9 @@ func (u *UI) tvModeSays(p *pal) {
 		if s.Mode == "rule" && s.Imported != nil {
 			return fmt.Sprintf(i18n.T("按「%[1]s」自带的 %[2]d 条规则分流。", "Split by the %[2]d rules of %[1]s."), s.Imported.Name, s.Imported.Rules)
 		}
+		if s.Mode == "rule" && s.Below != nil {
+			return fmt.Sprintf(i18n.T("先按你的规则分流，其余按「%s」的规则", "Your rules first, then those of %s"), s.Below.Name)
+		}
 		return map[string]string{
 			// Its two clauses a line each, so the narrow room beside the
 			// modes doesn't break a word of either.
@@ -928,7 +931,7 @@ func (u *UI) tvGroupExit(p *pal, r RouteView) (exit, delay string, col style.Col
 // tvCanPick reports whether group r has nodes to choose among: not one
 // whose traffic is refused, and not an imported group's. Followed.
 func (u *UI) tvCanPick(r RouteView) bool {
-	return !r.Reject && u.snap.Get().Imported == nil
+	return !r.Reject && !u.snap.Get().byConfig(r.ID)
 }
 
 // ---- A group's nodes ----

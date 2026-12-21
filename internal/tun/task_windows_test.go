@@ -414,7 +414,7 @@ func TestStartCommand(t *testing.T) {
 			t.Fatalf("%s: %v", c.name, err)
 		}
 		if c.cmd {
-			if file != cmd || log != installLogPath() || !strings.HasPrefix(params, `/d /s /c "`) ||
+			if file != cmd || log != installLogPath() || !strings.HasPrefix(params, `/d /s /c "cd /d "`+sys+`" && `) ||
 				!strings.Contains(params, "echo [mark]") || !strings.Contains(params, `start "" /wait "`+launcherPath(bin)+`" tun-core --app 1:2:3 "`+bin+`"`) {
 				t.Errorf("%s: %s %s", c.name, file, params)
 			}

@@ -75,6 +75,7 @@ type heroNow struct {
 	mode                   string
 	nodes                  bool // there are nodes
 	imported               bool // the rules are an imported config's
+	byConfig               bool // a group of a config's, with no strategy of bowel's
 	impName                string
 	impRules, ruleCount    int
 	direct, auto, locked   bool
@@ -102,6 +103,7 @@ func (u *UI) heroNow(p *pal, phone bool) heroNow {
 		hijacked: t.On && t.System.Wanted && t.System.Status == "hijacked", sysErr: t.On && t.System.Wanted && t.System.Status == "error", sysDetail: t.System.Detail, lock: t.Lock != nil}
 	var ex NodeView
 	n.headline, ex, n.ok, n.bad = u.heroHeadline(rid, phone)
+	n.byConfig = s.byConfig(rid)
 	if s.Imported != nil {
 		n.imported, n.impName, n.impRules = true, s.Imported.Name, s.Imported.Rules
 	}
@@ -479,10 +481,10 @@ func (u *UI) heroHead(p *pal, expanded bool, room float32) {
 			n := now.Get()
 			switch {
 			case !n.nodes:
-			case n.direct && n.mode == "rule" && !n.imported && n.choosesExit:
+			case n.direct && n.mode == "rule" && !n.byConfig && n.choosesExit:
 				return links{n.rid, 1}
 			case expanded: // the nodes are right under it
-			case !n.direct || n.choosesExit && !n.imported:
+			case !n.direct || n.choosesExit && !n.byConfig:
 				return links{n.rid, 2}
 			}
 			return links{}
@@ -552,7 +554,7 @@ func (u *UI) heroNodeButtons(p *pal, rid string) {
 			locked bool
 		}
 		ui.DynamicOn(func() strategy {
-			if u.snap.Get().Imported != nil || !routes.ChoosesExit(rid) {
+			if u.snap.Get().byConfig(rid) || !routes.ChoosesExit(rid) {
 				return strategy{} // the config's own kind is its strategy
 			}
 			return strategy{true, u.policyType(rid), u.shownSettings().Routing.Locked(rid)}
@@ -981,7 +983,7 @@ func (u *UI) heroBoardExit(p *pal, room, h float32) {
 	ui.Row().Key("hero-node-btns").Style(style.Gap(10), style.Margin(top, 0, 0, 0)).Children(func() {
 		ui.DynamicOn(func() offer {
 			n := now.Get()
-			return offer{n.rid, n.mode, n.ok, n.on, n.auto, n.imported, n.nodes, n.direct, n.choosesExit, n.locked}
+			return offer{n.rid, n.mode, n.ok, n.on, n.auto, n.byConfig, n.nodes, n.direct, n.choosesExit, n.locked}
 		}, func(n offer) {
 			rid, chosen := n.rid, n.rid != routes.Default
 			change := func() { u.home.open("hero", "") }

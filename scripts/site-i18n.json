@@ -1,538 +1,1722 @@
 {
-  "Bowel：macOS、Windows、Linux、Android 上的 mihomo（Clash Meta）客户端": {
+  "Bowel: a mihomo (Clash Meta) client for macOS, Windows, Linux and Android": {
     "zh-Hant": "Bowel：macOS、Windows、Linux、Android 上的 mihomo（Clash Meta）用戶端",
-    "ja": "Bowel：macOS・Windows・Linux・Android 向けの mihomo（Clash Meta）クライアント"
+    "ja": "Bowel：macOS、Windows、Linux、Android 向けの mihomo（Clash Meta）クライアント",
+    "ko": "Bowel: macOS, Windows, Linux, Android용 mihomo(Clash Meta) 클라이언트"
   },
-  "Bowel 是免费的 mihomo（Clash Meta）代理客户端，支持 macOS、Windows、Linux 和 Android：导入订阅，管理节点、路由和规则，查看每条连接，十七种皮肤可选。": {
-    "zh-Hant": "Bowel 是免費的 mihomo（Clash Meta）代理用戶端，支援 macOS、Windows、Linux 和 Android：匯入訂閱，管理節點、路由和規則，查看每條連線，十七種外觀主題可選。",
-    "ja": "Bowel は macOS、Windows、Linux、Android で使える無料の mihomo（Clash Meta）プロキシクライアントです。サブスクリプションを読み込み、ノード、ルート、ルールを管理し、すべての接続を確認できます。スキンは 17 種類から選べます。"
+  "Bowel is a free mihomo (Clash Meta) proxy client for macOS, Windows, Linux and Android: import subscriptions, give each purpose its own node, see every connection, and choose from seventeen skins.": {
+    "zh-Hant": "Bowel 是免費的 mihomo（Clash Meta）代理用戶端，支援 macOS、Windows、Linux 和 Android：匯入訂閱，為每種用途指定各自的節點，查看每條連線，還有十七種外觀主題可選。",
+    "ja": "Bowel は macOS、Windows、Linux、Android で使える無料の mihomo（Clash Meta）プロキシクライアントです。サブスクリプションを読み込み、用途ごとにノードを分け、すべての接続を確認できます。スキンは 17 種類から選べます。",
+    "ko": "Bowel은 macOS, Windows, Linux, Android용 무료 mihomo(Clash Meta) 프록시 클라이언트입니다. 구독을 가져오고, 용도마다 노드를 따로 지정하고, 모든 연결을 확인하고, 17가지 스킨 중에서 고를 수 있습니다."
   },
-  "皮肤": {
-    "zh-Hant": "外觀主題",
-    "ja": "スキン"
-  },
-  "功能": {
+  "Features": {
     "zh-Hant": "功能",
-    "ja": "機能"
+    "ja": "機能",
+    "ko": "기능"
   },
-  "下载": {
+  "Skin gallery": {
+    "zh-Hant": "主題庫",
+    "ja": "スキンギャラリー",
+    "ko": "스킨 갤러리"
+  },
+  "Download": {
     "zh-Hant": "下載",
-    "ja": "ダウンロード"
+    "ja": "ダウンロード",
+    "ko": "다운로드"
   },
-  "Bowel · 跨平台的 mihomo 代理客户端": {
-    "zh-Hant": "Bowel · 跨平台的 mihomo 代理用戶端",
-    "ja": "Bowel · クロスプラットフォームの mihomo プロキシクライアント"
-  },
-  "为开发者，一通到底": {
-    "zh-Hant": "為開發者，一通到底",
-    "ja": "開発者のために。<wbr>とことん通す。"
-  },
-  "管理节点、路由和规则，查看每条连接，还有十七种皮肤可选。": {
-    "zh-Hant": "管理節點、路由和規則，查看每條連線，還有十七種外觀主題可選。",
-    "ja": "ノード、ルート、ルールを管理し、すべての接続を確認できます。スキンは 17 種類から選べます。"
-  },
-  "下载 Apple 芯片版": {
-    "zh-Hant": "下載 Apple 晶片版",
-    "ja": "Apple シリコン版をダウンロード"
-  },
-  "下载 Intel 版": {
-    "zh-Hant": "下載 Intel 版",
-    "ja": "Intel 版をダウンロード"
-  },
-  "或用 Homebrew 安装": {
-    "zh-Hant": "或用 Homebrew 安裝",
-    "ja": "または Homebrew でインストール"
-  },
-  "复制": {
-    "zh-Hant": "拷貝",
-    "ja": "コピー"
-  },
-  "macOS 13 或更新版本，Apple 芯片或 Intel。安装包用 Developer ID 签名，并经过 Apple 公证。": {
-    "zh-Hant": "macOS 13 或以上版本，Apple 晶片或 Intel。安裝檔以 Developer ID 簽署，並經過 Apple 公證。",
-    "ja": "macOS 13 以降、Apple シリコンまたは Intel。Developer ID で署名し、Apple の公証を受けています。"
-  },
-  "下载 x64 版": {
-    "zh-Hant": "下載 x64 版",
-    "ja": "x64 版をダウンロード"
-  },
-  "下载 Arm64 版": {
-    "zh-Hant": "下載 Arm64 版",
-    "ja": "Arm64 版をダウンロード"
-  },
-  "或在 PowerShell 中运行": {
-    "zh-Hant": "或在 PowerShell 中執行",
-    "ja": "または PowerShell で実行"
-  },
-  "安装包没有代码签名，运行前 Windows 可能会弹出提示。": {
-    "zh-Hant": "安裝檔沒有程式碼簽章，執行前 Windows 可能會跳出提示。",
-    "ja": "インストーラーはコード署名されていないため、実行前に Windows が警告を表示することがあります。"
-  },
-  "Debian、Ubuntu 和 Fedora，在终端中运行": {
-    "zh-Hant": "Debian、Ubuntu 和 Fedora，在終端機中執行",
-    "ja": "Debian、Ubuntu、Fedora ではターミナルで実行"
-  },
-  "或下载安装包": {
-    "zh-Hant": "或下載安裝檔",
-    "ja": "またはパッケージをダウンロード"
-  },
-  "上面的命令添加已签名的软件源，由 <code>apt</code> 或 <code>dnf</code> 更新 Bowel。要安装到当前用户的 <code>~/.local</code>，从同一个 Release 下载单独的 <code>install.sh</code> 和 <code>.tar.gz</code>，不用解压，运行 <code>sh install.sh bowel-&lt;版本&gt;-linux-&lt;架构&gt;.tar.gz</code>。": {
-    "zh-Hant": "上面的指令會加入已簽署的軟體庫，由 <code>apt</code> 或 <code>dnf</code> 更新 Bowel。要安裝到目前使用者的 <code>~/.local</code>，請從同一個 Release 下載單獨的 <code>install.sh</code> 和 <code>.tar.gz</code>，不用解壓縮，執行 <code>sh install.sh bowel-&lt;版本&gt;-linux-&lt;架構&gt;.tar.gz</code>。",
-    "ja": "上のコマンドは署名済みのリポジトリを追加し、以後は <code>apt</code> または <code>dnf</code> が Bowel を更新します。現在のユーザーの <code>~/.local</code> にインストールするには、同じリリースから <code>install.sh</code> と <code>.tar.gz</code> を別々にダウンロードし、展開せずに <code>sh install.sh bowel-&lt;バージョン&gt;-linux-&lt;アーキテクチャ&gt;.tar.gz</code> を実行します。"
-  },
-  "下载 APK": {
-    "zh-Hant": "下載 APK",
-    "ja": "APK をダウンロード"
-  },
-  "下载 32 位版": {
-    "zh-Hant": "下載 32 位元版",
-    "ja": "32 ビット版をダウンロード"
-  },
-  "Android 8.0 或更新版本，arm64。电视盒子装不上时请用 32 位版。如有提示请允许浏览器安装应用，首次连接时系统会请求 VPN 权限。": {
-    "zh-Hant": "Android 8.0 或以上版本，arm64。電視盒裝不上時請改用 32 位元版。如有提示請允許瀏覽器安裝 App，第一次連線時系統會要求 VPN 權限。",
-    "ja": "Android 8.0 以降、arm64。TV ボックスにインストールできない場合は 32 ビット版を使ってください。確認が表示されたら、ブラウザによるアプリのインストールを許可してください。初めて接続するときに、Android が VPN の許可を求めます。"
-  },
-  "所有版本与文件": {
-    "zh-Hant": "所有版本與檔案",
-    "ja": "すべてのバージョンとファイル"
-  },
-  "macOS、Windows、Linux 和 Android · 免费 · 截图来自 macOS 版": {
-    "zh-Hant": "macOS、Windows、Linux 和 Android · 免費 · 截圖來自 macOS 版",
-    "ja": "macOS・Windows・Linux・Android · 無料 · スクリーンショットは macOS 版"
-  },
-  "十七种皮肤": {
-    "zh-Hant": "十七種外觀主題",
-    "ja": "17 種類のスキン"
-  },
-  "配色、字体、圆角和质感一起变，底层功能完全一样。": {
-    "zh-Hant": "配色、字體、圓角和質感一起變，底層功能完全一樣。",
-    "ja": "配色、書体、角の丸み、質感がまとめて変わります。機能はどれも同じです。"
-  },
-  "纸墨": {
-    "zh-Hant": "紙墨",
-    "ja": "紙と墨"
-  },
-  "报刊": {
-    "zh-Hant": "報刊",
-    "ja": "新聞"
-  },
-  "荧光屏": {
-    "zh-Hant": "螢光幕",
-    "ja": "蛍光管"
-  },
-  "霓虹": {
-    "zh-Hant": "霓虹",
-    "ja": "ネオン"
-  },
-  "蓝图": {
-    "zh-Hant": "藍圖",
-    "ja": "青写真"
-  },
-  "樱": {
-    "zh-Hant": "櫻",
-    "ja": "桜"
-  },
-  "山水": {
-    "zh-Hant": "山水",
-    "ja": "山水"
-  },
-  "青瓷": {
-    "zh-Hant": "青瓷",
-    "ja": "青磁"
-  },
-  "敦煌": {
-    "zh-Hant": "敦煌",
-    "ja": "敦煌"
-  },
-  "暮色": {
-    "zh-Hant": "暮色",
-    "ja": "夕暮れ"
-  },
-  "极光": {
-    "zh-Hant": "極光",
-    "ja": "オーロラ"
-  },
-  "黑曜": {
-    "zh-Hant": "黑曜",
-    "ja": "黒曜石"
-  },
-  "孔版": {
-    "zh-Hant": "孔版",
-    "ja": "リソグラフ"
-  },
-  "黑客军团": {
-    "zh-Hant": "駭客軍團",
-    "ja": "MR. ROBOT"
-  },
-  "The Machine": {
-    "zh-Hant": "The Machine",
-    "ja": "The Machine"
-  },
-  "Samaritan": {
-    "zh-Hant": "Samaritan",
-    "ja": "Samaritan"
-  },
-  "暖白纸面与墨色，克制安详": {
-    "zh-Hant": "暖白紙面與墨色，克制安詳",
-    "ja": "温かみのある白い紙に墨の色。控えめで落ち着いています"
-  },
-  "新闻纸感、衬线大标题与朱红点缀": {
-    "zh-Hant": "新聞紙質感、襯線大標題與朱紅點綴",
-    "ja": "新聞紙の質感に、セリフ体の大見出しと朱色の差し色"
-  },
-  "绿色荧光老终端：等宽字、扫描线与利落直角": {
-    "zh-Hant": "綠色螢光老終端機：等寬字、掃描線與俐落直角",
-    "ja": "緑の蛍光が光る昔の端末。等幅フォント、走査線、まっすぐな角"
-  },
-  "深紫底色上发光的品红与青色": {
-    "zh-Hant": "深紫底色上發光的洋紅與青色",
-    "ja": "深い紫の上で光るマゼンタとシアン"
-  },
-  "工程蓝底、背景网格与工程制图字体": {
-    "zh-Hant": "工程藍底、背景格線與工程製圖字體",
-    "ja": "設計図の青に、背景のグリッドと製図用の書体"
-  },
-  "樱花粉调、圆润边角与轻柔飘落的花瓣": {
-    "zh-Hant": "櫻花粉色調、圓潤邊角與輕柔飄落的花瓣",
-    "ja": "桜のピンクに、丸い角と静かに舞う花びら"
-  },
-  "宣纸底色、衬线标题与朱印红，远山隐在雾里": {
-    "zh-Hant": "宣紙底色、襯線標題與朱印紅，遠山隱在霧裡",
-    "ja": "画仙紙の地色にセリフ体の見出しと朱の印。遠い山々が霧にかすみます"
-  },
-  "粉青釉色、衬线标题与细细的开片": {
-    "zh-Hant": "粉青釉色、襯線標題與細細的開片",
-    "ja": "淡い青磁の釉色、セリフ体の見出しと細かな貫入"
-  },
-  "壁画的土黄、石青、石绿与朱砂": {
-    "zh-Hant": "壁畫的土黃、石青、石綠與硃砂",
-    "ja": "壁画の黄土、群青、緑青と辰砂"
-  },
-  "靛蓝的天沉向一线暖光": {
-    "zh-Hant": "靛藍的天沉向一線暖光",
-    "ja": "藍色の空が一筋の暖かい光へ沈んでいく"
-  },
-  "极夜深蓝上垂下的绿与紫，还有几点星": {
-    "zh-Hant": "極夜深藍上垂下的綠與紫，還有幾點星",
-    "ja": "極夜の深い青に垂れる緑と紫、そしていくつかの星"
-  },
-  "纯黑、细线与一点余烬的橙": {
-    "zh-Hant": "純黑、細線與一點餘燼的橙",
-    "ja": "漆黒、細い線と残り火のオレンジ"
-  },
-  "孔版印刷：蓝墨、荧光粉与网点": {
-    "zh-Hant": "孔版印刷：藍墨、螢光粉與網點",
-    "ja": "孔版印刷：青インク、蛍光ピンクと網点"
-  },
-  "入夜的终端：近黑底、冷灰等宽字与一抹 fsociety 红": {
-    "zh-Hant": "入夜的終端機：近黑底、冷灰等寬字與一抹 fsociety 紅",
-    "ja": "夜更けの端末：黒に近い地、冷たい灰色の等幅文字、fsociety の赤をひとつ"
-  },
-  "监控画面：黑底、白字、黄色的方框与角括号": {
-    "zh-Hant": "監控畫面：黑底、白字、黃色的方框與角括號",
-    "ja": "監視映像：黒い地、白い文字、黄色の枠と角括弧"
-  },
-  "另一台机器：等宽字、细网格与一种红": {
-    "zh-Hant": "另一台機器：等寬字、細網格與一種紅",
-    "ja": "もう一台のマシン：等幅文字、細かなグリッドと赤をひとつ"
-  },
-  "路由": {
-    "zh-Hant": "路由",
-    "ja": "ルート"
-  },
-  "按日常、AI、流媒体等用途划分路由，给每条路由挑选出口节点。": {
-    "zh-Hant": "依日常、AI、串流媒體等用途劃分路由，為每條路由挑選出口節點。",
-    "ja": "日常、AI、ストリーミングなど用途ごとにルートを分け、ルートごとに出口ノードを選べます。"
-  },
-  "默认": {
-    "zh-Hant": "預設",
-    "ja": "デフォルト"
-  },
-  "AI 服务": {
-    "zh-Hant": "AI 服務",
-    "ja": "AI"
-  },
-  "流媒体": {
-    "zh-Hant": "串流媒體",
-    "ja": "ストリーミング"
-  },
-  "开发": {
-    "zh-Hant": "開發",
-    "ja": "開発"
-  },
-  "直连": {
-    "zh-Hant": "直連",
-    "ja": "直接接続"
-  },
-  "出口位置": {
-    "zh-Hant": "出口位置",
-    "ja": "出口の位置"
-  },
-  "通过节点向 Cloudflare 发送请求，测出真实的出口位置。": {
-    "zh-Hant": "透過節點向 Cloudflare 傳送請求，測出真實的出口位置。",
-    "ja": "ノードを通して Cloudflare に問い合わせ、実際の出口の位置を測ります。"
-  },
-  "实测": {
-    "zh-Hant": "實測",
-    "ja": "実測"
-  },
-  "按名称": {
-    "zh-Hant": "依名稱",
-    "ja": "名前から"
-  },
-  "未知": {
-    "zh-Hant": "未知",
-    "ja": "不明"
-  },
-  "活动": {
-    "zh-Hant": "活動",
-    "ja": "ログ"
-  },
-  "连接": {
-    "zh-Hant": "連線",
-    "ja": "接続"
-  },
-  "查看各个应用的实时连接与流量，也可以随时把网站指给其他路由。": {
-    "zh-Hant": "查看各個 App 的即時連線與流量，也可以隨時把網站指給其他路由。",
-    "ja": "アプリごとの接続と通信量をリアルタイムで確認でき、サイトをいつでも別のルートに割り当てられます。"
-  },
-  "节点来源": {
-    "zh-Hant": "節點來源",
-    "ja": "ノードのソース"
-  },
-  "支持导入订阅链接、节点链接、配置文件或通过扫码添加节点。": {
-    "zh-Hant": "支援匯入訂閱連結、節點連結、設定檔，或掃描 QR 碼新增節點。",
-    "ja": "サブスクリプション URL、ノードリンク、設定ファイル、QR コードの読み取りでノードを追加できます。"
-  },
-  "规则": {
-    "zh-Hant": "規則",
-    "ja": "ルール"
-  },
-  "支持按域名、关键词或 IP 段添加规则，并能直接测试分流效果。": {
-    "zh-Hant": "支援依網域、關鍵字或 IP 區段新增規則，並能直接測試分流效果。",
-    "ja": "ドメイン、キーワード、IP 範囲でルールを追加でき、振り分けの結果をその場でテストできます。"
-  },
-  "配合 Agent 排查": {
-    "zh-Hant": "搭配 Agent 排查",
-    "ja": "エージェントと原因を調べる"
-  },
-  "自带 MCP 服务供 Agent 读取状态和排查问题，修改设置默认弹窗询问。下面是 macOS 的命令，Windows 和 Linux 上请换成 Bowel 程序所在的路径，Android 版没有 MCP 服务。": {
-    "zh-Hant": "內建 MCP 服務供 Agent 讀取狀態和排查問題，修改設定時預設會跳出視窗詢問。以下是 macOS 的指令，Windows 和 Linux 上請換成 Bowel 程式所在的路徑，Android 版沒有 MCP 服務。",
-    "ja": "MCP サーバーを内蔵しており、エージェントが状態を読み取って問題を調べられます。設定を変更するときは、デフォルトで確認のダイアログが表示されます。下は macOS 用のコマンドです。Windows と Linux では Bowel のプログラムがある場所のパスに置き換えてください。Android 版に MCP サーバーはありません。"
-  },
-  "询问": {
-    "zh-Hant": "詢問",
-    "ja": "確認する"
-  },
-  "总是允许": {
-    "zh-Hant": "一律允許",
-    "ja": "常に許可"
-  },
-  "不允许": {
-    "zh-Hant": "不允許",
-    "ja": "許可しない"
-  },
-  "网关模式": {
-    "zh-Hant": "閘道模式",
-    "ja": "ゲートウェイモード"
-  },
-  "开启后把当前 Mac 作为局域网网关，供电视、手机或游戏机使用。": {
-    "zh-Hant": "開啟後把這台 Mac 當作區域網路閘道，供電視、手機或遊戲機使用。",
-    "ja": "オンにすると、この Mac がテレビ、スマートフォン、ゲーム機のための LAN ゲートウェイになります。"
-  },
-  "接管不走系统代理的程序，首次开启时需要一次管理员授权。": {
-    "zh-Hant": "接管不走系統代理的程式，第一次開啟時需要一次管理者授權。",
-    "ja": "システムプロキシを使わないアプリの通信も引き受けます。初めてオンにするときに一度だけ管理者の許可が必要です。"
-  },
-  "开发工具": {
-    "zh-Hant": "開發工具",
-    "ja": "開発ツール"
-  },
-  "Docker、终端和 Git 不读系统代理。Bowel 列出哪些没有接入，点一下写好它们自己的配置，撤销时原样删除。": {
-    "zh-Hant": "Docker、終端機和 Git 不讀系統代理。Bowel 列出哪些還沒接上，按一下就寫好它們各自的設定，還原時原樣刪除。",
-    "ja": "Docker、ターミナル、Git はシステムプロキシを読みません。Bowel はつながっていないものを一覧にし、ワンクリックでそれぞれの設定を書き込みます。取り消すと、書いた分だけを削除します。"
-  },
-  "下载源": {
-    "zh-Hant": "下載來源",
-    "ja": "ダウンロード元"
-  },
-  "实测 npm、pip、Go 和 Cargo 的官方源与各个镜像，点一下换源。当前的源连不上时，一键换到最快的那个。": {
-    "zh-Hant": "實測 npm、pip、Go 和 Cargo 的官方來源與各個鏡像站，按一下即可切換。目前的來源連不上時，一鍵換到最快的那個。",
-    "ja": "npm、pip、Go、Cargo の公式ソースと各ミラーを実測し、ワンクリックで切り替えます。現在のソースに接続できないときは、ワンクリックで最も速いものに切り替えられます。"
-  },
-  "内网不受影响": {
-    "zh-Hant": "內部網路不受影響",
-    "ja": "プライベートネットワークはそのまま"
-  },
-  "局域网、Tailscale 和公司 VPN 的地址自动直连，全局模式下也一样。": {
-    "zh-Hant": "區域網路、Tailscale 和公司 VPN 的位址自動直連，全域模式下也一樣。",
-    "ja": "LAN、Tailscale、社内 VPN のアドレスは自動的に直接接続になります。グローバルモードでも同じです。"
-  },
-  "菜单栏": {
-    "zh-Hant": "選單列",
-    "ja": "メニューバー"
-  },
-  "在菜单栏（Windows 和 Linux 上是系统托盘）切换接管状态、模式与出口节点，图标不显示跳动的网速。": {
-    "zh-Hant": "在選單列（Windows 和 Linux 上是系統匣）切換接管狀態、模式與出口節點，圖示不顯示跳動的網速。",
-    "ja": "メニューバー（Windows と Linux ではシステムトレイ）から、テイクオーバーの状態、モード、出口ノードを切り替えられます。アイコンに、ちらつく通信速度は表示しません。"
-  },
-  "原生绘制": {
-    "zh-Hant": "原生繪製",
-    "ja": "ネイティブ描画"
-  },
-  "桌面版和 Android 版的界面都由 Go 编写，GPU 直接渲染，没有 WebView。手机、平板和电视各有自己的布局，卡片和皮肤与桌面版相同。": {
-    "zh-Hant": "桌面版和 Android 版的介面都以 Go 編寫，由 GPU 直接算繪，沒有 WebView。手機、平板和電視各有自己的版面，卡片和外觀主題與桌面版相同。",
-    "ja": "デスクトップ版と Android 版のインターフェイスはどちらも Go で書かれ、GPU で直接描画します。WebView は使いません。スマートフォン、タブレット、テレビにはそれぞれ専用のレイアウトがあり、カードとスキンはデスクトップ版と同じです。"
-  },
-  "可搜索的设置": {
-    "zh-Hant": "可搜尋的設定",
-    "ja": "検索できる設定"
-  },
-  "在桌面版按 ⌘F（Windows 和 Linux 上是 Ctrl+F）快速搜索和定位各项设置。": {
-    "zh-Hant": "在桌面版按 ⌘F（Windows 和 Linux 上是 Ctrl+F）快速搜尋並找到各項設定。",
-    "ja": "デスクトップ版では ⌘F（Windows と Linux では Ctrl+F）で、設定をすばやく検索して見つけられます。"
-  },
-  "四种语言": {
-    "zh-Hant": "四種語言",
-    "ja": "4 つの言語"
-  },
-  "开始使用 Bowel": {
-    "zh-Hant": "開始使用 Bowel",
-    "ja": "Bowel を使ってみる"
-  },
-  "下载 Bowel": {
-    "zh-Hant": "下載 Bowel",
-    "ja": "Bowel をダウンロード"
-  },
-  "免费 · iOS 版暂未发布": {
-    "zh-Hant": "免費 · iOS 版尚未推出",
-    "ja": "無料 · iOS 版は未公開です"
-  },
-  "打开后添加 Provider（订阅链接、节点链接或扫码），打开接管即可使用。": {
-    "zh-Hant": "打開後新增 Provider（訂閱連結、節點連結或掃描 QR 碼），開啟接管即可使用。",
-    "ja": "起動したら Provider（サブスクリプション URL、ノードリンク、QR コード）を追加し、テイクオーバーをオンにすれば使えます。"
-  },
-  "部分功能因平台而异": {
-    "zh-Hant": "部分功能因平台而異",
-    "ja": "一部の機能はプラットフォームによって異なります"
-  },
-  "接管方式": {
-    "zh-Hant": "接管方式",
-    "ja": "テイクオーバーの方式"
-  },
-  "系统代理或 TUN": {
-    "zh-Hant": "系統代理或 TUN",
-    "ja": "システムプロキシまたは TUN"
-  },
-  "系统代理": {
-    "zh-Hant": "系統代理",
-    "ja": "システムプロキシ"
-  },
-  "手动设置": {
-    "zh-Hant": "手動設定",
-    "ja": "手動で設定"
-  },
-  "系统 VPN": {
-    "zh-Hant": "系統 VPN",
-    "ja": "システムの VPN"
-  },
-  "支持": {
-    "zh-Hant": "支援",
-    "ja": "対応"
-  },
-  "不支持": {
-    "zh-Hant": "不支援",
-    "ja": "非対応"
-  },
-  "用摄像头扫描二维码": {
-    "zh-Hant": "用相機掃描 QR 碼",
-    "ja": "カメラで QR コードを読み取る"
-  },
-  "MCP 服务器": {
-    "zh-Hant": "MCP 伺服器",
-    "ja": "MCP サーバー"
-  },
-  "Bowel 暂时无法在 Linux 上设置系统代理，需要让应用自行连接它的混合端口，默认是 7899。Android 版可以选择不经过 VPN 的应用。": {
-    "zh-Hant": "Bowel 暫時無法在 Linux 上設定系統代理，需要讓應用程式自行連到它的混合連接埠，預設是 7899。Android 版可以選擇不經過 VPN 的 App。",
-    "ja": "Bowel は今のところ Linux でシステムプロキシを設定できないため、アプリから Bowel の混合ポート（デフォルトは 7899）に接続してください。Android 版では、VPN を通さないアプリを選べます。"
-  },
-  "代理内核基于 <a href=\"https://github.com/MetaCubeX/mihomo\">mihomo</a>（GPL-3.0），作为独立进程运行。桌面版和 Android 版的界面基于 <a href=\"https://github.com/egoist/mygo\">MyGo</a>。": {
-    "zh-Hant": "代理核心採用 <a href=\"https://github.com/MetaCubeX/mihomo\">mihomo</a>（GPL-3.0），以獨立程序執行。桌面版和 Android 版的介面採用 <a href=\"https://github.com/egoist/mygo\">MyGo</a>。",
-    "ja": "プロキシコアは <a href=\"https://github.com/MetaCubeX/mihomo\">mihomo</a>（GPL-3.0）で、独立したプロセスとして動作します。デスクトップ版と Android 版のインターフェイスは <a href=\"https://github.com/egoist/mygo\">MyGo</a> で作られています。"
-  },
-  "工作原理": {
-    "zh-Hant": "運作原理",
-    "ja": "仕組み"
-  },
-  "语言": {
-    "zh-Hant": "語言",
-    "ja": "言語"
-  },
-  "在 GitHub 上给 Bowel 点 Star": {
-    "zh-Hant": "在 GitHub 上給 Bowel 按 Star",
-    "ja": "GitHub で Bowel にスターを付ける"
-  },
-  "喜欢 Bowel 的话，在 GitHub 上点个 Star，让更多人找到它。": {
-    "zh-Hant": "喜歡 Bowel 的話，在 GitHub 上按個 Star，讓更多人找到它。",
-    "ja": "Bowel を気に入ったら、GitHub でスターを付けてください。より多くの人に見つけてもらえます。"
-  },
-  "平台": {
-    "zh-Hant": "平台",
-    "ja": "プラットフォーム"
-  },
-  "Bowel 主窗口：节点、路由与实时流量": {
-    "zh-Hant": "Bowel 主視窗：節點、路由與即時流量",
-    "ja": "Bowel のメインウインドウ：ノード、ルート、リアルタイムの通信量"
-  },
-  "Bowel 的菜单栏面板": {
-    "zh-Hant": "Bowel 的選單列面板",
-    "ja": "Bowel のメニューバーパネル"
-  },
-  "Bowel 的皮肤预览": {
-    "zh-Hant": "Bowel 的外觀主題預覽",
-    "ja": "Bowel のスキンのプレビュー"
-  },
-  "Bowel 中一条路由的候选节点": {
-    "zh-Hant": "Bowel 中一條路由的候選節點",
-    "ja": "Bowel のルートの候補ノード"
-  },
-  "Bowel 的出口位置地图": {
-    "zh-Hant": "Bowel 的出口位置地圖",
-    "ja": "Bowel の出口の位置の地図"
-  },
-  "Bowel 的连接日志": {
-    "zh-Hant": "Bowel 的連線紀錄",
-    "ja": "Bowel の接続ログ"
-  },
-  "Bowel 的节点来源页：订阅与用量": {
-    "zh-Hant": "Bowel 的節點來源頁：訂閱與用量",
-    "ja": "Bowel の「ノードのソース」ページ：サブスクリプションと使用量"
-  },
-  "Bowel 设置中的分流规则": {
-    "zh-Hant": "Bowel 設定中的分流規則",
-    "ja": "Bowel の設定にある振り分けルール"
-  },
-  "Bowel 设置中的 MCP 服务": {
-    "zh-Hant": "Bowel 設定中的 MCP 服務",
-    "ja": "Bowel の設定にある MCP サーバー"
-  },
-  "文档": {
+  "Docs": {
     "zh-Hant": "文件",
-    "ja": "ドキュメント"
+    "ja": "ドキュメント",
+    "ko": "문서"
   },
-  "docs/": {
-    "zh-Hant": "docs/",
-    "ja": "en/docs/"
+  "Home": {
+    "zh-Hant": "首頁",
+    "ja": "ホーム",
+    "ko": "홈"
   },
-  "skins/": {
-    "zh-Hant": "zh-tw/skins/",
-    "ja": "ja/skins/"
+  "Operated by <b>Willingforce LLC</b>": {
+    "zh-Hant": "由 <b>Willingforce LLC</b> 營運",
+    "ja": "運営：<b>Willingforce LLC</b>",
+    "ko": "<b>Willingforce LLC</b> 운영"
   },
-  "皮肤库：下载更多皮肤，或自己做一款 →": {
-    "zh-Hant": "主題庫：下載更多外觀主題，或自己做一款 →",
-    "ja": "スキンギャラリー：ほかのスキンを入手、または自作する →"
+  "Latest release": {
+    "zh-Hant": "最新版本",
+    "ja": "最新リリース",
+    "ko": "최신 릴리스"
   },
-  "由 <a href=\"https://willingforce.com\">Willingforce LLC</a> 运营": {
-    "zh-Hant": "由 <a href=\"https://willingforce.com\">Willingforce LLC</a> 營運",
-    "ja": "運営：<a href=\"https://willingforce.com\">Willingforce LLC</a>"
+  "A mihomo (Clash Meta) client for macOS, Windows, Linux and Android.": {
+    "zh-Hant": "macOS、Windows、Linux 和 Android 上的 mihomo（Clash Meta）用戶端。",
+    "ja": "macOS、Windows、Linux、Android 向けの mihomo（Clash Meta）クライアント。",
+    "ko": "macOS, Windows, Linux, Android용 mihomo(Clash Meta) 클라이언트."
+  },
+  "Download Bowel": {
+    "zh-Hant": "下載 Bowel",
+    "ja": "Bowel をダウンロード",
+    "ko": "Bowel 다운로드"
+  },
+  "Download for macOS": {
+    "zh-Hant": "下載 macOS 版",
+    "ja": "macOS 版をダウンロード",
+    "ko": "macOS용 다운로드"
+  },
+  "Download for Windows": {
+    "zh-Hant": "下載 Windows 版",
+    "ja": "Windows 版をダウンロード",
+    "ko": "Windows용 다운로드"
+  },
+  "Download for Linux": {
+    "zh-Hant": "下載 Linux 版",
+    "ja": "Linux 版をダウンロード",
+    "ko": "Linux용 다운로드"
+  },
+  "Download for Android": {
+    "zh-Hant": "下載 Android 版",
+    "ja": "Android 版をダウンロード",
+    "ko": "Android용 다운로드"
+  },
+  "Apple silicon": {
+    "zh-Hant": "Apple 晶片",
+    "ja": "Apple シリコン",
+    "ko": "Apple silicon"
+  },
+  "Intel Mac": {
+    "zh-Hant": "Intel Mac",
+    "ja": "Intel Mac",
+    "ko": "Intel Mac"
+  },
+  "x64 installer": {
+    "zh-Hant": "x64 安裝程式",
+    "ja": "x64 インストーラー",
+    "ko": "x64 설치 프로그램"
+  },
+  "Debian, Ubuntu, Fedora and more": {
+    "zh-Hant": "Debian、Ubuntu、Fedora 等",
+    "ja": "Debian、Ubuntu、Fedora など",
+    "ko": "Debian, Ubuntu, Fedora 등"
+  },
+  "All downloads": {
+    "zh-Hant": "所有下載",
+    "ja": "すべてのダウンロード",
+    "ko": "모든 다운로드"
+  },
+  "Install commands, Docker and every file": {
+    "zh-Hant": "安裝指令、Docker 與所有檔案",
+    "ja": "インストールコマンド、Docker、すべてのファイル",
+    "ko": "설치 명령, Docker, 모든 파일"
+  },
+  "Star on GitHub": {
+    "zh-Hant": "在 GitHub 上按 Star",
+    "ja": "GitHub でスターを付ける",
+    "ko": "GitHub에서 Star"
+  },
+  "Paper": {
+    "zh-Hant": "紙墨",
+    "ja": "紙と墨",
+    "ko": "페이퍼"
+  },
+  "Broadsheet": {
+    "zh-Hant": "報刊",
+    "ja": "新聞",
+    "ko": "브로드시트"
+  },
+  "Phosphor": {
+    "zh-Hant": "螢光幕",
+    "ja": "蛍光管",
+    "ko": "형광"
+  },
+  "Neon": {
+    "zh-Hant": "霓虹",
+    "ja": "ネオン",
+    "ko": "네온"
+  },
+  "Sakura": {
+    "zh-Hant": "櫻",
+    "ja": "桜",
+    "ko": "벚꽃"
+  },
+  "Shanshui": {
+    "zh-Hant": "山水",
+    "ja": "山水",
+    "ko": "산수"
+  },
+  "Aurora": {
+    "zh-Hant": "極光",
+    "ja": "オーロラ",
+    "ko": "오로라"
+  },
+  "Mr. Robot": {
+    "zh-Hant": "駭客軍團",
+    "ja": "MR. ROBOT",
+    "ko": "Mr. Robot"
+  },
+  "Christmas": {
+    "zh-Hant": "聖誕",
+    "ja": "クリスマス",
+    "ko": "크리스마스"
+  },
+  "Stars on GitHub": {
+    "zh-Hant": "GitHub Star 數",
+    "ja": "GitHub のスター",
+    "ko": "GitHub Star"
+  },
+  "Platforms: macOS, Windows, Linux, Android": {
+    "zh-Hant": "支援平台：macOS、Windows、Linux、Android",
+    "ja": "対応プラットフォーム：macOS、Windows、Linux、Android",
+    "ko": "플랫폼: macOS, Windows, Linux, Android"
+  },
+  "Operated by Willingforce": {
+    "zh-Hant": "由 Willingforce 營運",
+    "ja": "運営：Willingforce",
+    "ko": "Willingforce 운영"
+  },
+  "What it does": {
+    "zh-Hant": "功能一覽",
+    "ja": "できること",
+    "ko": "주요 기능"
+  },
+  "Everything mihomo can do, laid out where you can see it.": {
+    "zh-Hant": "mihomo 能做的一切，都擺在看得見的地方。",
+    "ja": "mihomo にできることを、すべて目に見える形で。",
+    "ko": "mihomo가 할 수 있는 모든 것을 눈에 보이게 펼쳐 놓았습니다."
+  },
+  "A node for each purpose": {
+    "zh-Hant": "每種用途，各有節點",
+    "ja": "用途ごとにノードを",
+    "ko": "용도마다 다른 노드"
+  },
+  "AI services, streaming, development and the rest are separate routes, each with its own node, chosen by hand or by speed.": {
+    "zh-Hant": "AI 服務、串流媒體、開發與其他流量各走各的路由，每條路由有自己的節點，可以手動挑選，也可以依速度自動選擇。",
+    "ja": "AI サービス、ストリーミング、開発、その他はそれぞれ別のルートになり、ルートごとにノードを手動または速度で選べます。",
+    "ko": "AI 서비스, 스트리밍, 개발, 그 밖의 트래픽은 각각 별도의 라우트이며, 라우트마다 노드를 직접 고르거나 속도에 따라 고릅니다."
+  },
+  "Other traffic": {
+    "zh-Hant": "其他流量",
+    "ja": "その他",
+    "ko": "기타 트래픽"
+  },
+  "AI services": {
+    "zh-Hant": "AI 服務",
+    "ja": "AI",
+    "ko": "AI 서비스"
+  },
+  "Streaming": {
+    "zh-Hant": "串流媒體",
+    "ja": "ストリーミング",
+    "ko": "스트리밍"
+  },
+  "Development": {
+    "zh-Hant": "開發",
+    "ja": "開発",
+    "ko": "개발"
+  },
+  "Where each node really exits": {
+    "zh-Hant": "每個節點真正的出口",
+    "ja": "各ノードの本当の出口",
+    "ko": "각 노드의 실제 출구 위치"
+  },
+  "Bowel asks Cloudflare through each node, and puts the answer on a map.": {
+    "zh-Hant": "Bowel 透過每個節點向 Cloudflare 查詢，再把結果標在地圖上。",
+    "ja": "Bowel は各ノードを通して Cloudflare に問い合わせ、その結果を地図に表示します。",
+    "ko": "Bowel은 각 노드를 거쳐 Cloudflare에 묻고, 그 결과를 지도에 표시합니다."
+  },
+  "Every connection, by app": {
+    "zh-Hant": "每條連線，依 App 分列",
+    "ja": "すべての接続をアプリごとに",
+    "ko": "앱별로 보는 모든 연결"
+  },
+  "See which app opened what, through which node, and send a site to another route on the spot.": {
+    "zh-Hant": "看清哪個 App 連到哪裡、走了哪個節點，也能當場把網站改走另一條路由。",
+    "ja": "どのアプリが何に、どのノードを通して接続したかを確認でき、サイトをその場で別のルートに割り当てられます。",
+    "ko": "어떤 앱이 무엇을 어떤 노드로 열었는지 확인하고, 그 자리에서 사이트를 다른 라우트로 보낼 수 있습니다."
+  },
+  "Bring the nodes you have": {
+    "zh-Hant": "帶上你現有的節點",
+    "ja": "手持ちのノードをそのまま",
+    "ko": "가지고 있는 노드 그대로"
+  },
+  "Subscription links, node links, QR codes and complete Clash or mihomo configs, which can keep their own groups and rules.": {
+    "zh-Hant": "訂閱連結、節點連結、QR 碼，以及完整的 Clash 或 mihomo 設定檔；完整設定檔可以保留自己的群組與規則。",
+    "ja": "サブスクリプションリンク、ノードリンク、QR コード、Clash や mihomo の完全な設定ファイルに対応します。設定ファイルは独自のグループとルールをそのまま使えます。",
+    "ko": "구독 링크, 노드 링크, QR 코드, 그리고 자체 그룹과 규칙을 그대로 유지할 수 있는 완전한 Clash 또는 mihomo 설정을 지원합니다."
+  },
+  "An MCP server for agents": {
+    "zh-Hant": "給 Agent 用的 MCP 伺服器",
+    "ja": "エージェント向けの MCP サーバー",
+    "ko": "에이전트를 위한 MCP 서버"
+  },
+  "Claude Code and other agents read the state and troubleshoot connections, and ask you before they change anything.": {
+    "zh-Hant": "Claude Code 和其他 Agent 可以讀取狀態、排查連線問題，變更任何設定前都會先詢問你。",
+    "ja": "Claude Code などのエージェントが状態を読み取り、接続の問題を調べます。何かを変更する前には、あなたに確認します。",
+    "ko": "Claude Code 등의 에이전트가 상태를 읽고 연결 문제를 해결하며, 무언가를 바꾸기 전에는 먼저 묻습니다."
+  },
+  "Built for developers' machines": {
+    "zh-Hant": "為開發者的電腦而設計",
+    "ja": "開発者のマシンのために",
+    "ko": "개발자의 컴퓨터를 위해"
+  },
+  "Docker, the terminal and Git set up in one click. npm, pip, Go and Cargo mirrors measured and switched. Your LAN, Tailscale and company VPN stay direct.": {
+    "zh-Hant": "Docker、終端機和 Git 一鍵設定好。npm、pip、Go 和 Cargo 的鏡像站實測後即可切換。區域網路、Tailscale 和公司 VPN 維持直連。",
+    "ja": "Docker、ターミナル、Git をワンクリックで設定。npm、pip、Go、Cargo のミラーを実測して切り替え。LAN、Tailscale、社内 VPN は直接接続のままです。",
+    "ko": "Docker, 터미널, Git을 클릭 한 번으로 설정합니다. npm, pip, Go, Cargo 미러를 측정하고 전환합니다. LAN, Tailscale, 회사 VPN은 직접 연결을 유지합니다."
+  },
+  "Command line": {
+    "zh-Hant": "命令列",
+    "ja": "コマンドライン",
+    "ko": "명령줄"
+  },
+  "See all features": {
+    "zh-Hant": "查看所有功能",
+    "ja": "すべての機能を見る",
+    "ko": "모든 기능 보기"
+  },
+  "Skins": {
+    "zh-Hant": "外觀主題",
+    "ja": "スキン",
+    "ko": "스킨"
+  },
+  "Seventeen skins built in. More in the gallery.": {
+    "zh-Hant": "內建十七種外觀主題，主題庫裡還有更多。",
+    "ja": "17 種類のスキンを内蔵。ギャラリーにはさらにあります。",
+    "ko": "17가지 기본 스킨. 갤러리에 더 있습니다."
+  },
+  "Blueprint": {
+    "zh-Hant": "藍圖",
+    "ja": "青写真",
+    "ko": "청사진"
+  },
+  "Celadon": {
+    "zh-Hant": "青瓷",
+    "ja": "青磁",
+    "ko": "청자"
+  },
+  "Dunhuang": {
+    "zh-Hant": "敦煌",
+    "ja": "敦煌",
+    "ko": "둔황"
+  },
+  "Dusk": {
+    "zh-Hant": "暮色",
+    "ja": "夕暮れ",
+    "ko": "황혼"
+  },
+  "Obsidian": {
+    "zh-Hant": "黑曜",
+    "ja": "黒曜石",
+    "ko": "흑요석"
+  },
+  "Riso": {
+    "zh-Hant": "孔版",
+    "ja": "リソグラフ",
+    "ko": "리소"
+  },
+  "Open the skin gallery": {
+    "zh-Hant": "開啟主題庫",
+    "ja": "スキンギャラリーを開く",
+    "ko": "스킨 갤러리 열기"
+  },
+  "Make your own": {
+    "zh-Hant": "自己做一款",
+    "ja": "自分で作る",
+    "ko": "직접 만들기"
+  },
+  "Platforms": {
+    "zh-Hant": "平台",
+    "ja": "プラットフォーム",
+    "ko": "플랫폼"
+  },
+  "One app on every computer, and on your phone.": {
+    "zh-Hant": "每台電腦都能用同一個 App，手機也一樣。",
+    "ja": "どのコンピュータでも、スマートフォンでも、同じアプリ。",
+    "ko": "모든 컴퓨터와 휴대폰에서 하나의 앱."
+  },
+  "The same cards, routes and skins on macOS, Windows, Linux and Android, drawn by the GPU with no WebView.": {
+    "zh-Hant": "macOS、Windows、Linux 和 Android 上是同樣的卡片、路由和外觀主題，由 GPU 直接繪製，不用 WebView。",
+    "ja": "macOS、Windows、Linux、Android で同じカード、ルート、スキン。WebView を使わず GPU で描画します。",
+    "ko": "macOS, Windows, Linux, Android에서 같은 카드, 라우트, 스킨을 WebView 없이 GPU로 그립니다."
+  },
+  "macOS 13 or later. Apple silicon or Intel, signed and notarized.": {
+    "zh-Hant": "macOS 13 或更新版本。支援 Apple 晶片或 Intel，已簽署並經過公證。",
+    "ja": "macOS 13 以降。Apple シリコンまたは Intel、署名と公証済み。",
+    "ko": "macOS 13 이상. Apple silicon 또는 Intel, 서명 및 공증 완료."
+  },
+  "x64 or Arm64, installer or PowerShell.": {
+    "zh-Hant": "x64 或 Arm64，可用安裝程式或 PowerShell 安裝。",
+    "ja": "x64 または Arm64。インストーラーまたは PowerShell。",
+    "ko": "x64 또는 Arm64, 설치 프로그램 또는 PowerShell."
+  },
+  "Debian, Ubuntu and Fedora packages, a signed repository, and Docker.": {
+    "zh-Hant": "Debian、Ubuntu 和 Fedora 套件、已簽署的軟體庫，以及 Docker。",
+    "ja": "Debian、Ubuntu、Fedora のパッケージ、署名済みリポジトリ、Docker。",
+    "ko": "Debian, Ubuntu, Fedora 패키지, 서명된 저장소, Docker."
+  },
+  "Android 8.0 or later, on phones, tablets and TVs.": {
+    "zh-Hant": "Android 8.0 或更新版本，支援手機、平板和電視。",
+    "ja": "Android 8.0 以降。スマートフォン、タブレット、テレビに対応。",
+    "ko": "Android 8.0 이상, 휴대폰, 태블릿, TV."
+  },
+  "iOS is not released yet.": {
+    "zh-Hant": "iOS 版尚未推出。",
+    "ja": "iOS 版はまだリリースされていません。",
+    "ko": "iOS 버전은 아직 출시되지 않았습니다."
+  },
+  "Get started with Bowel": {
+    "zh-Hant": "開始使用 Bowel",
+    "ja": "Bowel を使ってみる",
+    "ko": "Bowel 시작하기"
+  },
+  "Free to download. Add a provider, turn on takeover, and you're set.": {
+    "zh-Hant": "免費下載。新增供應商、開啟接管，就可以開始使用。",
+    "ja": "無料でダウンロードできます。プロバイダを追加してテイクオーバーをオンにすれば、準備は完了です。",
+    "ko": "무료로 다운로드할 수 있습니다. 프로바이더를 추가하고 프록시 적용을 켜면 준비가 끝납니다."
+  },
+  "If you like Bowel, a star on GitHub helps more people find it.": {
+    "zh-Hant": "喜歡 Bowel 的話，在 GitHub 上按個 Star，能讓更多人找到它。",
+    "ja": "Bowel を気に入ったら、GitHub でスターを付けてください。より多くの人に見つけてもらえます。",
+    "ko": "Bowel이 마음에 드신다면 GitHub에서 Star를 눌러 주세요. 더 많은 사람이 Bowel을 찾는 데 도움이 됩니다."
+  },
+  "Operated by": {
+    "zh-Hant": "營運方",
+    "ja": "運営",
+    "ko": "운영"
+  },
+  "Product": {
+    "zh-Hant": "產品",
+    "ja": "製品",
+    "ko": "제품"
+  },
+  "Releases": {
+    "zh-Hant": "發行版本",
+    "ja": "リリース",
+    "ko": "릴리스"
+  },
+  "Community": {
+    "zh-Hant": "社群",
+    "ja": "コミュニティ",
+    "ko": "커뮤니티"
+  },
+  "Make a skin": {
+    "zh-Hant": "做一款外觀主題",
+    "ja": "スキンを作る",
+    "ko": "스킨 만들기"
+  },
+  "Report a problem": {
+    "zh-Hant": "回報問題",
+    "ja": "問題を報告",
+    "ko": "문제 신고"
+  },
+  "Contribute": {
+    "zh-Hant": "參與貢獻",
+    "ja": "コントリビュート",
+    "ko": "기여하기"
+  },
+  "About": {
+    "zh-Hant": "關於",
+    "ja": "概要",
+    "ko": "정보"
+  },
+  "License": {
+    "zh-Hant": "授權",
+    "ja": "ライセンス",
+    "ko": "라이선스"
+  },
+  "Commercial licenses": {
+    "zh-Hant": "商業授權",
+    "ja": "商用ライセンス",
+    "ko": "상업용 라이선스"
+  },
+  "How it works": {
+    "zh-Hant": "運作原理",
+    "ja": "仕組み",
+    "ko": "작동 방식"
+  },
+  "The proxy core is <a href=\"https://github.com/MetaCubeX/mihomo\">mihomo</a> (GPL-3.0), run as a separate process. The desktop and Android interfaces are built with <a href=\"https://github.com/egoist/mygo\">MyGo</a>.": {
+    "zh-Hant": "代理核心採用 <a href=\"https://github.com/MetaCubeX/mihomo\">mihomo</a>（GPL-3.0），以獨立程序執行。桌面版和 Android 版的介面以 <a href=\"https://github.com/egoist/mygo\">MyGo</a> 打造。",
+    "ja": "プロキシコアは <a href=\"https://github.com/MetaCubeX/mihomo\">mihomo</a>（GPL-3.0）で、独立したプロセスとして動作します。デスクトップ版と Android 版のインターフェイスは <a href=\"https://github.com/egoist/mygo\">MyGo</a> で作られています。",
+    "ko": "프록시 코어는 <a href=\"https://github.com/MetaCubeX/mihomo\">mihomo</a>(GPL-3.0)이며 별도 프로세스로 실행됩니다. 데스크톱과 Android 인터페이스는 <a href=\"https://github.com/egoist/mygo\">MyGo</a>로 만들었습니다."
+  },
+  "Bowel is operated by <a href=\"https://willingforce.com\">Willingforce LLC</a>.": {
+    "zh-Hant": "Bowel 由 <a href=\"https://willingforce.com\">Willingforce LLC</a> 營運。",
+    "ja": "Bowel は <a href=\"https://willingforce.com\">Willingforce LLC</a> が運営しています。",
+    "ko": "Bowel은 <a href=\"https://willingforce.com\">Willingforce LLC</a>가 운영합니다."
+  },
+  "Site": {
+    "zh-Hant": "網站",
+    "ja": "サイト",
+    "ko": "사이트"
+  },
+  "Language": {
+    "zh-Hant": "語言",
+    "ja": "言語",
+    "ko": "언어"
+  },
+  "Star Bowel on GitHub": {
+    "zh-Hant": "在 GitHub 上給 Bowel 按 Star",
+    "ja": "GitHub で Bowel にスターを付ける",
+    "ko": "GitHub에서 Bowel에 Star 주기"
+  },
+  "Menu": {
+    "zh-Hant": "選單",
+    "ja": "メニュー",
+    "ko": "메뉴"
+  },
+  "Other platforms": {
+    "zh-Hant": "其他平台",
+    "ja": "ほかのプラットフォーム",
+    "ko": "다른 플랫폼"
+  },
+  "Play through the skins": {
+    "zh-Hant": "輪流播放外觀主題",
+    "ja": "スキンを順番に表示",
+    "ko": "스킨 차례로 보기"
+  },
+  "A route's candidate nodes in Bowel": {
+    "zh-Hant": "Bowel 中一條路由的候選節點",
+    "ja": "Bowel のルートの候補ノード",
+    "ko": "Bowel에서 한 라우트의 후보 노드"
+  },
+  "Bowel's map of exit locations": {
+    "zh-Hant": "Bowel 的出口位置地圖",
+    "ja": "Bowel の出口の位置の地図",
+    "ko": "Bowel의 출구 위치 지도"
+  },
+  "Bowel's connection log": {
+    "zh-Hant": "Bowel 的連線紀錄",
+    "ja": "Bowel の接続ログ",
+    "ko": "Bowel의 연결 기록"
+  },
+  "Bowel's Providers page: subscriptions and usage": {
+    "zh-Hant": "Bowel 的供應商頁面：訂閱與用量",
+    "ja": "Bowel のプロバイダページ：サブスクリプションと使用量",
+    "ko": "Bowel의 프로바이더 페이지: 구독과 사용량"
+  },
+  "Features · Bowel": {
+    "zh-Hant": "功能 · Bowel",
+    "ja": "機能 · Bowel",
+    "ko": "기능 · Bowel"
+  },
+  "A proxy client you can read at a glance.": {
+    "zh-Hant": "一眼就能看懂的代理用戶端。",
+    "ja": "ひと目で読み取れるプロキシクライアント。",
+    "ko": "한눈에 읽히는 프록시 클라이언트."
+  },
+  "Bowel runs the mihomo core and draws what it does: which node each kind of traffic takes, where that node really exits, and which app opened every connection.": {
+    "zh-Hant": "Bowel 執行 mihomo 核心，並把它的運作畫出來：每類流量走哪個節點、節點真正從哪裡出去、每條連線由哪個 App 發起。",
+    "ja": "Bowel は mihomo コアを動かし、その働きを描き出します。種類ごとの通信がどのノードを通るか、そのノードが実際にどこから出ていくか、そしてどのアプリが各接続を開いたか。",
+    "ko": "Bowel은 mihomo 코어를 실행하고 그 동작을 그려 보여 줍니다. 트래픽 종류마다 어떤 노드를 거치는지, 그 노드가 실제로 어디로 나가는지, 각 연결을 어떤 앱이 열었는지 확인할 수 있습니다."
+  },
+  "Exit locations": {
+    "zh-Hant": "出口位置",
+    "ja": "出口の位置",
+    "ko": "출구 위치"
+  },
+  "Connections": {
+    "zh-Hant": "連線",
+    "ja": "接続",
+    "ko": "연결"
+  },
+  "Providers": {
+    "zh-Hant": "供應商",
+    "ja": "プロバイダ",
+    "ko": "프로바이더"
+  },
+  "Rules": {
+    "zh-Hant": "規則",
+    "ja": "ルール",
+    "ko": "규칙"
+  },
+  "Agents": {
+    "zh-Hant": "Agent",
+    "ja": "エージェント",
+    "ko": "에이전트"
+  },
+  "More": {
+    "zh-Hant": "更多",
+    "ja": "その他",
+    "ko": "더 보기"
+  },
+  "By platform": {
+    "zh-Hant": "各平台差異",
+    "ja": "プラットフォーム別",
+    "ko": "플랫폼별"
+  },
+  "AI services, streaming, development and the rest are separate routes, each with its own node.": {
+    "zh-Hant": "AI 服務、串流媒體、開發與其他流量各走各的路由，每條路由有自己的節點。",
+    "ja": "AI サービス、ストリーミング、開発、その他はそれぞれ別のルートになり、ルートごとに専用のノードを使います。",
+    "ko": "AI 서비스, 스트리밍, 개발, 그 밖의 트래픽은 각각 별도의 라우트이며 라우트마다 자체 노드를 씁니다."
+  },
+  "Pick a node by hand, let Bowel keep the fastest, or give it a backup order.": {
+    "zh-Hant": "可以手動挑選節點，讓 Bowel 維持最快的那個，或設定備援順序。",
+    "ja": "ノードは手動で選ぶことも、Bowel に最速のものを保たせることも、予備の順序を指定することもできます。",
+    "ko": "노드를 직접 고르거나, Bowel이 가장 빠른 노드를 유지하게 하거나, 예비 순서를 정할 수 있습니다."
+  },
+  "Fastest can go by delay or by real download speed.": {
+    "zh-Hant": "「最快」可以依延遲判斷，也可以依實際下載速度判斷。",
+    "ja": "最速は遅延でも、実際のダウンロード速度でも判定できます。",
+    "ko": "가장 빠른 노드는 지연 시간이나 실제 다운로드 속도를 기준으로 고를 수 있습니다."
+  },
+  "Each route tests its nodes against sites of its own, so a node a service refuses shows as Denied there.": {
+    "zh-Hant": "每條路由用自己的網站測試節點，所以被某個服務拒絕的節點，會在該路由顯示為「被拒絕」。",
+    "ja": "各ルートはそれぞれのサイトに対してノードをテストするため、サービスに拒否されるノードはそのルートで「拒否」と表示されます。",
+    "ko": "각 라우트는 자체 사이트로 노드를 테스트하므로, 서비스가 거부하는 노드는 그 라우트에서 Denied로 표시됩니다."
+  },
+  "A node's name says one country; its traffic may leave from another. Bowel asks Cloudflare through each node and puts the answer on a map.": {
+    "zh-Hant": "節點名稱寫的是一個國家，流量卻可能從另一個國家出去。Bowel 透過每個節點向 Cloudflare 查詢，再把結果標在地圖上。",
+    "ja": "ノード名がある国を示していても、通信は別の国から出ていくことがあります。Bowel は各ノードを通して Cloudflare に問い合わせ、その結果を地図に表示します。",
+    "ko": "노드 이름에 적힌 국가와 실제로 트래픽이 나가는 국가는 다를 수 있습니다. Bowel은 각 노드를 거쳐 Cloudflare에 묻고, 그 결과를 지도에 표시합니다."
+  },
+  "Measured": {
+    "zh-Hant": "實測",
+    "ja": "実測",
+    "ko": "측정됨"
+  },
+  "By name": {
+    "zh-Hant": "依名稱",
+    "ja": "名前から",
+    "ko": "이름 기준"
+  },
+  "Unknown": {
+    "zh-Hant": "未知",
+    "ja": "不明",
+    "ko": "알 수 없음"
+  },
+  "See live connections and traffic for each app, which route and node each one took, and send a site to another route on the spot.": {
+    "zh-Hant": "查看每個 App 的即時連線與流量、各自走了哪條路由和哪個節點，也能當場把網站改走另一條路由。",
+    "ja": "アプリごとのリアルタイムの接続と通信量、各接続が通ったルートとノードを確認でき、サイトをその場で別のルートに割り当てられます。",
+    "ko": "앱별 실시간 연결과 트래픽, 각 연결이 거친 라우트와 노드를 확인하고, 그 자리에서 사이트를 다른 라우트로 보낼 수 있습니다."
+  },
+  "Add a subscription link, node links, a Clash or mihomo config file, or scan a QR code. Each source shows its data usage and expiry.": {
+    "zh-Hant": "新增訂閱連結、節點連結、Clash 或 mihomo 設定檔，或掃描 QR 碼。每個來源都會顯示流量用量與到期日。",
+    "ja": "サブスクリプションリンク、ノードリンク、Clash または mihomo の設定ファイルを追加するか、QR コードを読み取ります。各ソースにはデータ使用量と有効期限が表示されます。",
+    "ko": "구독 링크, 노드 링크, Clash 또는 mihomo 설정 파일을 추가하거나 QR 코드를 스캔합니다. 각 소스의 데이터 사용량과 만료일이 표시됩니다."
+  },
+  "A complete config can keep its own groups and rules: Bowel asks whether to route by them or only use its nodes.": {
+    "zh-Hant": "完整的設定檔可以保留自己的群組與規則：Bowel 會詢問你要依它們分流，還是只使用其中的節點。",
+    "ja": "完全な設定ファイルは、独自のグループとルールをそのまま使えます。それに従って振り分けるか、ノードだけを使うかを Bowel が確認します。",
+    "ko": "완전한 설정은 자체 그룹과 규칙을 유지할 수 있습니다. Bowel은 그 규칙대로 라우팅할지, 노드만 사용할지 묻습니다."
+  },
+  "Send a domain, a keyword, an IP block or an app to a route, and test where an address goes before you rely on it.": {
+    "zh-Hant": "把網域、關鍵字、IP 區段或 App 指定到某條路由，並在正式使用前先測試某個位址會走哪裡。",
+    "ja": "ドメイン、キーワード、IP 範囲、アプリをルートに割り当て、アドレスがどこへ向かうかを使う前にテストできます。",
+    "ko": "도메인, 키워드, IP 대역, 앱을 라우트로 보내고, 실제로 쓰기 전에 주소가 어디로 가는지 테스트할 수 있습니다."
+  },
+  "Troubleshoot with agents": {
+    "zh-Hant": "搭配 Agent 排查",
+    "ja": "エージェントと問題を調べる",
+    "ko": "에이전트로 문제 해결"
+  },
+  "Bowel has an MCP server. Claude Code and other agents read its state and troubleshoot connections, and by default Bowel asks you before they change a setting. The command below is for macOS; on Windows and Linux, use the path of the Bowel program.": {
+    "zh-Hant": "Bowel 內建 MCP 伺服器。Claude Code 和其他 Agent 可以讀取它的狀態、排查連線問題；它們要變更設定前，Bowel 預設會先詢問你。以下指令適用於 macOS；在 Windows 和 Linux 上，請改用 Bowel 程式所在的路徑。",
+    "ja": "Bowel には MCP サーバーがあります。Claude Code などのエージェントが状態を読み取って接続の問題を調べ、設定を変更するときはデフォルトで Bowel があなたに確認します。下のコマンドは macOS 用です。Windows と Linux では Bowel のプログラムのパスを使ってください。",
+    "ko": "Bowel에는 MCP 서버가 있습니다. Claude Code 등의 에이전트가 상태를 읽고 연결 문제를 해결하며, 기본적으로 에이전트가 설정을 바꾸기 전에 Bowel이 먼저 묻습니다. 아래 명령은 macOS용이며, Windows와 Linux에서는 Bowel 프로그램의 경로를 사용하세요."
+  },
+  "Copy": {
+    "zh-Hant": "拷貝",
+    "ja": "コピー",
+    "ko": "복사"
+  },
+  "Ask": {
+    "zh-Hant": "詢問",
+    "ja": "確認する",
+    "ko": "묻기"
+  },
+  "Always allow": {
+    "zh-Hant": "一律允許",
+    "ja": "常に許可",
+    "ko": "항상 허용"
+  },
+  "Don't allow": {
+    "zh-Hant": "不允許",
+    "ja": "許可しない",
+    "ko": "허용 안 함"
+  },
+  "The same program is a command line: <code>bowel status --json</code> for scripts, <code>bowel tui</code> over SSH, and <code>bowel daemon</code> with no window.": {
+    "zh-Hant": "同一個程式也是命令列工具：<code>bowel status --json</code> 供指令稿使用，<code>bowel tui</code> 可透過 SSH 操作，<code>bowel daemon</code> 則在沒有視窗的情況下執行。",
+    "ja": "同じプログラムはコマンドラインとしても使えます。スクリプトには <code>bowel status --json</code>、SSH 越しには <code>bowel tui</code>、ウインドウなしで動かすには <code>bowel daemon</code>。",
+    "ko": "같은 프로그램을 명령줄로도 쓸 수 있습니다. 스크립트에는 <code>bowel status --json</code>, SSH에서는 <code>bowel tui</code>, 창 없이 실행할 때는 <code>bowel daemon</code>을 사용합니다."
+  },
+  "And the rest": {
+    "zh-Hant": "其他功能",
+    "ja": "そのほかの機能",
+    "ko": "그 밖의 기능"
+  },
+  "Gateway mode": {
+    "zh-Hant": "閘道模式",
+    "ja": "ゲートウェイモード",
+    "ko": "게이트웨이 모드"
+  },
+  "One computer becomes the gateway for the TV, the console and the phones on your LAN.": {
+    "zh-Hant": "讓一台電腦成為區域網路中電視、遊戲機和手機的閘道。",
+    "ja": "1 台のコンピュータが、LAN 上のテレビ、ゲーム機、スマートフォンのゲートウェイになります。",
+    "ko": "컴퓨터 한 대가 LAN에 있는 TV, 게임기, 휴대폰의 게이트웨이가 됩니다."
+  },
+  "Takes over programs that ignore the system proxy. It asks for an administrator once, the first time.": {
+    "zh-Hant": "接管不走系統代理的程式。第一次開啟時需要一次管理者授權。",
+    "ja": "システムプロキシを無視するプログラムの通信も引き受けます。初回に一度だけ管理者の許可を求めます。",
+    "ko": "시스템 프록시를 무시하는 프로그램에도 프록시를 적용합니다. 처음 한 번만 관리자 권한을 요청합니다."
+  },
+  "Developer tools": {
+    "zh-Hant": "開發工具",
+    "ja": "開発ツール",
+    "ko": "개발자 도구"
+  },
+  "Docker, the terminal and Git don't read the system proxy. Bowel lists which aren't connected, writes their own config in one click, and removes it cleanly when you undo.": {
+    "zh-Hant": "Docker、終端機和 Git 不讀系統代理。Bowel 會列出哪些還沒接上，按一下就寫好它們各自的設定，還原時也會完整移除。",
+    "ja": "Docker、ターミナル、Git はシステムプロキシを読みません。Bowel はつながっていないものを一覧にし、ワンクリックでそれぞれの設定を書き込みます。取り消すと、書いた分だけをきれいに削除します。",
+    "ko": "Docker, 터미널, Git은 시스템 프록시를 읽지 않습니다. Bowel은 연결되지 않은 도구를 보여 주고, 클릭 한 번으로 각 도구의 설정을 작성하며, 되돌리면 깔끔하게 제거합니다."
+  },
+  "Download sources": {
+    "zh-Hant": "相依套件來源",
+    "ja": "ダウンロード元",
+    "ko": "다운로드 소스"
+  },
+  "Measures the official source and each mirror for npm, pip, Go and Cargo, and switches in one click.": {
+    "zh-Hant": "實測 npm、pip、Go 和 Cargo 的官方來源與各個鏡像站，按一下即可切換。",
+    "ja": "npm、pip、Go、Cargo の公式ソースと各ミラーを実測し、ワンクリックで切り替えます。",
+    "ko": "npm, pip, Go, Cargo의 공식 소스와 각 미러를 측정하고, 클릭 한 번으로 전환합니다."
+  },
+  "Private networks stay direct": {
+    "zh-Hant": "內部網路維持直連",
+    "ja": "プライベートネットワークは直接接続",
+    "ko": "사설 네트워크는 직접 연결"
+  },
+  "Addresses on your LAN, Tailscale and company VPN go direct, in global mode too.": {
+    "zh-Hant": "區域網路、Tailscale 和公司 VPN 的位址一律直連，全域模式下也一樣。",
+    "ja": "LAN、Tailscale、社内 VPN のアドレスは、グローバルモードでも直接接続になります。",
+    "ko": "LAN, Tailscale, 회사 VPN의 주소는 글로벌 모드에서도 직접 연결됩니다."
+  },
+  "Menu bar": {
+    "zh-Hant": "選單列",
+    "ja": "メニューバー",
+    "ko": "메뉴 막대"
+  },
+  "Switch takeover, mode and exit from the menu bar, or the system tray on Windows and Linux.": {
+    "zh-Hant": "在選單列（Windows 和 Linux 上是系統匣）切換接管、模式與出口。",
+    "ja": "メニューバー（Windows と Linux ではシステムトレイ）から、テイクオーバー、モード、出口を切り替えられます。",
+    "ko": "메뉴 막대에서 프록시 적용, 모드, 출구를 전환합니다. Windows와 Linux에서는 시스템 트레이에서 전환합니다."
+  },
+  "Drawn by the GPU": {
+    "zh-Hant": "由 GPU 繪製",
+    "ja": "GPU で描画",
+    "ko": "GPU로 그리는 인터페이스"
+  },
+  "The interface is written in Go and drawn by the GPU, with no WebView. Phones, tablets and TVs get layouts of their own.": {
+    "zh-Hant": "介面以 Go 編寫，由 GPU 直接繪製，沒有 WebView。手機、平板和電視各有自己的版面。",
+    "ja": "インターフェイスは Go で書かれ、WebView を使わず GPU で描画します。スマートフォン、タブレット、テレビにはそれぞれ専用のレイアウトがあります。",
+    "ko": "인터페이스는 Go로 작성되었고 WebView 없이 GPU로 그립니다. 휴대폰, 태블릿, TV에는 각각 전용 레이아웃이 있습니다."
+  },
+  "Proxy chains": {
+    "zh-Hant": "代理鏈",
+    "ja": "プロキシチェーン",
+    "ko": "프록시 체인"
+  },
+  "Reach a landing node through an entry node, and see where a broken chain fails.": {
+    "zh-Hant": "經由入口節點連到落地節點，鏈路斷掉時也能看出是哪一段出了問題。",
+    "ja": "入口ノードを経由して着地ノードに接続し、チェーンが切れたときはどこで失敗しているかを確認できます。",
+    "ko": "진입 노드를 거쳐 착지 노드에 연결하고, 체인이 끊기면 어디서 실패했는지 확인할 수 있습니다."
+  },
+  "Searchable settings": {
+    "zh-Hant": "可搜尋的設定",
+    "ja": "検索できる設定",
+    "ko": "설정 검색"
+  },
+  "Press ⌘F, or Ctrl+F on Windows and Linux, to find any setting.": {
+    "zh-Hant": "按 ⌘F（Windows 和 Linux 上是 Ctrl+F）即可找到任何設定。",
+    "ja": "⌘F（Windows と Linux では Ctrl+F）で、どの設定でも検索できます。",
+    "ko": "⌘F(Windows와 Linux에서는 Ctrl+F)를 눌러 원하는 설정을 찾을 수 있습니다."
+  },
+  "Some features depend on the platform": {
+    "zh-Hant": "部分功能因平台而異",
+    "ja": "一部の機能はプラットフォームによって異なります",
+    "ko": "일부 기능은 플랫폼에 따라 다릅니다"
+  },
+  "Takeover": {
+    "zh-Hant": "接管方式",
+    "ja": "テイクオーバー",
+    "ko": "프록시 적용"
+  },
+  "System proxy or TUN": {
+    "zh-Hant": "系統代理或 TUN",
+    "ja": "システムプロキシまたは TUN",
+    "ko": "시스템 프록시 또는 TUN"
+  },
+  "System proxy (GNOME, KDE) or TUN": {
+    "zh-Hant": "系統代理（GNOME、KDE）或 TUN",
+    "ja": "システムプロキシ（GNOME、KDE）または TUN",
+    "ko": "시스템 프록시(GNOME, KDE) 또는 TUN"
+  },
+  "System VPN": {
+    "zh-Hant": "系統 VPN",
+    "ja": "システムの VPN",
+    "ko": "시스템 VPN"
+  },
+  "Yes": {
+    "zh-Hant": "支援",
+    "ja": "対応",
+    "ko": "지원"
+  },
+  "Manual only": {
+    "zh-Hant": "僅限手動設定",
+    "ja": "手動のみ",
+    "ko": "수동만"
+  },
+  "No": {
+    "zh-Hant": "不支援",
+    "ja": "非対応",
+    "ko": "미지원"
+  },
+  "Yes (zsh, bash)": {
+    "zh-Hant": "支援（zsh、bash）",
+    "ja": "対応（zsh、bash）",
+    "ko": "지원(zsh, bash)"
+  },
+  "Scan QR codes on the screen": {
+    "zh-Hant": "掃描螢幕上的 QR 碼",
+    "ja": "画面上の QR コードを読み取る",
+    "ko": "화면의 QR 코드 스캔"
+  },
+  "Scan QR codes with the camera": {
+    "zh-Hant": "用相機掃描 QR 碼",
+    "ja": "カメラで QR コードを読み取る",
+    "ko": "카메라로 QR 코드 스캔"
+  },
+  "MCP server": {
+    "zh-Hant": "MCP 伺服器",
+    "ja": "MCP サーバー",
+    "ko": "MCP 서버"
+  },
+  "Command line and daemon": {
+    "zh-Hant": "命令列與常駐程式",
+    "ja": "コマンドラインとデーモン",
+    "ko": "명령줄과 데몬"
+  },
+  "Route by app": {
+    "zh-Hant": "依 App 分流",
+    "ja": "アプリごとのルート",
+    "ko": "앱별 라우팅"
+  },
+  "Android 10 or later": {
+    "zh-Hant": "Android 10 或更新版本",
+    "ja": "Android 10 以降",
+    "ko": "Android 10 이상"
+  },
+  "Apps that skip the VPN": {
+    "zh-Hant": "不經過 VPN 的 App",
+    "ja": "VPN を通さないアプリ",
+    "ko": "VPN을 우회하는 앱"
+  },
+  "What each platform lacks, and how far each has been tested, is in the <a href=\"/en/docs/limits/\">docs</a>.": {
+    "zh-Hant": "各平台缺少哪些功能、各自測試到什麼程度，請見<a href=\"/en/docs/limits/\">文件</a>。",
+    "ja": "各プラットフォームで足りない機能と、それぞれのテストの状況は<a href=\"/en/docs/limits/\">ドキュメント</a>にあります。",
+    "ko": "플랫폼별로 빠진 기능과 테스트 범위는 <a href=\"/en/docs/limits/\">문서</a>에 있습니다."
+  },
+  "What Bowel does: a node for each purpose, measured exit locations, every connection by app, providers and rules, an MCP server for agents, gateway mode and TUN.": {
+    "zh-Hant": "Bowel 的功能：每種用途各有節點、實測出口位置、依 App 查看每條連線、供應商與規則、給 Agent 用的 MCP 伺服器、閘道模式與 TUN。",
+    "ja": "Bowel の機能：用途ごとのノード、実測した出口の位置、アプリごとのすべての接続、プロバイダとルール、エージェント向けの MCP サーバー、ゲートウェイモードと TUN。",
+    "ko": "Bowel의 기능: 용도별 노드, 측정한 출구 위치, 앱별 모든 연결, 프로바이더와 규칙, 에이전트용 MCP 서버, 게이트웨이 모드와 TUN."
+  },
+  "On this page": {
+    "zh-Hant": "本頁內容",
+    "ja": "このページの内容",
+    "ko": "이 페이지의 내용"
+  },
+  "Routing rules in Bowel's settings": {
+    "zh-Hant": "Bowel 設定中的分流規則",
+    "ja": "Bowel の設定にある振り分けルール",
+    "ko": "Bowel 설정의 라우팅 규칙"
+  },
+  "The MCP server in Bowel's settings": {
+    "zh-Hant": "Bowel 設定中的 MCP 伺服器",
+    "ja": "Bowel の設定にある MCP サーバー",
+    "ko": "Bowel 설정의 MCP 서버"
+  },
+  "Download Bowel for macOS, Windows, Linux and Android": {
+    "zh-Hant": "下載 macOS、Windows、Linux 和 Android 版 Bowel",
+    "ja": "Bowel をダウンロード：macOS、Windows、Linux、Android",
+    "ko": "macOS, Windows, Linux, Android용 Bowel 다운로드"
+  },
+  "Free on macOS, Windows, Linux and Android.": {
+    "zh-Hant": "在 macOS、Windows、Linux 和 Android 上免費使用。",
+    "ja": "macOS、Windows、Linux、Android で無料で使えます。",
+    "ko": "macOS, Windows, Linux, Android에서 무료입니다."
+  },
+  "13 or later": {
+    "zh-Hant": "13 或更新版本",
+    "ja": "13 以降",
+    "ko": "13 이상"
+  },
+  "x64 or Arm64": {
+    "zh-Hant": "x64 或 Arm64",
+    "ja": "x64 または Arm64",
+    "ko": "x64 또는 Arm64"
+  },
+  "amd64 or arm64": {
+    "zh-Hant": "amd64 或 arm64",
+    "ja": "amd64 または arm64",
+    "ko": "amd64 또는 arm64"
+  },
+  "8.0 or later": {
+    "zh-Hant": "8.0 或更新版本",
+    "ja": "8.0 以降",
+    "ko": "8.0 이상"
+  },
+  "Bowel for macOS": {
+    "zh-Hant": "macOS 版 Bowel",
+    "ja": "macOS 版 Bowel",
+    "ko": "macOS용 Bowel"
+  },
+  "macOS 13 or later, Apple silicon or Intel. Signed with a Developer ID and notarized by Apple.": {
+    "zh-Hant": "macOS 13 或更新版本，Apple 晶片或 Intel。以 Developer ID 簽署，並經過 Apple 公證。",
+    "ja": "macOS 13 以降、Apple シリコンまたは Intel。Developer ID で署名し、Apple の公証を受けています。",
+    "ko": "macOS 13 이상, Apple silicon 또는 Intel. Developer ID로 서명되었고 Apple의 공증을 받았습니다."
+  },
+  "Download for Apple silicon": {
+    "zh-Hant": "下載 Apple 晶片版",
+    "ja": "Apple シリコン版をダウンロード",
+    "ko": "Apple silicon용 다운로드"
+  },
+  "Download for Intel": {
+    "zh-Hant": "下載 Intel 版",
+    "ja": "Intel 版をダウンロード",
+    "ko": "Intel용 다운로드"
+  },
+  "Or install with Homebrew": {
+    "zh-Hant": "或用 Homebrew 安裝",
+    "ja": "または Homebrew でインストール",
+    "ko": "또는 Homebrew로 설치"
+  },
+  "Drag Bowel into Applications and open it.": {
+    "zh-Hant": "把 Bowel 拖進「應用程式」資料夾後開啟。",
+    "ja": "Bowel を「アプリケーション」フォルダにドラッグして開きます。",
+    "ko": "Bowel을 응용 프로그램 폴더로 끌어다 놓고 여세요."
+  },
+  "Bowel for Windows": {
+    "zh-Hant": "Windows 版 Bowel",
+    "ja": "Windows 版 Bowel",
+    "ko": "Windows용 Bowel"
+  },
+  "Windows on x64 or Arm64.": {
+    "zh-Hant": "適用 x64 或 Arm64 的 Windows。",
+    "ja": "x64 または Arm64 の Windows。",
+    "ko": "x64 또는 Arm64 Windows."
+  },
+  "Download for x64": {
+    "zh-Hant": "下載 x64 版",
+    "ja": "x64 版をダウンロード",
+    "ko": "x64용 다운로드"
+  },
+  "Download for Arm64": {
+    "zh-Hant": "下載 Arm64 版",
+    "ja": "Arm64 版をダウンロード",
+    "ko": "Arm64용 다운로드"
+  },
+  "Or run in PowerShell": {
+    "zh-Hant": "或在 PowerShell 中執行",
+    "ja": "または PowerShell で実行",
+    "ko": "또는 PowerShell에서 실행"
+  },
+  "The installer isn't code-signed, so Windows may warn you before it runs.": {
+    "zh-Hant": "安裝程式沒有程式碼簽章，執行前 Windows 可能會跳出警告。",
+    "ja": "インストーラーはコード署名されていないため、実行前に Windows が警告を表示することがあります。",
+    "ko": "설치 프로그램에 코드 서명이 없어 실행 전에 Windows가 경고를 표시할 수 있습니다."
+  },
+  "Bowel for Linux": {
+    "zh-Hant": "Linux 版 Bowel",
+    "ja": "Linux 版 Bowel",
+    "ko": "Linux용 Bowel"
+  },
+  "amd64 or arm64, with GTK 4.14 or later: Ubuntu 24.04, Debian 13, Fedora 40 and later have it.": {
+    "zh-Hant": "amd64 或 arm64，需要 GTK 4.14 或更新版本：Ubuntu 24.04、Debian 13、Fedora 40 及之後的版本都已內含。",
+    "ja": "amd64 または arm64 で、GTK 4.14 以降が必要です。Ubuntu 24.04、Debian 13、Fedora 40 以降に含まれています。",
+    "ko": "amd64 또는 arm64, GTK 4.14 이상이 필요합니다. Ubuntu 24.04, Debian 13, Fedora 40 이후 버전에 포함되어 있습니다."
+  },
+  "On Debian, Ubuntu and Fedora, run in a terminal": {
+    "zh-Hant": "在 Debian、Ubuntu 和 Fedora 上，於終端機中執行",
+    "ja": "Debian、Ubuntu、Fedora ではターミナルで実行",
+    "ko": "Debian, Ubuntu, Fedora에서는 터미널에서 실행"
+  },
+  "This adds a signed package repository, so <code>apt</code> or <code>dnf</code> keeps Bowel up to date.": {
+    "zh-Hant": "這會加入已簽署的套件軟體庫，之後由 <code>apt</code> 或 <code>dnf</code> 讓 Bowel 保持最新。",
+    "ja": "署名済みのパッケージリポジトリが追加され、以後は <code>apt</code> または <code>dnf</code> が Bowel を最新に保ちます。",
+    "ko": "서명된 패키지 저장소를 추가하므로 <code>apt</code> 또는 <code>dnf</code>로 Bowel을 최신 상태로 유지할 수 있습니다."
+  },
+  "Or download a package": {
+    "zh-Hant": "或下載安裝套件",
+    "ja": "またはパッケージをダウンロード",
+    "ko": "또는 패키지 다운로드"
+  },
+  "For a user install in <code>~/.local</code>, download <code>install.sh</code> and the <code>.tar.gz</code> from the same release, then run <code>sh install.sh bowel-&lt;version&gt;-linux-&lt;arch&gt;.tar.gz</code> without unpacking the archive.": {
+    "zh-Hant": "若要以使用者身分安裝到 <code>~/.local</code>，請從同一個 Release 下載 <code>install.sh</code> 和 <code>.tar.gz</code>，不用解壓縮，直接執行 <code>sh install.sh bowel-&lt;版本&gt;-linux-&lt;架構&gt;.tar.gz</code>。",
+    "ja": "<code>~/.local</code> にユーザー単位でインストールするには、同じリリースから <code>install.sh</code> と <code>.tar.gz</code> をダウンロードし、アーカイブを展開せずに <code>sh install.sh bowel-&lt;version&gt;-linux-&lt;arch&gt;.tar.gz</code> を実行します。",
+    "ko": "<code>~/.local</code>에 사용자 설치를 하려면 같은 릴리스에서 <code>install.sh</code>와 <code>.tar.gz</code>를 다운로드한 다음, 압축을 풀지 않고 <code>sh install.sh bowel-&lt;version&gt;-linux-&lt;arch&gt;.tar.gz</code>를 실행하세요."
+  },
+  "Bowel for Android": {
+    "zh-Hant": "Android 版 Bowel",
+    "ja": "Android 版 Bowel",
+    "ko": "Android용 Bowel"
+  },
+  "Download the APK": {
+    "zh-Hant": "下載 APK",
+    "ja": "APK をダウンロード",
+    "ko": "APK 다운로드"
+  },
+  "32-bit APK for TV boxes": {
+    "zh-Hant": "電視盒用的 32 位元 APK",
+    "ja": "TV ボックス向けの 32 ビット版 APK",
+    "ko": "TV 박스용 32비트 APK"
+  },
+  "Allow your browser to install apps if asked. It installs over an older Bowel and keeps its settings and providers. Android asks for VPN permission the first time you connect.": {
+    "zh-Hant": "如有提示，請允許瀏覽器安裝 App。它會直接覆蓋安裝舊版 Bowel，並保留原本的設定和供應商。第一次連線時，Android 會要求 VPN 權限。",
+    "ja": "確認が表示されたら、ブラウザによるアプリのインストールを許可してください。古い Bowel の上にインストールされ、設定とプロバイダはそのまま残ります。初めて接続するときに、Android が VPN の許可を求めます。",
+    "ko": "요청이 표시되면 브라우저가 앱을 설치하도록 허용하세요. 이전 Bowel 위에 설치되며 설정과 프로바이더는 그대로 유지됩니다. 처음 연결할 때 Android가 VPN 권한을 요청합니다."
+  },
+  "All releases and files": {
+    "zh-Hant": "所有版本與檔案",
+    "ja": "すべてのリリースとファイル",
+    "ko": "모든 릴리스와 파일"
+  },
+  "First steps": {
+    "zh-Hant": "入門步驟",
+    "ja": "はじめに",
+    "ko": "시작하기"
+  },
+  "Running in a minute": {
+    "zh-Hant": "一分鐘就能開始使用",
+    "ja": "1 分で使い始める",
+    "ko": "1분이면 실행"
+  },
+  "Add a provider": {
+    "zh-Hant": "新增供應商",
+    "ja": "プロバイダを追加",
+    "ko": "프로바이더 추가"
+  },
+  "Under Provider, give Bowel a subscription link, node links, a config file or a QR code.": {
+    "zh-Hant": "在「供應商」中，提供訂閱連結、節點連結、設定檔或 QR 碼給 Bowel。",
+    "ja": "「プロバイダ」で、サブスクリプションリンク、ノードリンク、設定ファイル、QR コードのいずれかを Bowel に渡します。",
+    "ko": "Provider에서 구독 링크, 노드 링크, 설정 파일 또는 QR 코드를 Bowel에 추가합니다."
+  },
+  "Turn on takeover": {
+    "zh-Hant": "開啟接管",
+    "ja": "テイクオーバーをオンにする",
+    "ko": "프록시 적용 켜기"
+  },
+  "On the home page or from the menu bar. It sets the system proxy; TUN covers programs that ignore it.": {
+    "zh-Hant": "在首頁或選單列中開啟。它會設定系統代理；不走系統代理的程式則由 TUN 接管。",
+    "ja": "ホームまたはメニューバーからオンにします。システムプロキシが設定され、それを無視するプログラムは TUN で引き受けます。",
+    "ko": "홈 화면이나 메뉴 막대에서 켭니다. 시스템 프록시를 설정하며, 시스템 프록시를 무시하는 프로그램은 TUN이 처리합니다."
+  },
+  "Pick a node for each purpose": {
+    "zh-Hant": "為每種用途挑選節點",
+    "ja": "用途ごとにノードを選ぶ",
+    "ko": "용도마다 노드 선택"
+  },
+  "Choose by hand or let Bowel keep the fastest. <a href=\"/en/docs/install/#first-steps\">Read the guide</a>": {
+    "zh-Hant": "手動挑選，或讓 Bowel 維持最快的節點。<a href=\"/en/docs/install/#first-steps\">閱讀指南</a>",
+    "ja": "手動で選ぶか、Bowel に最速のものを保たせます。<a href=\"/en/docs/install/#first-steps\">ガイドを読む</a>",
+    "ko": "직접 고르거나 Bowel이 가장 빠른 노드를 유지하게 합니다. <a href=\"/en/docs/install/#first-steps\">가이드 읽기</a>"
+  },
+  "A server, NAS or router with no screen": {
+    "zh-Hant": "沒有螢幕的伺服器、NAS 或路由器",
+    "ja": "画面のないサーバー、NAS、ルーター",
+    "ko": "화면이 없는 서버, NAS, 라우터"
+  },
+  "Run Bowel in Docker, on amd64, arm64 or armv7, and drive it with <code>bowel tui</code>.": {
+    "zh-Hant": "在 amd64、arm64 或 armv7 上用 Docker 執行 Bowel，再透過 <code>bowel tui</code> 操作。",
+    "ja": "amd64、arm64、armv7 の Docker で Bowel を動かし、<code>bowel tui</code> で操作します。",
+    "ko": "amd64, arm64, armv7에서 Docker로 Bowel을 실행하고 <code>bowel tui</code>로 조작합니다."
+  },
+  "Docker, compose, Synology and Unraid": {
+    "zh-Hant": "Docker、compose、Synology 與 Unraid",
+    "ja": "Docker、compose、Synology、Unraid",
+    "ko": "Docker, compose, Synology, Unraid"
+  },
+  "Coming from another Clash client?": {
+    "zh-Hant": "從其他 Clash 用戶端換過來？",
+    "ja": "ほかの Clash クライアントから移行する場合",
+    "ko": "다른 Clash 클라이언트를 쓰고 계셨나요?"
+  },
+  "Only one client should take over the system proxy or TUN at a time, so quit the other one first. Your subscription links and Clash configs work as they are.": {
+    "zh-Hant": "同一時間只該有一個用戶端接管系統代理或 TUN，請先結束另一個。你的訂閱連結和 Clash 設定檔可以直接沿用。",
+    "ja": "システムプロキシや TUN を引き受けるクライアントは一度に 1 つだけにしてください。先にもう一方を終了します。サブスクリプションリンクと Clash の設定はそのまま使えます。",
+    "ko": "시스템 프록시나 TUN은 한 번에 하나의 클라이언트만 사용해야 하므로 다른 클라이언트를 먼저 종료하세요. 구독 링크와 Clash 설정은 그대로 사용할 수 있습니다."
+  },
+  "Questions": {
+    "zh-Hant": "常見問題",
+    "ja": "よくある質問",
+    "ko": "질문"
+  },
+  "Like Bowel?": {
+    "zh-Hant": "喜歡 Bowel 嗎？",
+    "ja": "Bowel を気に入りましたか？",
+    "ko": "Bowel이 마음에 드시나요?"
+  },
+  "A star on GitHub helps more people find it.": {
+    "zh-Hant": "在 GitHub 上按個 Star，能讓更多人找到它。",
+    "ja": "GitHub でスターを付けると、より多くの人に見つけてもらえます。",
+    "ko": "GitHub에서 Star를 누르면 더 많은 사람이 Bowel을 찾을 수 있습니다."
+  },
+  "Download Bowel, free: a signed and notarized app for macOS, an installer for Windows, packages and a signed repository for Linux, an APK for Android, and a Docker image.": {
+    "zh-Hant": "免費下載 Bowel：macOS 版為已簽署並經過公證的 App，Windows 版為安裝程式，Linux 版提供套件和已簽署的軟體庫，Android 版為 APK，另有 Docker 映像檔。",
+    "ja": "Bowel を無料でダウンロード：macOS 向けの署名・公証済みアプリ、Windows 向けのインストーラー、Linux 向けのパッケージと署名済みリポジトリ、Android 向けの APK、そして Docker イメージ。",
+    "ko": "Bowel을 무료로 다운로드하세요. macOS용 서명 및 공증된 앱, Windows용 설치 프로그램, Linux용 패키지와 서명된 저장소, Android용 APK, Docker 이미지를 제공합니다."
+  },
+  "Platform": {
+    "zh-Hant": "平台",
+    "ja": "プラットフォーム",
+    "ko": "플랫폼"
+  },
+  "Skin gallery · Bowel": {
+    "zh-Hant": "主題庫 · Bowel",
+    "ja": "スキンギャラリー · Bowel",
+    "ko": "스킨 갤러리 · Bowel"
+  },
+  "A new look for Bowel": {
+    "zh-Hant": "為 Bowel 換個外觀",
+    "ja": "Bowel に新しい見た目を",
+    "ko": "Bowel의 새로운 모습"
+  },
+  "A skin changes the whole interface at once: colors, type, corners and texture. Seventeen come with the app, and the gallery has more, made by the community.": {
+    "zh-Hant": "外觀主題會一次改變整個介面：配色、字體、圓角和質感。App 內建十七種，主題庫裡還有更多由社群製作的外觀主題。",
+    "ja": "スキンはインターフェイス全体を一度に変えます。配色、書体、角の丸み、質感。17 種類がアプリに付属し、ギャラリーにはコミュニティが作ったスキンがさらにあります。",
+    "ko": "스킨은 색상, 글꼴, 모서리, 질감 등 인터페이스 전체를 한 번에 바꿉니다. 앱에 17가지가 기본으로 들어 있고, 갤러리에는 커뮤니티가 만든 스킨이 더 있습니다."
+  },
+  "Browse the gallery": {
+    "zh-Hant": "瀏覽主題庫",
+    "ja": "ギャラリーを見る",
+    "ko": "갤러리 둘러보기"
+  },
+  "Warm paper and ink, set quietly. The default.": {
+    "zh-Hant": "暖白紙面與墨色，安靜的報刊排版。預設的外觀主題。",
+    "ja": "温かい白い紙と墨、静かな誌面の組版。デフォルトのスキンです。",
+    "ko": "따뜻한 종이와 잉크로 차분하게 짠 기본 스킨."
+  },
+  "Newsprint, serif headlines and vermilion": {
+    "zh-Hant": "新聞紙、襯線大標題與朱紅",
+    "ja": "新聞紙、セリフの大見出しと朱色",
+    "ko": "신문 용지, 세리프 헤드라인, 주홍색"
+  },
+  "An old green terminal: monospace, scan lines, square corners": {
+    "zh-Hant": "綠色螢光的老終端機：等寬字、掃描線、直角",
+    "ja": "緑に光る古い端末：等幅文字、走査線、直角",
+    "ko": "오래된 녹색 터미널: 고정폭 글꼴, 주사선, 각진 모서리"
+  },
+  "Glowing magenta and cyan on midnight violet": {
+    "zh-Hant": "深夜紫底上發光的洋紅與青",
+    "ja": "深夜の紫に光るマゼンタとシアン",
+    "ko": "한밤의 보랏빛 위에 빛나는 마젠타와 시안"
+  },
+  "Engineer's blue, a grid and drafting type": {
+    "zh-Hant": "工程藍底、網格與工程字型",
+    "ja": "製図の青、方眼と製図用の書体",
+    "ko": "엔지니어의 파란색, 격자, 제도용 글꼴"
+  },
+  "Blossom pink, soft corners and falling petals": {
+    "zh-Hant": "櫻花粉、圓潤的角與飄落的花瓣",
+    "ja": "桜色、丸い角と舞い散る花びら",
+    "ko": "벚꽃 분홍, 부드러운 모서리, 흩날리는 꽃잎"
+  },
+  "Rice paper, serif type and a red seal, hills in the mist": {
+    "zh-Hant": "宣紙、宋體與一方朱印，遠山在霧裡",
+    "ja": "画仙紙、明朝体と朱の印、霧の中の遠い山々",
+    "ko": "화선지, 세리프 글꼴, 붉은 낙관, 안개 속의 산"
+  },
+  "Pale green glaze, serif headlines and a fine crackle": {
+    "zh-Hant": "粉青釉色、襯線標題與細細的開片",
+    "ja": "淡い青磁の釉色、セリフの見出しと細かな貫入",
+    "ko": "연녹색 유약, 세리프 헤드라인, 잔잔한 빙열"
+  },
+  "A mural's ochre, azurite, malachite and cinnabar": {
+    "zh-Hant": "壁畫的土黃、石青、石綠與硃砂",
+    "ja": "壁画の黄土、群青、緑青と辰砂",
+    "ko": "벽화의 황토색, 남동석, 공작석, 진사"
+  },
+  "An indigo sky sinking to a line of warm light": {
+    "zh-Hant": "靛藍的天沉向一線暖光",
+    "ja": "藍色の空が一筋の暖かい光へ沈んでいく",
+    "ko": "따뜻한 빛줄기로 저물어 가는 남색 하늘"
+  },
+  "Curtains of green and violet over a polar night, and a few stars": {
+    "zh-Hant": "極夜深藍上垂下的綠與紫，幾點星",
+    "ja": "極夜の深い青に垂れる緑と紫、いくつかの星",
+    "ko": "극야 위에 드리운 초록과 보라의 커튼, 그리고 몇 개의 별"
+  },
+  "True black, hairlines and one ember of orange": {
+    "zh-Hant": "純黑、細線與一點餘燼的橙",
+    "ja": "漆黒、細い線と残り火のオレンジ",
+    "ko": "완전한 검정, 가는 선, 한 점의 주황 불씨"
+  },
+  "Risograph: blue ink, fluorescent pink and halftone dots": {
+    "zh-Hant": "孔版印刷：藍墨、螢光粉與網點",
+    "ja": "孔版印刷：青インク、蛍光ピンクと網点",
+    "ko": "리소그래프: 파란 잉크, 형광 분홍, 망점"
+  },
+  "A terminal after dark: near-black, cold gray monospace and one fsociety red": {
+    "zh-Hant": "入夜的終端機：近黑底、冷灰等寬字與一抹 fsociety 紅",
+    "ja": "夜更けの端末：黒に近い地、冷たい灰色の等幅文字、fsociety の赤をひとつ",
+    "ko": "어둠이 내린 터미널: 검정에 가까운 배경, 차가운 회색 고정폭 글꼴, 그리고 fsociety의 빨강 하나"
+  },
+  "A surveillance feed: black, white type, yellow boxes and corner brackets": {
+    "zh-Hant": "監控畫面：黑底、白字、黃色的方框與角括號",
+    "ja": "監視映像：黒い地、白い文字、黄色の枠と角括弧",
+    "ko": "감시 화면: 검정 바탕, 흰 글씨, 노란 상자와 모서리 괄호"
+  },
+  "The other machine: monospace, a fine grid and one red": {
+    "zh-Hant": "另一台機器：等寬字、細網格與一種紅",
+    "ja": "もう一台のマシン：等幅文字、細かなグリッドと赤をひとつ",
+    "ko": "또 하나의 기계: 고정폭 글꼴, 가는 격자, 그리고 빨강 하나"
+  },
+  "Pine woods at night, holly red, a garland of lights and fresh snow": {
+    "zh-Hant": "松林夜色、冬青紅、彩燈花環與積雪",
+    "ja": "夜の松林、ヒイラギの赤、電飾のガーランドと積もった雪",
+    "ko": "밤의 소나무 숲, 호랑가시나무의 빨강, 전구 장식, 갓 내린 눈"
+  },
+  "Built in": {
+    "zh-Hant": "內建",
+    "ja": "内蔵",
+    "ko": "기본 제공"
+  },
+  "In the app from the start, and there offline.": {
+    "zh-Hant": "App 一開始就有，離線也能用。",
+    "ja": "最初からアプリに入っていて、オフラインでも使えます。",
+    "ko": "처음부터 앱에 들어 있고, 오프라인에서도 쓸 수 있습니다."
+  },
+  "In the gallery": {
+    "zh-Hant": "主題庫",
+    "ja": "ギャラリー",
+    "ko": "갤러리"
+  },
+  "Built-in and community skins, with light and dark previews.": {
+    "zh-Hant": "內建與社群製作的外觀主題，附淺色與深色預覽。",
+    "ja": "内蔵スキンとコミュニティのスキン。ライトとダークのプレビュー付き。",
+    "ko": "기본 스킨과 커뮤니티 스킨을 라이트·다크 미리보기로 볼 수 있습니다."
+  },
+  "Lines of code": {
+    "zh-Hant": "行程式碼",
+    "ja": "コードの行数",
+    "ko": "코드 줄 수"
+  },
+  "A skin is data only: colors, type, shapes and images. It never runs code.": {
+    "zh-Hant": "外觀主題只是資料：配色、字體、形狀和圖片，從不執行程式碼。",
+    "ja": "スキンはデータだけでできています。配色、書体、図形、画像。コードを実行することはありません。",
+    "ko": "스킨은 색상, 글꼴, 도형, 이미지로만 이루어진 데이터이며, 코드를 실행하지 않습니다."
+  },
+  "Checked before use": {
+    "zh-Hant": "使用前先檢查",
+    "ja": "使う前に検証",
+    "ko": "사용 전 검증"
+  },
+  "Bowel checks the gallery's signature and every file's hash before it installs a skin.": {
+    "zh-Hant": "安裝外觀主題前，Bowel 會檢查主題庫的簽章和每個檔案的雜湊值。",
+    "ja": "Bowel はスキンをインストールする前に、ギャラリーの署名とすべてのファイルのハッシュを確認します。",
+    "ko": "Bowel은 스킨을 설치하기 전에 갤러리의 서명과 모든 파일의 해시를 확인합니다."
+  },
+  "Change skins in two clicks": {
+    "zh-Hant": "兩步換上外觀主題",
+    "ja": "2 回のクリックでスキンを変更",
+    "ko": "클릭 두 번으로 스킨 변경"
+  },
+  "Skins work on the desktop and on Android, and need Bowel 0.5 or later.": {
+    "zh-Hant": "外觀主題適用於桌面版和 Android 版，需要 Bowel 0.5 或更新版本。",
+    "ja": "スキンはデスクトップ版と Android 版で使え、Bowel 0.5 以降が必要です。",
+    "ko": "스킨은 데스크톱과 Android에서 사용할 수 있으며, Bowel 0.5 이상이 필요합니다."
+  },
+  "Pick a built-in skin": {
+    "zh-Hant": "選擇內建外觀主題",
+    "ja": "内蔵スキンを選ぶ",
+    "ko": "기본 스킨 고르기"
+  },
+  "In Bowel, open <span class=\"kbd\">Settings</span> → <span class=\"kbd\">Skin</span> and choose one. It changes at once, and the accent color follows it.": {
+    "zh-Hant": "在 Bowel 中開啟 <span class=\"kbd\">設定</span> → <span class=\"kbd\">外觀主題</span>，選一款即可。畫面會立即切換，強調色也會跟著改變。",
+    "ja": "Bowel で <span class=\"kbd\">設定</span> → <span class=\"kbd\">スキン</span> を開き、ひとつ選びます。すぐに切り替わり、アクセントカラーもそれに合わせて変わります。",
+    "ko": "Bowel에서 <span class=\"kbd\">Settings</span> → <span class=\"kbd\">Skin</span>을 열고 하나를 고르세요. 바로 바뀌며, 강조 색상도 함께 바뀝니다."
+  },
+  "Install one from the gallery": {
+    "zh-Hant": "從主題庫安裝",
+    "ja": "ギャラリーからインストール",
+    "ko": "갤러리에서 설치하기"
+  },
+  "Press <span class=\"kbd\">Open in Bowel</span> on a skin below. Bowel shows it, and downloads it only once you press <span class=\"kbd\">Download and use</span>. In the app, the same gallery is under <span class=\"kbd\">Skin gallery…</span>.": {
+    "zh-Hant": "在下方的外觀主題上按 <span class=\"kbd\">在 Bowel 中開啟</span>。Bowel 會先顯示它，等你按下 <span class=\"kbd\">下載並使用</span> 才會下載。在 App 中，同一個主題庫位於 <span class=\"kbd\">主題庫…</span>。",
+    "ja": "下のスキンで <span class=\"kbd\">Bowel で開く</span> を押します。Bowel がそのスキンを表示し、<span class=\"kbd\">ダウンロードして使う</span> を押したときにだけダウンロードします。アプリ内では、同じギャラリーが <span class=\"kbd\">スキンギャラリー…</span> にあります。",
+    "ko": "아래 스킨에서 <span class=\"kbd\">Open in Bowel</span>을 누르세요. Bowel이 스킨을 보여 주고, <span class=\"kbd\">Download and use</span>를 눌러야만 다운로드합니다. 앱에서는 <span class=\"kbd\">Skin gallery…</span>에서 같은 갤러리를 볼 수 있습니다."
+  },
+  "Keep it up to date": {
+    "zh-Hant": "保持最新",
+    "ja": "最新に保つ",
+    "ko": "최신 상태 유지"
+  },
+  "When a skin you downloaded has a new version, Bowel offers to update it. Downloaded skins can be deleted; built-in ones stay.": {
+    "zh-Hant": "下載的外觀主題有新版本時，Bowel 會提示你更新。下載的外觀主題可以刪除，內建的則會保留。",
+    "ja": "ダウンロードしたスキンに新しいバージョンがあると、Bowel が更新を提案します。ダウンロードしたスキンは削除できますが、内蔵スキンは残ります。",
+    "ko": "다운로드한 스킨에 새 버전이 나오면 Bowel이 업데이트를 제안합니다. 다운로드한 스킨은 삭제할 수 있고, 기본 스킨은 그대로 남습니다."
+  },
+  "Still or moving": {
+    "zh-Hant": "靜態或動態",
+    "ja": "静止するスキン、動くスキン",
+    "ko": "정지 또는 움직임"
+  },
+  "Some skins move: snow, petals, a blinking cursor. They hold still while Bowel is in the background or the system reduces motion, and <span class=\"kbd\">Skin motion</span> in Settings stops them for good.": {
+    "zh-Hant": "有些外觀主題會動：飄雪、花瓣、閃爍的游標。Bowel 在背景執行或系統減少動態效果時，它們會靜止不動；在設定中關閉 <span class=\"kbd\">外觀主題動態效果</span>，就會讓它們一直保持靜止。",
+    "ja": "一部のスキンは動きます。雪、花びら、点滅するカーソルなどです。Bowel がバックグラウンドにあるときや、システムで動きを減らす設定になっているときは止まります。設定の <span class=\"kbd\">スキンの動き</span> でずっと止めておくこともできます。",
+    "ko": "눈, 꽃잎, 깜박이는 커서처럼 움직이는 스킨도 있습니다. Bowel이 백그라운드에 있거나 시스템에서 동작 줄이기가 켜져 있으면 멈추며, 설정의 <span class=\"kbd\">Skin motion</span>으로 완전히 멈출 수 있습니다."
+  },
+  "The gallery": {
+    "zh-Hant": "主題庫",
+    "ja": "ギャラリー",
+    "ko": "갤러리"
+  },
+  "Every skin, ready to open": {
+    "zh-Hant": "每款外觀主題，隨時都能開啟",
+    "ja": "すべてのスキンを、すぐに開ける",
+    "ko": "바로 열 수 있는 모든 스킨"
+  },
+  "Preview": {
+    "zh-Hant": "預覽",
+    "ja": "プレビュー",
+    "ko": "미리보기"
+  },
+  "Light": {
+    "zh-Hant": "淺色",
+    "ja": "ライト",
+    "ko": "라이트"
+  },
+  "Dark": {
+    "zh-Hant": "深色",
+    "ja": "ダーク",
+    "ko": "다크"
+  },
+  "Reading the gallery…": {
+    "zh-Hant": "正在讀取主題庫…",
+    "ja": "ギャラリーを読み込んでいます…",
+    "ko": "갤러리를 불러오는 중…"
+  },
+  "Write some JSON, open a pull request": {
+    "zh-Hant": "寫一段 JSON，開一個 Pull Request",
+    "ja": "JSON を書いて、プルリクエストを送る",
+    "ko": "JSON을 작성하고 풀 리퀘스트 열기"
+  },
+  "A skin is a <code>skin.json</code>: a palette, type, and drawings made of SVG paths and a few shapes. People and agents both write them well.": {
+    "zh-Hant": "一款外觀主題就是一個 <code>skin.json</code>：配色、字體，以及用 SVG 路徑和少量圖形畫成的圖案。人和 Agent 都寫得來。",
+    "ja": "スキンは 1 つの <code>skin.json</code> です。パレット、書体、そして SVG パスと少しの図形で描く絵。人にもエージェントにもうまく書けます。",
+    "ko": "스킨은 하나의 <code>skin.json</code>입니다. 팔레트, 글꼴, 그리고 SVG 경로와 몇 가지 도형으로 만든 그림으로 이루어집니다. 사람도 에이전트도 잘 작성할 수 있습니다."
+  },
+  "1. Fork the repository and start from a skin you like.": {
+    "zh-Hant": "1. Fork 儲存庫，從你喜歡的外觀主題開始改。",
+    "ja": "1. リポジトリをフォークし、気に入ったスキンをもとに始めます。",
+    "ko": "1. 저장소를 포크하고 마음에 드는 스킨에서 시작합니다."
+  },
+  "2. Check it and render it in light and dark as you go.": {
+    "zh-Hant": "2. 邊做邊檢查，並以淺色和深色算繪預覽。",
+    "ja": "2. 作りながら検証し、ライトとダークで描画して確かめます。",
+    "ko": "2. 작업하면서 검사하고 라이트와 다크로 렌더링해 봅니다."
+  },
+  "3. Open a pull request: CI checks the pack and posts previews on it.": {
+    "zh-Hant": "3. 開一個 Pull Request：CI 會檢查這款外觀主題，並在上面貼出預覽。",
+    "ja": "3. プルリクエストを送ると、CI がパックを検証し、プレビューを投稿します。",
+    "ko": "3. 풀 리퀘스트를 엽니다. CI가 팩을 검사하고 미리보기를 올립니다."
+  },
+  "4. Once it is merged, it is in the gallery and in the app.": {
+    "zh-Hant": "4. 合併後，它就會出現在主題庫和 App 中。",
+    "ja": "4. マージされると、ギャラリーとアプリに並びます。",
+    "ko": "4. 병합되면 갤러리와 앱에 추가됩니다."
+  },
+  "Step by step, with common mistakes": {
+    "zh-Hant": "逐步說明與常見錯誤",
+    "ja": "手順とよくある間違い",
+    "ko": "단계별 안내와 흔한 실수"
+  },
+  "The skin format": {
+    "zh-Hant": "外觀主題格式",
+    "ja": "スキンの形式",
+    "ko": "스킨 형식"
+  },
+  "In the app, <span class=\"kbd\">Load from folder…</span> redraws your skin every time you save it.": {
+    "zh-Hant": "在 App 中使用 <span class=\"kbd\">從資料夾載入…</span>，每次儲存時都會重新繪製你的外觀主題。",
+    "ja": "アプリで <span class=\"kbd\">フォルダから読み込む…</span> を使うと、保存するたびにスキンが再描画されます。",
+    "ko": "앱에서 <span class=\"kbd\">Load from folder…</span>를 사용하면 저장할 때마다 스킨을 다시 그립니다."
+  },
+  "About skins": {
+    "zh-Hant": "關於外觀主題",
+    "ja": "スキンについて",
+    "ko": "스킨에 대해"
+  },
+  "Is a skin safe to install?": {
+    "zh-Hant": "安裝外觀主題安全嗎？",
+    "ja": "スキンは安全にインストールできますか？",
+    "ko": "스킨은 안전하게 설치할 수 있나요?"
+  },
+  "A skin is data: colors, type, shapes and images, and never code. Before installing one, Bowel checks the gallery's signature and the hash of every file, and runs the same checks the gallery does.": {
+    "zh-Hant": "外觀主題是資料：配色、字體、形狀和圖片，絕不是程式碼。安裝前，Bowel 會檢查主題庫的簽章和每個檔案的雜湊值，並執行與主題庫相同的檢查。",
+    "ja": "スキンはデータです。配色、書体、図形、画像だけで、コードは含みません。インストールする前に、Bowel はギャラリーの署名とすべてのファイルのハッシュを確認し、ギャラリーと同じ検証を行います。",
+    "ko": "스킨은 색상, 글꼴, 도형, 이미지로 이루어진 데이터이며 코드가 아닙니다. Bowel은 스킨을 설치하기 전에 갤러리의 서명과 모든 파일의 해시를 확인하고, 갤러리와 같은 검사를 실행합니다."
+  },
+  "Does a skin slow Bowel down?": {
+    "zh-Hant": "外觀主題會讓 Bowel 變慢嗎？",
+    "ja": "スキンで Bowel は遅くなりますか？",
+    "ko": "스킨 때문에 Bowel이 느려지나요?"
+  },
+  "Still skins cost nothing extra. Skins that move hold still while Bowel is in the background, and Skin motion in Settings stops them for good.": {
+    "zh-Hant": "靜態的外觀主題不會帶來額外負擔。會動的外觀主題在 Bowel 位於背景時會靜止，在設定中關閉「外觀主題動態效果」則會讓它們一直保持靜止。",
+    "ja": "静止したスキンに余分な負荷はありません。動くスキンは Bowel がバックグラウンドにあるときは止まり、設定の「スキンの動き」でずっと止めておけます。",
+    "ko": "정지된 스킨은 추가 부담이 없습니다. 움직이는 스킨은 Bowel이 백그라운드에 있을 때 멈추며, 설정의 Skin motion으로 완전히 멈출 수 있습니다."
+  },
+  "Why does a skin have no light or dark look?": {
+    "zh-Hant": "為什麼有些外觀主題沒有淺色或深色樣式？",
+    "ja": "ライトやダークの見た目がないスキンがあるのはなぜですか？",
+    "ko": "라이트나 다크 모양이 없는 스킨은 왜 그런가요?"
+  },
+  "Some skins are made dark only or light only. With one of those, Appearance in Settings says so instead of switching.": {
+    "zh-Hant": "有些外觀主題只做了深色或只做了淺色。使用這類外觀主題時，設定中的「外觀」會說明這一點，而不會切換。",
+    "ja": "一部のスキンはダーク専用、またはライト専用です。その場合、設定の「外観」は切り替えずにその旨を表示します。",
+    "ko": "일부 스킨은 다크 전용이나 라이트 전용으로 만들어졌습니다. 이런 스킨을 쓰면 설정의 Appearance가 전환하는 대신 그 사실을 알려 줍니다."
+  },
+  "Who owns a skin?": {
+    "zh-Hant": "外觀主題歸誰所有？",
+    "ja": "スキンの権利は誰にありますか？",
+    "ko": "스킨의 소유자는 누구인가요?"
+  },
+  "Each skin belongs to its author, under the license it names. Its card shows who made it.": {
+    "zh-Hant": "每款外觀主題都屬於它的作者，並採用其中載明的授權。卡片上會顯示作者。",
+    "ja": "各スキンは作者のもので、スキンごとに記載されたライセンスに従います。カードに作者が表示されます。",
+    "ko": "각 스킨은 명시된 라이선스에 따라 제작자에게 속합니다. 스킨 카드에 제작자가 표시됩니다."
+  },
+  "No Bowel yet?": {
+    "zh-Hant": "還沒有 Bowel？",
+    "ja": "Bowel をまだお持ちでない方へ",
+    "ko": "아직 Bowel이 없으신가요?"
+  },
+  "Download it, then come back and open a skin.": {
+    "zh-Hant": "先下載，再回來開啟外觀主題。",
+    "ja": "ダウンロードしてから、ここに戻ってスキンを開いてください。",
+    "ko": "다운로드한 다음 돌아와서 스킨을 열어 보세요."
+  },
+  "Bowel's skin gallery: seventeen skins built in, more made by the community. A skin is data only and runs no code. Open one in Bowel with a click, or make your own.": {
+    "zh-Hant": "Bowel 的主題庫：內建十七種外觀主題，還有更多由社群製作。外觀主題只是資料，不執行程式碼。按一下就能在 Bowel 中開啟，也可以自己做一款。",
+    "ja": "Bowel のスキンギャラリー：17 種類のスキンを内蔵し、コミュニティが作ったスキンもあります。スキンはデータだけで、コードは実行しません。クリックで Bowel で開くか、自分で作れます。",
+    "ko": "Bowel 스킨 갤러리: 17가지 기본 스킨과 커뮤니티가 만든 더 많은 스킨. 스킨은 데이터일 뿐 코드를 실행하지 않습니다. 클릭 한 번으로 Bowel에서 열거나 직접 만들어 보세요."
+  },
+  "Bowel wearing a skin": {
+    "zh-Hant": "套用外觀主題的 Bowel",
+    "ja": "スキンを適用した Bowel",
+    "ko": "스킨을 적용한 Bowel"
+  },
+  "Built-in skins": {
+    "zh-Hant": "內建外觀主題",
+    "ja": "内蔵スキン",
+    "ko": "기본 스킨"
+  },
+  "Filter by tag": {
+    "zh-Hant": "依標籤篩選",
+    "ja": "タグで絞り込む",
+    "ko": "태그로 필터"
+  },
+  "For developers.": {
+    "zh-Hant": "為開發者，",
+    "ja": "開発者のために、",
+    "ko": "개발자를 위해,"
+  },
+  "All the way through.": {
+    "zh-Hant": "一通到底",
+    "ja": "隅々まで。",
+    "ko": "처음부터 끝까지."
+  },
+  "Bowel's Routes page: the route groups, and the services in one of them": {
+    "zh-Hant": "Bowel 路由組頁面：所有路由組，以及其中一組的服務",
+    "ja": "Bowel のルートグループ画面：グループの一覧と、その中のサービス",
+    "ko": "Bowel 라우트 그룹 화면: 그룹 목록과 한 그룹에 담긴 서비스"
+  },
+  "Route groups built in, plus the ones you make": {
+    "zh-Hant": "內建路由組，也能自己新增",
+    "ja": "内蔵のルートグループ。自分でも追加できます",
+    "ko": "기본 제공 라우트 그룹, 직접 추가도 가능"
+  },
+  "Route groups, arranged by you": {
+    "zh-Hant": "路由組，由你安排",
+    "ja": "ルートグループを自分で組み立てる",
+    "ko": "라우트 그룹을 원하는 대로"
+  },
+  "Make a group for work, for a game or for a single app. Put sites, apps and whole services in it, give it a node of its own, and drag groups into the order they are tried.": {
+    "zh-Hant": "為工作、某款遊戲或單一 App 建一個路由組，把網站、App 和整個服務放進去，給它單獨的節點，再拖曳調整各組的比對順序。",
+    "ja": "仕事用、ゲーム用、あるいは 1 つのアプリ専用のグループを作れます。サイトやアプリ、サービスをまとめて入れ、専用のノードを割り当て、ドラッグで適用順を並べ替えられます。",
+    "ko": "업무용, 게임용 또는 앱 하나만을 위한 그룹을 만들 수 있습니다. 사이트와 앱, 서비스를 통째로 넣고 전용 노드를 지정한 뒤, 드래그해서 적용 순서를 정하세요."
+  },
+  "Send an app, a domain, an IP range or a whole list to any group": {
+    "zh-Hant": "把 App、網域、IP 範圍或整份清單送到任一路由組",
+    "ja": "アプリ、ドメイン、IP 範囲、リスト全体を好きなグループへ",
+    "ko": "앱, 도메인, IP 대역 또는 목록 전체를 원하는 그룹으로"
+  },
+  "Move a service such as Claude or GitHub from one group to another": {
+    "zh-Hant": "把 Claude、GitHub 這樣的服務從一組移到另一組",
+    "ja": "Claude や GitHub などのサービスを別のグループへ移動",
+    "ko": "Claude, GitHub 같은 서비스를 다른 그룹으로 이동"
+  },
+  "Import rule sets from a link, updated daily": {
+    "zh-Hant": "從連結匯入規則集，每天更新",
+    "ja": "リンクからルールセットを読み込み、毎日更新",
+    "ko": "링크로 규칙 세트를 가져오고 매일 업데이트"
+  },
+  "Type an address to see which group and rule take it": {
+    "zh-Hant": "輸入網址，查看它會比對到哪個組、哪條規則",
+    "ja": "アドレスを入力すると、該当するグループとルールを表示",
+    "ko": "주소를 입력하면 해당하는 그룹과 규칙을 표시"
+  },
+  "Route groups": {
+    "zh-Hant": "路由組",
+    "ja": "ルートグループ",
+    "ko": "라우트 그룹"
+  },
+  "Nodes": {
+    "zh-Hant": "節點",
+    "ja": "ノード",
+    "ko": "노드"
+  },
+  "A route group is a kind of traffic with a node of its own. Bowel comes with six: AI, Streaming, Dev, Direct, Block and Other. Add your own, rename them, and drag them into the order they are tried.": {
+    "zh-Hant": "路由組是一類有自己節點的流量。Bowel 內建六個：AI 服務、串流媒體、開發、直連、攔截和其他流量。你可以新增自己的組、重新命名，並拖曳調整比對順序。",
+    "ja": "ルートグループは、専用のノードを持つ通信のまとまりです。AI、ストリーミング、開発、直接接続、ブロック、その他の 6 つを内蔵しています。自分のグループを追加し、名前を変え、ドラッグで適用順を並べ替えられます。",
+    "ko": "라우트 그룹은 전용 노드를 가진 트래픽 묶음입니다. AI, 스트리밍, 개발, 직접 연결, 차단, 기타의 여섯 가지가 기본으로 들어 있습니다. 직접 그룹을 추가하고 이름을 바꾸고, 드래그해서 적용 순서를 정할 수 있습니다."
+  },
+  "By app, site or list": {
+    "zh-Hant": "按 App、網站或清單",
+    "ja": "アプリ、サイト、リストごとに",
+    "ko": "앱, 사이트, 목록별로"
+  },
+  "A rule takes an app, a domain, a keyword, an IP range, or a GeoSite or GeoIP list. Give an app a group with a fixed node, and it always leaves through that node.": {
+    "zh-Hant": "規則可以是 App、網域、關鍵字、IP 範圍，或 GeoSite、GeoIP 清單。把 App 放進使用固定節點的路由組，它就一直從這個節點出去。",
+    "ja": "ルールには、アプリ、ドメイン、キーワード、IP 範囲、GeoSite / GeoIP リストを指定できます。固定ノードのグループにアプリを入れれば、そのアプリは常にそのノードから出ます。",
+    "ko": "규칙에는 앱, 도메인, 키워드, IP 대역, GeoSite 또는 GeoIP 목록을 지정할 수 있습니다. 고정 노드를 쓰는 그룹에 앱을 넣으면 그 앱은 항상 해당 노드로 나갑니다."
+  },
+  "Services you can move": {
+    "zh-Hant": "服務可以整個移動",
+    "ja": "サービスごとに移動",
+    "ko": "서비스 단위로 이동"
+  },
+  "Rules are kept by service, such as OpenAI, Claude or GitHub. Move a service to another group, split it into a group of its own, or turn it off.": {
+    "zh-Hant": "規則按服務整理，例如 OpenAI、Claude、GitHub。可以把服務移到另一組、單獨拆成一組，或是關掉。",
+    "ja": "ルールは OpenAI、Claude、GitHub などのサービス単位でまとまっています。別のグループへ移す、独立したグループに分ける、オフにする、のいずれもできます。",
+    "ko": "규칙은 OpenAI, Claude, GitHub 같은 서비스 단위로 정리됩니다. 서비스를 다른 그룹으로 옮기거나, 별도 그룹으로 분리하거나, 끌 수 있습니다."
+  },
+  "Rule sets from a link": {
+    "zh-Hant": "從連結匯入規則集",
+    "ja": "リンクからルールセット",
+    "ko": "링크로 가져오는 규칙 세트"
+  },
+  "Import a rule set someone else maintains, from a link or a file. Bowel checks it first, and updates the ones from a link daily.": {
+    "zh-Hant": "從連結或檔案匯入別人維護的規則集。Bowel 會先檢查內容，從連結匯入的每天更新。",
+    "ja": "ほかの人が管理しているルールセットを、リンクまたはファイルから読み込めます。Bowel が先に内容を確認し、リンクのものは毎日更新します。",
+    "ko": "다른 사람이 관리하는 규칙 세트를 링크나 파일로 가져올 수 있습니다. Bowel이 먼저 내용을 확인하고, 링크로 가져온 것은 매일 업데이트합니다."
+  },
+  "Order you can see": {
+    "zh-Hant": "順序一目了然",
+    "ja": "順番が見える",
+    "ko": "눈에 보이는 순서"
+  },
+  "Groups are tried from top to bottom. When a rule can never match because a group above takes its traffic first, the page says so.": {
+    "zh-Hant": "路由組由上往下比對。如果某條規則的流量總是先被上面的組接走，頁面會直接指出來。",
+    "ja": "グループは上から順に適用されます。上のグループが先に通信を受け取り、決して一致しないルールがあれば、画面に表示されます。",
+    "ko": "그룹은 위에서 아래로 적용됩니다. 위쪽 그룹이 먼저 가져가서 절대 일치할 수 없는 규칙이 있으면 화면에 알려 줍니다."
+  },
+  "Test an address": {
+    "zh-Hant": "測試網址",
+    "ja": "アドレスをテスト",
+    "ko": "주소 테스트"
+  },
+  "Type a domain or an IP to see the group, service and rule it meets, and where it leaves now.": {
+    "zh-Hant": "輸入網域或 IP，查看它會比對到哪個組、服務和規則，以及現在從哪裡出去。",
+    "ja": "ドメインか IP を入力すると、該当するグループ、サービス、ルールと、現在の出口がわかります。",
+    "ko": "도메인이나 IP를 입력하면 해당하는 그룹, 서비스, 규칙과 현재 출구를 보여 줍니다."
+  },
+  "Exit lock": {
+    "zh-Hant": "鎖定出口",
+    "ja": "出口のロック",
+    "ko": "출구 잠금"
+  },
+  "Lock a group's exit, and its traffic leaves through its node or not at all.": {
+    "zh-Hant": "鎖定路由組的出口後，它的流量只從所選節點出去，節點不通就不連線。",
+    "ja": "グループの出口をロックすると、その通信は指定のノードからだけ出ます。ノードが使えないときは接続しません。",
+    "ko": "그룹의 출구를 잠그면 트래픽은 해당 노드로만 나가고, 노드를 쓸 수 없으면 연결하지 않습니다."
+  },
+  "Bowel's main window: the exit, a map of the routes, live traffic and the apps using it": {
+    "zh-Hant": "Bowel 主視窗：出口、線路地圖、即時流量和正在使用的 App",
+    "ja": "Bowel のメインウィンドウ：出口、経路の地図、リアルタイムの通信量、通信中のアプリ",
+    "ko": "Bowel 메인 창: 출구, 경로 지도, 실시간 트래픽과 사용 중인 앱"
+  },
+  "Switch between light and dark": {
+    "zh-Hant": "切換淺色與深色",
+    "ja": "ライトとダークを切り替え",
+    "ko": "라이트/다크 전환"
+  },
+  "Service packs": {
+    "zh-Hant": "服務包",
+    "ja": "サービスパック",
+    "ko": "서비스 팩"
+  },
+  "Service packs · Bowel": {
+    "zh-Hant": "服務包 · Bowel",
+    "ja": "サービスパック · Bowel",
+    "ko": "서비스 팩 · Bowel"
+  },
+  "Search by name, site or app": {
+    "zh-Hant": "搜尋名稱、網站或 App",
+    "ja": "名前、サイト、アプリで検索",
+    "ko": "이름, 사이트, 앱으로 검색"
+  },
+  "Loading the packs…": {
+    "zh-Hant": "正在讀取服務包…",
+    "ja": "パックを読み込んでいます…",
+    "ko": "팩을 불러오는 중…"
+  },
+  "Import a pack": {
+    "zh-Hant": "匯入服務包",
+    "ja": "パックをインポートする",
+    "ko": "팩 가져오기"
+  },
+  "Needs Bowel 0.5.8 or later on macOS, Windows, Linux or Android.": {
+    "zh-Hant": "需要 macOS、Windows、Linux 或 Android 上的 Bowel 0.5.8 或更新版本。",
+    "ja": "macOS、Windows、Linux、Android の Bowel 0.5.8 以降が必要です。",
+    "ko": "macOS, Windows, Linux, Android용 Bowel 0.5.8 이상이 필요합니다."
+  },
+  "Open it in Bowel": {
+    "zh-Hant": "在 Bowel 中開啟",
+    "ja": "Bowel で開く",
+    "ko": "Bowel에서 열기"
+  },
+  "Or paste the link": {
+    "zh-Hant": "或貼上連結",
+    "ja": "リンクを貼り付ける場合",
+    "ko": "또는 링크 붙여넣기"
+  },
+  "Get updates": {
+    "zh-Hant": "取得更新",
+    "ja": "更新を受け取る",
+    "ko": "업데이트 받기"
+  },
+  "Add a pack": {
+    "zh-Hant": "新增服務包",
+    "ja": "パックを追加する",
+    "ko": "팩 추가하기"
+  },
+  "A pack is one <code>pack.yaml</code> file. It can't hold nodes, DNS servers, ports or scripts.": {
+    "zh-Hant": "一個服務包就是一個 <code>pack.yaml</code> 檔案。裡面不能有節點、DNS 伺服器、連接埠或指令碼。",
+    "ja": "パックは <code>pack.yaml</code> という 1 つのファイルです。ノード、DNS サーバー、ポート、スクリプトは入れられません。",
+    "ko": "팩은 <code>pack.yaml</code> 파일 하나입니다. 노드, DNS 서버, 포트, 스크립트는 넣을 수 없습니다."
+  },
+  "1. Fork the repository and write <code>packs/&lt;id&gt;/pack.yaml</code>.": {
+    "zh-Hant": "1. Fork 儲存庫，寫好 <code>packs/&lt;id&gt;/pack.yaml</code>。",
+    "ja": "1. リポジトリをフォークし、<code>packs/&lt;id&gt;/pack.yaml</code> を書きます。",
+    "ko": "1. 저장소를 포크하고 <code>packs/&lt;id&gt;/pack.yaml</code>을 작성합니다."
+  },
+  "2. Check it with the command shown here.": {
+    "zh-Hant": "2. 用這裡的指令檢查。",
+    "ja": "2. ここにあるコマンドで確認します。",
+    "ko": "2. 여기 있는 명령으로 검사합니다."
+  },
+  "3. Open a pull request. CI checks the file and lists what it adds.": {
+    "zh-Hant": "3. 開一個 Pull Request。CI 會檢查檔案，並列出它加入的內容。",
+    "ja": "3. プルリクエストを送ります。CI がファイルを確認し、追加される内容を一覧にします。",
+    "ko": "3. 풀 리퀘스트를 엽니다. CI가 파일을 검사하고 추가되는 내용을 정리합니다."
+  },
+  "4. Once it is merged, it appears here and in the app.": {
+    "zh-Hant": "4. 合併後，它就會出現在這裡和 App 裡。",
+    "ja": "4. マージされると、このページとアプリに表示されます。",
+    "ko": "4. 병합되면 이 페이지와 앱에 표시됩니다."
+  },
+  "How to write a pack": {
+    "zh-Hant": "如何撰寫服務包",
+    "ja": "パックの書き方",
+    "ko": "팩 작성 방법"
+  },
+  "What traffic does a pack take?": {
+    "zh-Hant": "服務包會接管哪些流量？",
+    "ja": "パックはどの通信を対象にしますか？",
+    "ko": "팩은 어떤 트래픽을 가져가나요?"
+  },
+  "Connections to its sites and everything under them, and all the traffic of its apps, wherever they connect. The route group you put it in decides which node they use.": {
+    "zh-Hant": "連往它列出的網站及其子網域的連線，以及它列出的 App 的全部流量，不論連到哪裡。走哪個節點由你放進的路由組決定。",
+    "ja": "パックにあるサイトとそのサブドメインへの接続、そしてパックにあるアプリのすべての通信です。アプリの接続先は問いません。どのノードを使うかは、入れたルートグループで決まります。",
+    "ko": "팩에 있는 사이트와 그 하위 도메인으로 가는 연결, 그리고 팩에 있는 앱의 모든 트래픽입니다. 앱이 어디에 연결하는지는 상관없습니다. 어떤 노드를 쓸지는 팩을 넣은 라우트 그룹이 정합니다."
+  },
+  "What do full:, keyword:, geo: and geoip: mean?": {
+    "zh-Hant": "full:、keyword:、geo: 和 geoip: 是什麼意思？",
+    "ja": "full:、keyword:、geo:、geoip: とは何ですか？",
+    "ko": "full:, keyword:, geo:, geoip:는 무슨 뜻인가요?"
+  },
+  "<code>full:</code> is that exact name, without the names under it. <code>keyword:</code> is any name containing the word. <code>geo:</code> and <code>geoip:</code> are lists of sites and of addresses that come with the proxy core.": {
+    "zh-Hant": "<code>full:</code> 只指這個網域本身，不含子網域。<code>keyword:</code> 指名稱中含有這個詞的所有網域。<code>geo:</code> 和 <code>geoip:</code> 是代理核心附帶的網站清單和 IP 位址清單。",
+    "ja": "<code>full:</code> はその名前だけで、サブドメインは含みません。<code>keyword:</code> はその語を含むすべての名前です。<code>geo:</code> と <code>geoip:</code> は、プロキシコアに付属するサイトと IP アドレスのリストです。",
+    "ko": "<code>full:</code>은 하위 도메인을 뺀 그 이름 하나입니다. <code>keyword:</code>는 그 단어가 들어간 모든 이름입니다. <code>geo:</code>와 <code>geoip:</code>는 프록시 코어에 포함된 사이트 목록과 IP 주소 목록입니다."
+  },
+  "What happens to rules I already have?": {
+    "zh-Hant": "我原有的規則會怎樣？",
+    "ja": "すでにあるルールはどうなりますか？",
+    "ko": "이미 있는 규칙은 어떻게 되나요?"
+  },
+  "If another service already has one of the pack's sites, the site moves to the pack. The import panel lists these before you confirm, and deleting the pack gives them back.": {
+    "zh-Hant": "如果其他服務已經有服務包裡的某個網站，這個網站會移到服務包。匯入面板會在你確認之前列出這些網站；刪除服務包後，它們會回到原來的服務。",
+    "ja": "パックにあるサイトをほかのサービスがすでに持っている場合、そのサイトはパックに移ります。インポート画面で確定前に一覧を確認でき、パックを削除すると元のサービスに戻ります。",
+    "ko": "팩에 있는 사이트가 이미 다른 서비스에 있으면 그 사이트는 팩으로 옮겨집니다. 가져오기 창에서 확인하기 전에 목록을 볼 수 있고, 팩을 삭제하면 원래 서비스로 돌아갑니다."
+  },
+  "Who checks the packs?": {
+    "zh-Hant": "誰來審核服務包？",
+    "ja": "パックは誰が確認していますか？",
+    "ko": "팩은 누가 검토하나요?"
+  },
+  "Each pack is reviewed in a pull request. An automatic check refuses lists that cover a whole country and keywords shorter than 4 characters. Rule sets are downloaded from the hosts shown on the pack, so their rules can change without a review here.": {
+    "zh-Hant": "每個服務包都在 Pull Request 中審核。自動檢查會拒絕涵蓋整個國家的清單，以及少於 4 個字元的關鍵字。規則集從服務包上標示的主機下載，所以其中的規則可能改變，而不經過這裡的審核。",
+    "ja": "どのパックもプルリクエストでレビューしています。国全体を対象にするリストと、4 文字未満のキーワードは自動チェックで拒否されます。ルールセットはパックに表示されているホストからダウンロードするため、ここでのレビューを経ずに内容が変わることがあります。",
+    "ko": "모든 팩은 풀 리퀘스트에서 검토합니다. 한 나라 전체를 포함하는 목록과 4자보다 짧은 키워드는 자동 검사에서 거부됩니다. 규칙 세트는 팩에 표시된 호스트에서 다운로드하므로, 여기서 검토하지 않아도 규칙이 바뀔 수 있습니다."
+  },
+  "Download it, then come back and open a pack.": {
+    "zh-Hant": "先下載，再回來開啟服務包。",
+    "ja": "ダウンロードしてから、ここに戻ってパックを開いてください。",
+    "ko": "다운로드한 다음 돌아와서 팩을 열어 보세요."
+  },
+  "Route groups and services for Bowel. Open one in Bowel to add it, merge it with yours, or put yours back.": {
+    "zh-Hant": "Bowel 的路由組和服務。在 Bowel 中開啟，就能加入、與你現有的合併，或恢復成這裡的樣子。",
+    "ja": "Bowel のルートグループとサービス。Bowel で開くと、追加、今の内容との統合、元の状態への復元ができます。",
+    "ko": "Bowel용 라우트 그룹과 서비스입니다. Bowel에서 열어 추가하거나, 지금 것과 병합하거나, 원래대로 되돌릴 수 있습니다."
+  },
+  "Route groups and services for Bowel. Open one in Bowel to add it, or to merge it with what you have.": {
+    "zh-Hant": "Bowel 的路由組和服務。在 Bowel 中開啟，就能加入，或與你現有的合併。",
+    "ja": "Bowel のルートグループとサービス。Bowel で開くと、追加したり、今の内容と統合したりできます。",
+    "ko": "Bowel용 라우트 그룹과 서비스입니다. Bowel에서 열어 추가하거나 지금 것과 병합하세요."
+  },
+  "A route group holds several services, which share its nodes. Opening one needs Bowel 0.5.9 or later.": {
+    "zh-Hant": "一個路由組裡有多項服務，共用同一組節點。開啟路由組需要 Bowel 0.5.9 或更新版本。",
+    "ja": "ルートグループには複数のサービスが入り、同じノードを使います。開くには Bowel 0.5.9 以降が必要です。",
+    "ko": "라우트 그룹에는 여러 서비스가 들어 있고 같은 노드를 씁니다. 열려면 Bowel 0.5.9 이상이 필요합니다."
+  },
+  "One site or product each. Opening one that comes with Bowel needs Bowel 0.5.9 or later.": {
+    "zh-Hant": "每項是一個網站或產品。開啟 Bowel 自帶的服務需要 Bowel 0.5.9 或更新版本。",
+    "ja": "1 件が 1 つのサイトまたは製品です。Bowel に内蔵のサービスを開くには Bowel 0.5.9 以降が必要です。",
+    "ko": "항목 하나가 사이트나 제품 하나입니다. Bowel에 포함된 서비스를 열려면 Bowel 0.5.9 이상이 필요합니다."
+  },
+  "Press <span class=\"kbd\">Open in Bowel</span>. Bowel shows what it holds and what would change. Nothing changes until you confirm.": {
+    "zh-Hant": "按 <span class=\"kbd\">在 Bowel 中開啟</span>。Bowel 會顯示它包含什麼、會改變什麼。確認之前不會有任何變更。",
+    "ja": "<span class=\"kbd\">Bowel で開く</span> を押します。Bowel が内容と変更点を表示します。確認するまで何も変わりません。",
+    "ko": "<span class=\"kbd\">Bowel에서 열기</span>를 누르세요. Bowel이 내용과 바뀌는 점을 보여 줍니다. 확인하기 전에는 아무것도 바뀌지 않습니다."
+  },
+  "Merge or overwrite": {
+    "zh-Hant": "合併或覆蓋",
+    "ja": "統合または上書き",
+    "ko": "병합 또는 덮어쓰기"
+  },
+  "If you already have it, choose <span class=\"kbd\">Merge</span> to add only what you lack, or <span class=\"kbd\">Overwrite</span> to put it back as it is here. Your nodes and exit settings stay either way.": {
+    "zh-Hant": "如果你已經有了，選 <span class=\"kbd\">合併</span> 只加入你沒有的，選 <span class=\"kbd\">覆蓋</span> 則恢復成這裡的樣子。無論選哪個，節點和出口設定都不變。",
+    "ja": "すでにある場合、<span class=\"kbd\">統合</span> はないものだけを追加し、<span class=\"kbd\">上書き</span> はここにある内容に戻します。どちらでもノードと出口の設定は変わりません。",
+    "ko": "이미 있다면 <span class=\"kbd\">Merge</span>는 없는 것만 추가하고, <span class=\"kbd\">Overwrite</span>는 여기 있는 내용으로 되돌립니다. 어느 쪽이든 노드와 출구 설정은 그대로입니다."
+  },
+  "Under <span class=\"kbd\">Details</span>, <span class=\"kbd\">Copy link</span> copies its address. In Bowel, open <span class=\"kbd\">Route groups</span>, press <span class=\"kbd\">＋ Import service pack</span> and paste it.": {
+    "zh-Hant": "<span class=\"kbd\">詳細內容</span> 裡的 <span class=\"kbd\">複製連結</span> 會複製它的位址。在 Bowel 中開啟 <span class=\"kbd\">路由組</span>，按 <span class=\"kbd\">＋ 匯入服務包</span>，然後貼上。",
+    "ja": "<span class=\"kbd\">詳細</span> の <span class=\"kbd\">リンクをコピー</span> でアドレスをコピーします。Bowel で <span class=\"kbd\">ルートグループ</span> を開き、<span class=\"kbd\">＋ サービスパックをインポート</span> を押して貼り付けます。",
+    "ko": "<span class=\"kbd\">자세히</span>에서 <span class=\"kbd\">링크 복사</span>를 누르면 주소가 복사됩니다. Bowel에서 <span class=\"kbd\">Route groups</span>를 열고 <span class=\"kbd\">＋ Import service pack</span>을 눌러 붙여 넣으세요."
+  },
+  "What comes with Bowel updates with the app. From 0.5.9, the rest updates when a new version is published here; with 0.5.8, only what you import from the list inside Bowel does.": {
+    "zh-Hant": "Bowel 自帶的隨 App 更新。從 0.5.9 起，其餘的會在這裡發布新版本時更新；0.5.8 只更新從 Bowel 內的清單匯入的。",
+    "ja": "Bowel に内蔵のものはアプリと一緒に更新されます。0.5.9 以降では、その他もここで新しいバージョンが公開されると更新されます。0.5.8 で更新されるのは、Bowel 内の一覧からインポートしたものだけです。",
+    "ko": "Bowel에 포함된 것은 앱과 함께 업데이트됩니다. 0.5.9부터는 나머지도 여기에 새 버전이 나오면 업데이트됩니다. 0.5.8에서는 Bowel 안의 목록에서 가져온 것만 업데이트됩니다."
+  },
+  "Services": {
+    "zh-Hant": "服務",
+    "ja": "サービス",
+    "ko": "서비스"
   }
 }

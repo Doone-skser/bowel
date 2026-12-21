@@ -18,7 +18,7 @@ func Installed(path string) bool { return false }
 // Uninstall has nothing to remove.
 func Uninstall(dst string) error { return errUnsupported }
 
-func stageDir(dst string) string               { return filepath.Dir(dst) }
-func checkDir(string) error                    { return errUnsupported }
-func installStep(string, string) (Step, error) { return nil, errUnsupported }
-func runAdmin(string, []Step) error            { return errUnsupported }
+func stageDir(dst string) string                       { return filepath.Dir(dst) }
+func checkDir(string) error                            { return errUnsupported }
+func installStep(string, string, string) (Step, error) { return nil, errUnsupported }
+func runAdmin(string, []Step) error                    { return errUnsupported }

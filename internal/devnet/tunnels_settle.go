@@ -22,6 +22,10 @@ const (
 	// settleFor is how long an interface past that has to stay the same
 	// before it counts again.
 	settleFor = 5 * time.Minute
+	// settleMerge is how long a non-empty intermediate state (such as routes
+	// arriving a moment before split DNS during a VPN connect, or DNS clearing
+	// just before teardown) may last and still count as the same transition.
+	settleMerge = 10 * time.Second
 )
 
 // TunnelSettler keeps the tunnels that never stay the same from changing
@@ -171,8 +175,11 @@ func (h *tunnelHistory) observe(st tunnelState, holder bool, now time.Time) {
 	}
 	key := st.key()
 	if key != h.now {
+		merged := h.now != "" && len(h.changes) > 0 && now.Sub(h.changes[len(h.changes)-1]) < settleMerge
 		h.now, h.since = key, now
-		h.changes = append(h.changes, now)
+		if !merged {
+			h.changes = append(h.changes, now)
+		}
 		h.held = h.held || len(h.changes) > settleChanges
 		if _, back := h.seen[key]; back && h.held && h.given.empty() {
 			// A VPN that reconnects to the same networks: it is given

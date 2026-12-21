@@ -47,7 +47,9 @@ func (a *App) separateFromRelease() {
 // cell, "" to collapse), "drawer <route>" (its node drawer, "" to put it
 // away), "sub <route>", "tools" (the developer tools list, past the
 // first-run screen), "demo" (the demo's load), "cpu <seconds>" (a CPU
-// profile to cpu.pprof). Off otherwise.
+// profile to cpu.pprof), "hide" and "show" (the main window), "panel" (the
+// menu bar panel, or away with it), "windows" (how many there are, to out).
+// Off otherwise.
 func (a *App) debugDriver() {
 	dir := os.Getenv("MOHO_DEBUG_DIR")
 	if dir == "" || !mygo.IsDev() {
@@ -67,11 +69,21 @@ func (a *App) debugDriver() {
 }
 
 func (a *App) debugRun(dir, cmd string) string {
+	verb, arg, _ := strings.Cut(cmd, " ")
+	switch verb { // what needs no window: 轻量模式 may have let it go
+	case "show":
+		mygo.RunOnMain(a.showWindow)
+		return "ok"
+	case "panel":
+		mygo.RunOnMain(a.togglePanel)
+		return "ok"
+	case "windows":
+		return strconv.Itoa(len(mygo.Windows()))
+	}
 	u := a.uiRef()
 	if u == nil || u.win == nil {
 		return "error: no window"
 	}
-	verb, arg, _ := strings.Cut(cmd, " ")
 	switch verb {
 	case "shot":
 		png, err := u.win.CapturePage()
@@ -101,8 +113,6 @@ func (a *App) debugRun(dir, cmd string) string {
 			u.page.Set("home")
 			u.takeGo("tools")
 		})
-	case "show":
-		mygo.RunOnMain(a.showWindow)
 	case "demo":
 		// The demo state, taking over, with a tick a second as the monitor
 		// sends: the same load every run, to measure frames under.

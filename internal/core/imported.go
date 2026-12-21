@@ -532,6 +532,15 @@ func (im *Imported) Downloads() int {
 	return n
 }
 
+// Inline says whether a node provider's nodes are in the config itself.
+func Inline(p map[string]any) bool { return strings.EqualFold(fmt.Sprint(p["type"]), "inline") }
+
+// Names says whether name is one of the config's own groups or nodes.
+func (im *Imported) Names(name string) bool {
+	is := func(m map[string]any) bool { return nameOf(m) == name }
+	return slices.ContainsFunc(im.Groups, is) || slices.ContainsFunc(im.Proxies, is)
+}
+
 // RemoteHosts are the hosts the named providers of the source, of nodes or
 // of rules, are downloaded from, each once.
 func (im *Imported) RemoteHosts(names []string) []string {

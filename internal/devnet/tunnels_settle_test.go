@@ -286,3 +286,53 @@ func TestSettleNameTakenOver(t *testing.T) {
 		})
 	}
 }
+
+// Routes and split DNS may arrive a few seconds apart during a single VPN
+// connect (or clear a few seconds apart on disconnect). With AF_ROUTE waking
+// detection right after the routes land, those intermediate states must merge
+// into one change rather than spending settleChanges twice as fast.
+func TestSettleIntermediateDNSMerges(t *testing.T) {
+	m := newSettling(t)
+	routesOnly := Env{VPNs: []Tunnel{tunnelOf("utun6", "10.8.0.0/16")}}
+	full := Env{
+		VPNs:      routesOnly.VPNs,
+		Resolvers: []Resolver{{Domain: "corp.example", Servers: []string{"10.8.0.53"}, Iface: "utun6"}},
+	}
+	for round := range 2 {
+		got := m.after(time.Minute, routesOnly)
+		if len(got.VPNs) != 1 || len(got.Resolvers) != 0 {
+			t.Fatalf("round %d routesOnly: %+v", round, got)
+		}
+		// Split DNS arrives 3s later without another route event.
+		got = m.after(3*time.Second, full)
+		if len(got.VPNs) != 1 || len(got.Resolvers) != 1 {
+			t.Fatalf("round %d full: %+v", round, got)
+		}
+		// Teardown clears DNS first, then removes routes 2s later.
+		got = m.after(time.Minute, routesOnly)
+		if len(got.VPNs) != 1 || len(got.Resolvers) != 0 {
+			t.Fatalf("round %d teardown dns: %+v", round, got)
+		}
+		got = m.after(2*time.Second, Env{})
+		if len(got.VPNs) != 0 || len(got.Resolvers) != 0 {
+			t.Fatalf("round %d off: %+v", round, got)
+		}
+	}
+	h := m.s.ifaces["utun6"]
+	if h == nil || len(h.changes) != 4 || h.held {
+		t.Fatalf("two on/off cycles with intermediate DNS should count as 4 changes and not hold: %+v", h)
+	}
+	if len(m.notes) != 0 {
+		t.Errorf("unexpected notes: %q", m.notes)
+	}
+
+	// Continuous in-place flapping every 2s still hits settleChanges once
+	// enough settleMerge windows pass, so it cannot evade holding.
+	m2 := newSettling(t)
+	for i := range 30 {
+		m2.after(2*time.Second, Env{VPNs: []Tunnel{tunnelOf("utun5", ula(i))}})
+	}
+	if h2 := m2.s.ifaces["utun5"]; h2 == nil || !h2.held {
+		t.Fatalf("continuous rapid flapping was not held: %+v", h2)
+	}
+}

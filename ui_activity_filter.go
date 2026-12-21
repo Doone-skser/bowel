@@ -177,7 +177,7 @@ func actFieldValue(field string, c Conn, v string, devs map[string]string) bool 
 	case "route":
 		return c.Route == v
 	case "node":
-		return actNode(c) == v
+		return c.Status != "blocked" && actNode(c) == v
 	case "net":
 		return strings.EqualFold(c.Network, v)
 	case "host":
@@ -241,7 +241,12 @@ func (u *UI) actOptions(field string) []actOpt {
 			add(r.ID, r.Name)
 		}
 	case "node":
-		words(actNode)
+		words(func(c Conn) string {
+			if c.Status == "blocked" { // why it was refused is no exit
+				return ""
+			}
+			return actNode(c)
+		})
 	case "net":
 		add("TCP", "TCP")
 		add("UDP", "UDP")

@@ -1005,6 +1005,11 @@ func (h *windowHost) detach() {
 	}
 	h.releaseParked()
 	h.last = nil
+	if len(attachedHosts) == 0 && !h.framing {
+		// No window is left to draw with the shared glyph atlases: an app
+		// that lives on in the system tray keeps none of them.
+		text.Shared().ReleaseIdle()
+	}
 }
 
 // close disposes the window's components and drops its nodes.

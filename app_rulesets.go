@@ -92,14 +92,14 @@ func (a *App) checkRuleSet(ctx context.Context, source string) (*ruleset.Checked
 // errIsPack says a source given as a rule set is a service pack.
 var errIsPack = errors.New(i18n.T("这是一个服务包，不是规则集", "This is a service pack, not a rule set"))
 
-// isPack says whether data, from source, is a service pack without a
+// isPack says whether data, from source, is a pack without a
 // mistake: no rule list or config is, as a pack has none of their fields.
 func isPack(source string, data []byte) bool {
 	if _, target := ruleset.Target(source); target != "" {
 		return false
 	}
 	p, fs := pack.Check(data, pack.Import)
-	return p != nil && fs.Errors() == 0 && p.Kind() == pack.KindService
+	return p != nil && fs.Errors() == 0
 }
 
 // pickRuleSetFile asks for a file; "" if none was chosen.

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: music
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 音乐, en: Music, ja: 音楽, zh-Hant: 音樂}
+notes:
+  zh: TIDAL、SoundCloud、Deezer、KKBOX 等；Spotify 在内置的「流媒体」里
+  en: TIDAL, SoundCloud, Deezer, KKBOX and more; Spotify is in the built-in Streaming
+  ja: TIDAL、SoundCloud、Deezer、KKBOX など。Spotify は内蔵の「ストリーミング」にあります
+  zh-Hant: TIDAL、SoundCloud、Deezer、KKBOX 等；Spotify 在內建的「串流媒體」裡
+author: Bowel
+tags: [music]
+group:
+  names: {zh: 音乐, en: Music, ja: 音楽, zh-Hant: 音樂}
+services:
+  - {id: tidal, names: {en: TIDAL}, domains: [tidal.com, tidalhifi.com, wimpmusic.com]}
+  - {id: soundcloud, names: {en: SoundCloud}, domains: [soundcloud.com, soundcloud.cloud, sndcdn.com]}
+  - {id: deezer, names: {en: Deezer}, domains: [deezer.com, dzcdn.net]}
+  - {id: kkbox, names: {en: KKBOX}, domains: [kkbox.com, kkbox.com.tw, kfs.io, kk.stream]}
+  - {id: bandcamp, names: {en: Bandcamp}, domains: [bandcamp.com, bcbits.com]}
+  - {id: lastfm, names: {en: Last.fm}, domains: [last.fm, full:lastfm.freetls.fastly.net, full:ws.audioscrobbler.com]}
+  - {id: musixmatch, names: {en: Musixmatch}, domains: [musixmatch.com, mxmcdn.net]}
+  - {id: pocket-casts, names: {en: Pocket Casts}, domains: [pocketcasts.com, pca.st]}

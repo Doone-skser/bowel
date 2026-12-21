@@ -259,6 +259,9 @@ func (a *App) nearbySend(ctx context.Context, addr, via string) (nearby.Answer, 
 // with what it holds, and waits. Taken, it is imported as they chose.
 func (a *App) nearbyReceive(ctx context.Context, o nearby.Offer) (nearby.Answer, error) {
 	u := a.uiRef()
+	if u == nil && a.hasGUI() {
+		mygo.RunOnMain(func() { u = a.interfaceUp() }) // 轻量模式 let it go
+	}
 	if u == nil || a.isQuitting() {
 		return nearby.Reject, nil
 	}

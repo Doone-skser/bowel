@@ -585,31 +585,7 @@ func (u *UI) provPhoneMore(p *pal, pv ProviderView, open *ui.Signal[bool]) {
 		}
 	}
 	if r.Problem == "" && r.Groups > 0 && pv.Enabled {
-		mark := func(on bool) string {
-			if on {
-				return "✓ "
-			}
-			return ""
-		}
-		acts = append(acts,
-			phoneAction{label: mark(!r.InUse) + i18n.T("仅使用节点", "Use its nodes only"), run: func() {
-				if r.InUse {
-					u.useRouting("")
-				}
-			}},
-			phoneAction{label: mark(r.InUse) + i18n.T("使用其提供配置", "Use its config"), sub: fmt.Sprintf(i18n.T("%d 个路由组、%d 条规则", "%d route groups, %d rules"), r.Groups, r.Rules), run: func() {
-				if r.InUse {
-					return
-				}
-				if snap := u.snap.Peek(); len(ui.Untrack(u.shownSettings).Rules)+len(snap.RuleSets) > 0 {
-					pr.useID = id
-					pr.useOpen.Set(true)
-				} else {
-					pr.offer.Set("")
-					u.useRouting(id)
-				}
-			}},
-		)
+		acts = append(acts, phoneAction{label: useWord() + "…", sub: useNow(r), run: func() { u.provUseOpen(id, false) }})
 	}
 	if pv.Kind == "subscription" {
 		acts = append(acts, phoneAction{label: i18n.T("修改订阅链接…", "Change link…"), sub: i18n.T("名称、节点和路由组不变", "Its name, nodes and route groups stay"), run: func() { u.provSourceOpen(id) }})

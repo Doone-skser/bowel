@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: dropbox
+version: 1.0.0
+names: {zh: Dropbox, en: Dropbox, ja: Dropbox, zh-Hant: Dropbox}
+notes:
+  zh: Dropbox 的网站和应用
+  en: Dropbox on the web and in its apps
+  ja: Dropbox の Web 版とアプリ
+  zh-Hant: Dropbox 的網站和應用程式
+author: Bowel
+tags: [work, files]
+domains: [dropbox.com, dropboxapi.com, dropboxstatic.com, dropboxusercontent.com, dropbox-dns.com, getdropbox.com, db.tt, docsend.com]
+apps:
+  windows: [Dropbox.exe]
+  macos: [{name: Dropbox.app}]
+  android: [com.dropbox.android]

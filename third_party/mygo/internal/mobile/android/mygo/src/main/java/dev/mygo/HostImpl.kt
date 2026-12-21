@@ -935,10 +935,16 @@ object HostImpl : HostCalls {
         }
         val code = nextResultCode()
         saves[code] = Pair(c.req, c.path)
-        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(File(c.name).extension.lowercase()) ?: "application/octet-stream"
+        val mime = saveType(c.name) { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) }
         val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime).putExtra(Intent.EXTRA_TITLE, c.name)
-        @Suppress("DEPRECATION")
-        a.startActivityForResult(i, code)
+        try {
+            @Suppress("DEPRECATION")
+            a.startActivityForResult(i, code)
+        } catch (e: Exception) {
+            // No picker on this system, as on some TVs: unanswered, the call would wait for good.
+            saves.remove(code)
+            Go.send(Event.filesResult(c.req, emptyList(), e.toString()))
+        }
     }
 
     override fun clipboardImage(): ClipboardImageReply {
@@ -1085,6 +1091,21 @@ internal fun pickTypes(extensions: List<String>, typeOf: (String) -> String?): L
     val types = extensions.map { typeOf(it.lowercase()) }
     val media = types.isNotEmpty() && types.all { it != null && (it.startsWith("image/") || it.startsWith("audio/") || it.startsWith("video/")) }
     return if (media) types.filterNotNull().distinct() else listOf("*/*")
+}
+
+/**
+ * The type the picker is given for a new file of this name. Some pickers,
+ * ColorOS's for one, put the type's own extension in place of the name's, and
+ * application/octet-stream makes it .bin: an extension the system knows no
+ * type for, or only that one, gets a type of its own, which has no extension
+ * to put there.
+ */
+internal fun saveType(name: String, typeOf: (String) -> String?): String {
+    val generic = "application/octet-stream"
+    val ext = name.substringAfterLast('.', "").lowercase()
+    val known = typeOf(ext)
+    if (known != null && known != generic) return known
+    return if (ext.isNotEmpty() && ext.all { it in 'a'..'z' || it in '0'..'9' }) "application/x-$ext" else generic
 }
 
 /** 0xRRGGBBAA, as Go writes colors, to Android's 0xAARRGGBB. */

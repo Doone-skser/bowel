@@ -18,15 +18,15 @@ import (
 // importedGroup is the group of an imported config behind route r. Read in
 // a binding, it follows the snapshot; importedGroupNow does not.
 func (u *UI) importedGroup(r RouteView) (GroupView, bool) {
-	return importedIn(u.snap.Get().Imported, r)
+	return importedIn(u.snap.Get().config(), r)
 }
 
 func (u *UI) importedGroupNow(r RouteView) (GroupView, bool) {
-	return importedIn(u.snap.Peek().Imported, r)
+	return importedIn(u.snap.Peek().config(), r)
 }
 
 func importedIn(im *ImportedView, r RouteView) (GroupView, bool) {
-	if im == nil {
+	if im == nil || r.Group == "" {
 		return GroupView{}, false
 	}
 	for _, g := range im.Groups {
@@ -52,11 +52,9 @@ func groupKindWord(kind string) string {
 	return kind
 }
 
-// provRouting is the line about the routing a config brings: the question
-// once it is added, or why it can't be used. Whether it is used is chosen
-// in the provider's 更多; with lines, where there is none, a line says
-// whether it is used, with the way to change it. It is an offer and never done
-// by itself: a subscription's update must not change anyone's routing.
+// provRouting is the line about the routing a config brings: why it can't
+// be used, if it can't. How it is used is chosen in the provider's 更多;
+// with lines, where there is none, a line says it, with the way to change it.
 func (u *UI) provRouting(p *pal, pv ProviderView, lines bool) {
 	r := pv.Routing
 	if r.Problem != "" {
@@ -83,59 +81,16 @@ func (u *UI) provRouting(p *pal, pv ProviderView, lines bool) {
 		// like one that brought none.
 		ui.Textf(i18n.T("这份配置自带 %d 个订阅，里面的节点在使用之后才由内核下载", "This config brings %d subscriptions of its own; the core downloads their nodes once it is in use"), r.Remote).Style(s.FontSize(textMeta), s.TextColor(p.mute), s.MaxLines(2))
 	}
-	pr := &u.prov
-	if r.InUse {
-		// Which is used, its nodes only or its config, is ticked in 更多;
-		// where there is no 更多, as in the first run, a line says it.
-		ui.Watch(func() bool { return pr.offer.Get() == id }, func(offered, _ bool) {
-			if offered {
-				pr.offer.Set("")
-			}
-		})
-		if lines {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Textf(i18n.T("正在使用它的 %d 个路由组", "Using its %d route groups"), r.Groups).Style(s.FontSize(textMeta), s.FontWeight(600), s.TextColor(p.ink), s.NoWrap(true))
-				link(p, i18n.T("改回 Bowel 路由", "Back to Bowel's routing"), func() { u.useRouting("") }).Key("back")
-			})
-		}
+	if !lines {
 		return
 	}
-	// The offer is the providers page's (u.prov.offer): it is read as the
-	// line is made, and an answer here takes it back.
-	asked := ui.NewSignal(pr.offer.Peek() == id)
-	use := func(key, label string) {
-		btn(p, label).Key(key).OnClick(func() {
-			if len(u.shownSettings().Rules)+len(u.snap.Peek().RuleSets) > 0 {
-				pr.useID = id
-				pr.useOpen.Set(true)
-				return
-			}
-			pr.offer.Set("")
-			asked.Set(false)
-			u.useRouting(id)
-		})
-	}
-	ui.Show(asked, func() {
-		// Just added: the question is put once, in words that say what
-		// either answer does. Left unanswered, nothing changes; 更多 has
-		// both after.
-		ui.Column().Key("offer").Style(s.Gap(6), s.Margin(4, 0, 0, 0)).Children(func() {
-			ui.Textf(i18n.T("这份配置自带 %d 个路由组、%d 条规则。要按它的路由分流，还是只用它的节点？", "This config has %d route groups and %d rules of its own. Route by them, or only use its nodes?"), r.Groups, r.Rules).Style(s.FontSize(textMeta), s.TextColor(p.ink), s.MaxLines(2))
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				use("routing", i18n.T("按它的路由分流", "Route by this config"))
-				btn(p, i18n.T("只用节点", "Nodes only")).Key("nodes").OnClick(func() {
-					pr.offer.Set("")
-					asked.Set(false)
-				})
-			})
-		})
-	}, func() {
-		if lines {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Textf(i18n.T("这份配置带 %d 个路由组、%d 条规则", "This config has %d route groups and %d rules"), r.Groups, r.Rules).Style(s.FontSize(textMeta), s.TextColor(p.mute), s.NoWrap(true))
-				use("routing", i18n.T("使用它们", "Use them"))
-			})
+	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+		if r.InUse {
+			ui.Textf(i18n.T("自带 %d 个路由组、%d 条规则 · %s", "%d route groups and %d rules of its own · %s"), r.Groups, r.Rules, useNow(r)).Style(s.FontSize(textMeta), s.FontWeight(600), s.TextColor(p.ink), s.Shrink(1), s.MinWidth(0))
+		} else {
+			ui.Textf(i18n.T("这份配置带 %d 个路由组、%d 条规则", "This config has %d route groups and %d rules"), r.Groups, r.Rules).Style(s.FontSize(textMeta), s.TextColor(p.mute), s.Shrink(1), s.MinWidth(0))
 		}
+		btn(p, useWord()+"…").Key("use").Style(s.NoShrink(true)).OnClick(func() { u.provUseOpen(id, false) })
 	})
 }
 
@@ -171,6 +126,13 @@ func provDialers(p *pal, pv ProviderView, nodes []NodeView) {
 func (u *UI) useRouting(id string) {
 	if u.app != nil {
 		u.do(func() error { return u.app.setImportedRouting(id) })
+	}
+}
+
+// useRoutingWithMine uses provider id's routing under the user's own.
+func (u *UI) useRoutingWithMine(id string) {
+	if u.app != nil {
+		u.do(func() error { return u.app.setRouting(id, true) })
 	}
 }
 

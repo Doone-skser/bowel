@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: 1password
+version: 1.0.0
+names: {zh: 1Password, en: 1Password, ja: 1Password, zh-Hant: 1Password}
+notes:
+  zh: 1Password 的网站和应用
+  en: 1Password on the web and in its apps
+  ja: 1Password の Web 版とアプリ
+  zh-Hant: 1Password 的網站和應用程式
+author: Bowel
+tags: [work, passwords]
+domains: [1password.com, 1password.ca, 1password.eu, 1passwordservices.com, 1passwordusercontent.com, 1passwordusercontent.ca, 1passwordusercontent.eu]
+apps:
+  windows: [1Password.exe]
+  macos: [{name: 1Password.app}]
+  android: [com.onepassword.android]

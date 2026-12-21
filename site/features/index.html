@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<!-- Features. Made like ../index.html: see scripts/build-site.py. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><t>Features · Bowel</t></title>
+<meta name="description" t-content="What Bowel does: a node for each purpose, measured exit locations, every connection by app, providers and rules, an MCP server for agents, gateway mode and TUN.">
+<link rel="canonical" href="https://bowel.dev/features/">
+<meta property="og:title" t-content="Features · Bowel">
+<meta property="og:description" t-content="What Bowel does: a node for each purpose, measured exit locations, every connection by app, providers and rules, an MCP server for agents, gateway mode and TUN.">
+<meta property="og:url" content="https://bowel.dev/features/">
+<!--part:head-->
+</head>
+<body>
+<!--part:nav-->
+
+<main>
+
+<header class="page-head">
+  <div class="wrap">
+    <p class="eyebrow"><t>Features</t></p>
+    <h1 class="h1" style="max-width:16ch"><t>A proxy client you can read at a glance.</t></h1>
+    <p class="lede"><t>Bowel runs the mihomo core and draws what it does: which node each kind of traffic takes, where that node really exits, and which app opened every connection.</t></p>
+  </div>
+  <nav class="subnav" t-aria-label="On this page">
+    <div class="wrap">
+      <a href="#groups"><t>Route groups</t></a>
+      <a href="#routes"><t>Nodes</t></a>
+      <a href="#exits"><t>Exit locations</t></a>
+      <a href="#connections"><t>Connections</t></a>
+      <a href="#providers"><t>Providers</t></a>
+      <a href="#rules"><t>Rules</t></a>
+      <a href="#agents"><t>Agents</t></a>
+      <a href="#more"><t>More</t></a>
+      <a href="#platforms"><t>By platform</t></a>
+    </div>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <section class="feat groups" id="groups">
+    <div class="copy">
+      <span class="num">01</span>
+      <h2><t>Route groups, arranged by you</t></h2>
+      <p><t>A route group is a kind of traffic with a node of its own. Bowel comes with six: AI, Streaming, Dev, Direct, Block and Other. Add your own, rename them, and drag them into the order they are tried.</t></p>
+    </div>
+    <figure class="shot"><img data-shot="groups" src="/shots/groups-en.webp" width="1060" height="760" loading="lazy" t-alt="Bowel's Routes page: the route groups, and the services in one of them"></figure>
+  </section>
+  <div class="cells in-feat">
+    <div class="cell"><h3><t>By app, site or list</t></h3><p><t>A rule takes an app, a domain, a keyword, an IP range, or a GeoSite or GeoIP list. Give an app a group with a fixed node, and it always leaves through that node.</t></p></div>
+    <div class="cell"><h3><t>Services you can move</t></h3><p><t>Rules are kept by service, such as OpenAI, Claude or GitHub. Move a service to another group, split it into a group of its own, or turn it off.</t></p></div>
+    <div class="cell"><h3><t>Rule sets from a link</t></h3><p><t>Import a rule set someone else maintains, from a link or a file. Bowel checks it first, and updates the ones from a link daily.</t></p></div>
+    <div class="cell"><h3><t>Order you can see</t></h3><p><t>Groups are tried from top to bottom. When a rule can never match because a group above takes its traffic first, the page says so.</t></p></div>
+    <div class="cell"><h3><t>Test an address</t></h3><p><t>Type a domain or an IP to see the group, service and rule it meets, and where it leaves now.</t></p></div>
+    <div class="cell"><h3><t>Exit lock</t></h3><p><t>Lock a group's exit, and its traffic leaves through its node or not at all.</t></p></div>
+  </div>
+
+  <section class="feat flip" id="routes">
+    <div class="copy">
+      <span class="num">02</span>
+      <h2><t>A node for each purpose</t></h2>
+      <p><t>AI services, streaming, development and the rest are separate routes, each with its own node.</t></p>
+      <ul class="points">
+        <li><t>Pick a node by hand, let Bowel keep the fastest, or give it a backup order.</t></li>
+        <li><t>Fastest can go by delay or by real download speed.</t></li>
+        <li><t>Each route tests its nodes against sites of its own, so a node a service refuses shows as Denied there.</t></li>
+      </ul>
+    </div>
+    <figure class="shot"><img data-shot="routes" src="/shots/routes-en.webp" width="1060" height="760" loading="lazy" t-alt="A route's candidate nodes in Bowel"></figure>
+  </section>
+
+  <section class="feat" id="exits">
+    <div class="copy">
+      <span class="num">03</span>
+      <h2><t>Where each node really exits</t></h2>
+      <p><t>A node's name says one country; its traffic may leave from another. Bowel asks Cloudflare through each node and puts the answer on a map.</t></p>
+      <div class="state">
+        <span class="good"><t>Measured</t></span>
+        <span><t>By name</t></span>
+        <span class="warn"><t>Unknown</t></span>
+      </div>
+    </div>
+    <figure class="shot"><img data-shot="map" src="/shots/map-en.webp" width="1060" height="760" loading="lazy" t-alt="Bowel's map of exit locations"></figure>
+  </section>
+
+  <section class="feat flip" id="connections">
+    <div class="copy">
+      <span class="num">04</span>
+      <h2><t>Every connection, by app</t></h2>
+      <p><t>See live connections and traffic for each app, which route and node each one took, and send a site to another route on the spot.</t></p>
+      <p class="mono">api.openai.com → openai.com → <t>AI services</t></p>
+    </div>
+    <figure class="shot"><img data-shot="activity" src="/shots/activity-en.webp" width="1060" height="760" loading="lazy" t-alt="Bowel's connection log"></figure>
+  </section>
+
+  <section class="feat" id="providers">
+    <div class="copy">
+      <span class="num">05</span>
+      <h2><t>Bring the nodes you have</t></h2>
+      <p><t>Add a subscription link, node links, a Clash or mihomo config file, or scan a QR code. Each source shows its data usage and expiry.</t></p>
+      <ul class="points">
+        <li><t>A complete config can keep its own groups and rules: Bowel asks whether to route by them or only use its nodes.</t></li>
+      </ul>
+      <p class="mono">vmess:// · vless:// · trojan:// · ss:// · hysteria2:// · tuic://</p>
+    </div>
+    <figure class="shot"><img data-shot="providers" src="/shots/providers-en.webp" width="1060" height="760" loading="lazy" t-alt="Bowel's Providers page: subscriptions and usage"></figure>
+  </section>
+
+  <section class="feat flip" id="rules">
+    <div class="copy">
+      <span class="num">06</span>
+      <h2><t>Rules</t></h2>
+      <p><t>Send a domain, a keyword, an IP block or an app to a route, and test where an address goes before you rely on it.</t></p>
+    </div>
+    <figure class="shot square"><img data-shot="settings-rules" src="/shots/settings-rules-en.webp" width="760" height="760" loading="lazy" t-alt="Routing rules in Bowel's settings"></figure>
+  </section>
+
+</div>
+
+<section class="agents" id="agents">
+  <div class="wrap">
+    <div class="copy">
+      <p class="eyebrow">MCP</p>
+      <h2 class="h2"><t>Troubleshoot with agents</t></h2>
+      <p><t>Bowel has an MCP server. Claude Code and other agents read its state and troubleshoot connections, and by default Bowel asks you before they change a setting. The command below is for macOS; on Windows and Linux, use the path of the Bowel program.</t></p>
+      <div class="code">
+        <button class="copy-btn" type="button" data-copy="claude mcp add --scope user bowel -- /Applications/bowel.app/Contents/MacOS/bowel mcp"><t>Copy</t></button>
+        <pre><code><span class="p">$</span> claude mcp add --scope user bowel -- \
+    /Applications/bowel.app/Contents/MacOS/bowel mcp</code></pre>
+      </div>
+      <div class="policy">
+        <span class="on"><t>Ask</t></span>
+        <span><t>Always allow</t></span>
+        <span><t>Don't allow</t></span>
+      </div>
+      <p><t>The same program is a command line: <code>bowel status --json</code> for scripts, <code>bowel tui</code> over SSH, and <code>bowel daemon</code> with no window.</t></p>
+    </div>
+    <figure class="shot"><img data-shot="settings-mcp" data-dark="1" src="/shots/settings-mcp-en-dark.webp" width="760" height="760" loading="lazy" t-alt="The MCP server in Bowel's settings"></figure>
+  </div>
+</section>
+
+<section class="sec" id="more">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><t>More</t></p>
+      <h2 class="h2"><t>And the rest</t></h2>
+    </div>
+    <div class="cells">
+      <div class="cell"><h3><t>Gateway mode</t> <span class="tag-os">macOS · Linux</span></h3><p><t>One computer becomes the gateway for the TV, the console and the phones on your LAN.</t></p></div>
+      <div class="cell"><h3>TUN</h3><p><t>Takes over programs that ignore the system proxy. It asks for an administrator once, the first time.</t></p></div>
+      <div class="cell"><h3><t>Developer tools</t> <span class="tag-os">macOS · Linux</span></h3><p><t>Docker, the terminal and Git don't read the system proxy. Bowel lists which aren't connected, writes their own config in one click, and removes it cleanly when you undo.</t></p></div>
+      <div class="cell"><h3><t>Download sources</t> <span class="tag-os">macOS · Linux</span></h3><p><t>Measures the official source and each mirror for npm, pip, Go and Cargo, and switches in one click.</t></p></div>
+      <div class="cell"><h3><t>Private networks stay direct</t></h3><p><t>Addresses on your LAN, Tailscale and company VPN go direct, in global mode too.</t></p></div>
+      <div class="cell"><h3><t>Menu bar</t></h3><p><t>Switch takeover, mode and exit from the menu bar, or the system tray on Windows and Linux.</t></p></div>
+      <div class="cell"><h3><t>Drawn by the GPU</t></h3><p><t>The interface is written in Go and drawn by the GPU, with no WebView. Phones, tablets and TVs get layouts of their own.</t></p></div>
+      <div class="cell"><h3><t>Proxy chains</t></h3><p><t>Reach a landing node through an entry node, and see where a broken chain fails.</t></p></div>
+      <div class="cell"><h3><t>Searchable settings</t></h3><p><t>Press ⌘F, or Ctrl+F on Windows and Linux, to find any setting.</t></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="platforms">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><t>By platform</t></p>
+      <h2 class="h2"><t>Some features depend on the platform</t></h2>
+    </div>
+    <div class="matrix">
+      <table>
+        <thead><tr><td></td><th scope="col">macOS</th><th scope="col">Windows</th><th scope="col">Linux</th><th scope="col">Android</th></tr></thead>
+        <tbody>
+        <tr><th scope="row"><t>Takeover</t></th><td><t>System proxy or TUN</t></td><td><t>System proxy or TUN</t></td><td><t>System proxy (GNOME, KDE) or TUN</t></td><td><t>System VPN</t></td></tr>
+        <tr><th scope="row"><t>Gateway mode</t></th><td class="yes"><t>Yes</t></td><td><t>Manual only</t></td><td class="yes"><t>Yes</t></td><td class="no"><t>No</t></td></tr>
+        <tr><th scope="row"><t>Developer tools</t></th><td class="yes"><t>Yes</t></td><td class="no"><t>No</t></td><td class="yes"><t>Yes (zsh, bash)</t></td><td class="no"><t>No</t></td></tr>
+        <tr><th scope="row"><t>Scan QR codes on the screen</t></th><td class="yes"><t>Yes</t></td><td class="yes"><t>Yes</t></td><td class="yes"><t>Yes</t></td><td class="no"><t>No</t></td></tr>
+        <tr><th scope="row"><t>Scan QR codes with the camera</t></th><td class="yes"><t>Yes</t></td><td class="no"><t>No</t></td><td class="no"><t>No</t></td><td class="yes"><t>Yes</t></td></tr>
+        <tr><th scope="row"><t>MCP server</t></th><td class="yes"><t>Yes</t></td><td class="yes"><t>Yes</t></td><td class="yes"><t>Yes</t></td><td class="no"><t>No</t></td></tr>
+        <tr><th scope="row"><t>Command line and daemon</t></th><td class="yes"><t>Yes</t></td><td class="yes"><t>Yes</t></td><td class="yes"><t>Yes</t></td><td class="no"><t>No</t></td></tr>
+        <tr><th scope="row"><t>Route by app</t></th><td class="yes"><t>Yes</t></td><td class="yes"><t>Yes</t></td><td class="yes"><t>Yes</t></td><td><t>Android 10 or later</t></td></tr>
+        <tr><th scope="row"><t>Apps that skip the VPN</t></th><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="yes"><t>Yes</t></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="matrix-note"><t>What each platform lacks, and how far each has been tested, is in the <a href="/en/docs/limits/">docs</a>.</t></p>
+  </div>
+</section>
+
+<section class="closing">
+  <img src="/icon.png" width="96" height="96" alt="">
+  <h2 class="h2"><t>Get started with Bowel</t></h2>
+  <p class="lede"><t>Free to download. Add a provider, turn on takeover, and you're set.</t></p>
+  <div class="cta"><!--part:dl--></div>
+</section>
+
+</main>
+
+<!--part:foot-->
+<script src="/site.js"></script>
+</body>
+</html>

@@ -600,6 +600,13 @@ func nsisAssociations(c *Config, exe string) (register, unregister, notify strin
 		fmt.Fprintf(&r, "  WriteRegStr HKCU %s \"\" %s\n", nsisString(key+`\shell\open\command`), open)
 		fmt.Fprintf(&u, "  DeleteRegKey HKCU %s\n", nsisString(key))
 	}
+	for _, scheme := range c.OptionalURLSchemes {
+		// Registered by the app itself, if at all: only its own goes.
+		key := `Software\Classes\` + scheme
+		fmt.Fprintf(&u, "  ReadRegStr $0 HKCU %s \"\"\n", nsisString(key+`\shell\open\command`))
+		fmt.Fprintf(&u, "  StrCmp $0 %s 0 +2\n", open)
+		fmt.Fprintf(&u, "  DeleteRegKey HKCU %s\n", nsisString(key))
+	}
 	if r.Len() > 0 {
 		// Tell Explorer the associations changed.
 		notify = "  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'\n"

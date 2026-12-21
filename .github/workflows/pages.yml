@@ -5,6 +5,11 @@
 # skins/index.json listing them with each file's sha256, and index.json.sig, the index signed with
 # MYGO_UPDATER_PRIVATE_KEY, the release key that signs app updates (release.yml). The apps trust only
 # that key (internal/skingallery.ReleaseKey). Previews are rendered on macOS (scripts/skin-previews.sh).
+#
+# And the pack gallery, 服务包库 (docs/pack-format.md §6): packs/<id>/pack.yaml as files/<id>-<version>.yaml,
+# packs/index.json with each file's sha256, its .sig under the same key, and schema.json, the $id packs name.
+# The page at bowel.dev/packs/ is site/packs/; contents.json, unsigned, is what it shows of each pack,
+# and shipped.json, unsigned too, the route groups and services that come with Bowel.
 name: Pages
 
 on:
@@ -17,10 +22,12 @@ on:
       - "scripts/site_docs.py"
       - "docs-site/**"
       - "scripts/site-i18n.json"
-      - "scripts/site-skins-i18n.json"
       - "skins/**"
       - "internal/skingallery/**"
       - "scripts/skin-previews.sh"
+      - "packs/**"
+      - "internal/pack/**"
+      - "internal/routes/**" # shipped.json lists the groups and services in here
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -107,6 +114,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/skin-previews"
           go run ./internal/skingallery/cmd/skinindex -previews "$RUNNER_TEMP/skin-previews" -out build/site/skins
           ls -R build/site/skins
+
+      - name: Pack gallery, signed (bowel.dev/packs/index.json, index.json.sig, files/, schema.json, contents.json)
+        env:
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: |
+          go run ./internal/pack/cmd/packindex -out build/site/packs
+          ls -R build/site/packs
+          # The app and editors read the first three, the page the next two: none may be missing.
+          for f in index.json index.json.sig schema.json contents.json shipped.json index.html; do test -s "build/site/packs/$f"; done
 
       - uses: actions/upload-pages-artifact@v5
         with:

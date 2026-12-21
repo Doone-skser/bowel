@@ -33,13 +33,12 @@ func TestInstalled(t *testing.T) {
 
 func TestScripts(t *testing.T) {
 	dst := `/Users/a b/it's "x"\y/mihomo`
-	got := installScript("/Users/a b/.tmp", dst)
+	got := installScript("/Users/a b/.tmp", "ab12", dst)
 	q := `quoted form of "/Users/a b/it's \"x\"\\y/mihomo"`
 	tq := `quoted form of "/Users/a b/.tmp"`
-	want := `do shell script "/usr/sbin/chown root:admin " & ` + tq + ` & " && /bin/chmod 4755 " & ` + tq +
-		` & " && /bin/mv -f " & ` + tq + ` & " " & ` + q + ` with prompt "Bowel 需要授权以启用 TUN 模式" with administrator privileges`
-	if got != want {
-		t.Fatalf("installScript:\n got %s\nwant %s", got, want)
+	if !strings.HasPrefix(got, `do shell script "(s=" & `+tq+` & "; d=" & `+q+` & "; cd " & `) ||
+		!strings.HasSuffix(got, ` with prompt "Bowel 需要授权以启用 TUN 模式" with administrator privileges`) {
+		t.Fatalf("installScript: %s", got)
 	}
 	un := uninstallScript(dst)
 	if !strings.HasPrefix(un, `do shell script "/bin/rm -f " & `+q+" with prompt") {
@@ -60,9 +59,8 @@ func TestScripts(t *testing.T) {
 // Several steps run under one authorisation, joined by &&, each path
 // quoted on its own; the script compiles (nothing runs).
 func TestAdminScriptSteps(t *testing.T) {
-	st, _ := installStep("/a b/.t", "/a b/mihomo")
-	s := adminScript("p", st, Step{"/bin/echo ", "/c'd"})
-	want := `do shell script "/usr/sbin/chown root:admin " & quoted form of "/a b/.t" & " && /bin/chmod 4755 " & quoted form of "/a b/.t" & " && /bin/mv -f " & quoted form of "/a b/.t" & " " & quoted form of "/a b/mihomo" & " && " & "/bin/echo " & quoted form of "/c'd" with prompt "p" with administrator privileges`
+	s := adminScript("p", Step{"/bin/echo ", "/a b"}, Step{"/bin/echo ", "/c'd"})
+	want := `do shell script "/bin/echo " & quoted form of "/a b" & " && " & "/bin/echo " & quoted form of "/c'd" with prompt "p" with administrator privileges`
 	if s != want {
 		t.Fatalf("adminScript:\n got %s\nwant %s", s, want)
 	}
@@ -105,7 +103,23 @@ func TestInstallStepKeepsCurrentCopy(t *testing.T) {
 	if b, _ := os.ReadFile(step[1]); string(b) != "new" {
 		t.Errorf("copy = %q", b)
 	}
-	if step[len(step)-1] != dst {
+	if step[3] != dst {
 		t.Errorf("step = %v", step)
+	}
+}
+
+// The text of a rule, lines and all, reaches the shell as it is through
+// AppleScript. Run without the administrator part.
+func TestWriteStepThroughAppleScript(t *testing.T) {
+	if _, err := exec.LookPath("osascript"); err != nil {
+		t.Skip("no osascript")
+	}
+	const text = "# it's \"one\"\n#501 ALL = (root) NOPASSWD: /x\\y %s $HOME\n"
+	p := filepath.Join(t.TempDir(), "a b")
+	if out, err := exec.Command("/usr/bin/osascript", "-e", "do shell script "+shellExpr("printf %s ", text, " > ", p)).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if b, _ := os.ReadFile(p); string(b) != text {
+		t.Errorf("wrote %q", b)
 	}
 }

@@ -79,37 +79,29 @@ func TestProviderOffersItsRouting(t *testing.T) {
 	u.page.Set("providers")
 	tt := ui.NewTesterWith(u.view, 1060, 760, ui.TesterOptions{})
 	tt.Advance(2 * time.Second)
-	// Not on the page: in 更多, its nodes only or its config, the one in
-	// use ticked; the config asks before it pauses the rules.
-	if tt.HasText("使用它们") || hasTextPart(tt, "这份配置带") {
+	// Not on the page: 更多 opens the question, with what is so chosen.
+	if tt.HasText("使用方式…") || hasTextPart(tt, "这份配置带") {
 		t.Errorf("the page offers the routing: %q", tt.Texts())
 	}
 	openMenu(t, tt, "更多")
 	shot(t, tt, "imported-offer")
-	// "2 个路由组、5 条规则" is 使用其提供配置's subtitle, which tt.Menu
-	// doesn't read.
-	for _, s := range []string{"仅使用节点", "使用其提供配置"} {
-		if !slices.Contains(tt.Menu(), s) {
-			t.Errorf("更多 lacks %q: %q", s, tt.Menu())
-		}
-	}
 	u.snap.Update(func(s *Snapshot) { s.RuleSets = map[string]RuleSetView{"x": {}} }) // something of the user's to pause
-	if err := tt.ChooseMenuItem("使用其提供配置"); err != nil {
+	if err := tt.ChooseMenuItem("使用方式…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	tt.Advance(time.Second)
-	if !u.prov.useOpen.Peek() || !tt.HasText("确认使用") || !hasTextPart(tt, "会暂停") {
-		t.Errorf("no question before the rules pause: %v %q", u.prov.useOpen.Peek(), tt.Texts())
+	shot(t, tt, "imported-use")
+	for _, s := range []string{"合并", "覆盖", "仅使用节点", "它自带 2 个路由组、5 条规则。"} {
+		if !tt.HasText(s) {
+			t.Errorf("the question lacks %q: %q", s, tt.Texts())
+		}
+	}
+	if !hasTextPart(tt, "你的规则和规则集停用，不会删除") {
+		t.Errorf("what 覆盖 pauses isn't said: %q", tt.Texts())
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Advance(time.Second)
-	u.snap.Update(func(s *Snapshot) { s.Providers[0].Routing = ProviderRouting{Groups: 2, Rules: 5, InUse: true} })
-	tt = ui.NewTesterWith(u.view, 1060, 760, ui.TesterOptions{})
-	tt.Advance(time.Second)
-	if tt.HasText("正在使用它的 2 个路由组") {
-		t.Errorf("the page says the routing is used, besides 更多: %q", tt.Texts())
-	}
 	u.snap.Update(func(s *Snapshot) { s.Providers[0].Routing = ProviderRouting{Problem: "「r」指向本地文件"} })
 	tt = ui.NewTesterWith(u.view, 1060, 760, ui.TesterOptions{})
 	tt.Advance(time.Second)
@@ -145,8 +137,8 @@ func TestProviderOffersItsRouting(t *testing.T) {
 	}
 }
 
-// A config that brings a routing is asked about once, when it is added; the
-// answer "only the nodes" leaves the line and its button, and changes nothing.
+// A config that brings a routing is asked about when it is added, and 合并
+// is what is suggested, unless another's is in use. 取消 changes nothing.
 func TestProviderAsksAboutItsRoutingWhenAdded(t *testing.T) {
 	u := windowFixture(t)
 	u.snap.Update(func(s *Snapshot) { s.Providers[0].Routing = ProviderRouting{Groups: 2, Rules: 5} })
@@ -155,27 +147,39 @@ func TestProviderAsksAboutItsRoutingWhenAdded(t *testing.T) {
 	tt := ui.NewTesterWith(u.view, 1060, 760, ui.TesterOptions{})
 	tt.Advance(2 * time.Second)
 	shot(t, tt, "imported-ask")
-	for _, s := range []string{"这份配置自带 2 个路由组、5 条规则。要按它的路由分流，还是只用它的节点？", "按它的路由分流", "只用节点"} {
-		if !tt.HasText(s) {
-			t.Errorf("not asked %q: %q", s, tt.Texts())
-		}
+	if !u.prov.useOpen.Peek() || !hasTextPart(tt, "怎么使用「") || !useChosen(tt, "合并") {
+		t.Errorf("not asked, or 合并 isn't chosen: %q", tt.Texts())
 	}
-	if tt.HasText("使用它们") {
-		t.Error("the question and the line both show")
-	}
-	if err := tt.Click("只用节点"); err != nil {
+	if err := tt.Click("取消"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(time.Second)
-	if u.prov.offer.Peek() != "" || tt.HasText("只用节点") || tt.HasText("使用它们") {
-		t.Errorf("after 只用节点: offer %q, %q", u.prov.offer.Peek(), tt.Texts())
+	if u.prov.useOpen.Peek() {
+		t.Error("取消 leaves it open")
 	}
+	// Another provider's is in use: adding one doesn't suggest ending that.
+	u.snap.Update(func(s *Snapshot) { s.Below = &ImportedView{Provider: s.Providers[1].ID, Name: "Other"} })
+	u.provUseOpen(u.snap.Peek().Providers[0].ID, true)
+	tt.Frame()
+	tt.Advance(time.Second)
+	if !useChosen(tt, "仅使用节点") || hasTextPart(tt, "现在用着「Other」") {
+		t.Errorf("with another in use: %q", tt.Texts())
+	}
+	if err := tt.Click("合并"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	shot(t, tt, "imported-use-other")
+	if !useChosen(tt, "合并") || !hasTextPart(tt, "现在用着「Other」") {
+		t.Errorf("merging doesn't say what it replaces: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
 	// Nodes alone, a config that can't be used, one already in use: no question.
 	for _, r := range []ProviderRouting{{}, {Problem: "x"}, {Groups: 2, Rules: 5, InUse: true}} {
-		u.prov.offer.Set("")
 		pv := u.snap.Peek().Providers[0]
 		pv.Routing = r
-		if u.provAdded(pv); u.prov.offer.Peek() != "" {
+		if u.provAdded(pv); u.prov.useOpen.Peek() {
 			t.Errorf("%+v is asked about", r)
 		}
 	}

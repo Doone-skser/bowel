@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: bank-sg
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 新加坡的银行, en: Singapore banks, ja: シンガポールの銀行, zh-Hant: 新加坡的銀行}
+notes:
+  zh: 新加坡的银行，建议固定用一个新加坡节点
+  en: Banks in Singapore, on one fixed node there
+  ja: シンガポールの銀行。シンガポールのノード 1 つに固定するのがおすすめです
+  zh-Hant: 新加坡的銀行，建議固定用一個新加坡節點
+author: Bowel
+tags: [finance]
+group:
+  names: {zh: 新加坡的银行, en: Singapore banks, ja: シンガポールの銀行, zh-Hant: 新加坡的銀行}
+  policy:
+    strategy: {fixed: SG}
+services:
+  - {id: dbs, names: {zh: 星展 · POSB, en: DBS · POSB, ja: DBS · POSB, zh-Hant: 星展 · POSB}, domains: [dbs.com.sg, posb.com.sg]}
+  - {id: ocbc, names: {zh: 华侨银行, en: OCBC, ja: OCBC, zh-Hant: 華僑銀行}, domains: [ocbc.com]}
+  - {id: uob, names: {zh: 大华银行, en: UOB, ja: UOB, zh-Hant: 大華銀行}, domains: [uob.com.sg, uobgroup.com]}
+  - {id: citi, names: {zh: 花旗, en: Citibank, ja: シティバンク, zh-Hant: 花旗}, domains: [citibank.com.sg]}
+  - {id: maybank, names: {zh: 马来亚银行, en: Maybank, ja: Maybank, zh-Hant: 馬來亞銀行}, domains: [maybank2u.com.sg, maybank.com.sg]}
+  - {id: trust, names: {en: Trust Bank}, domains: [trustbank.sg]}
+  - {id: gxs, names: {en: GXS Bank}, domains: [gxs.com.sg]}
+  - {id: maribank, names: {en: MariBank}, domains: [maribank.sg]}

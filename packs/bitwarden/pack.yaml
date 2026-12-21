@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: bitwarden
+version: 1.0.0
+names: {zh: Bitwarden, en: Bitwarden, ja: Bitwarden, zh-Hant: Bitwarden}
+notes:
+  zh: Bitwarden 的网站和应用
+  en: Bitwarden on the web and in its apps
+  ja: Bitwarden の Web 版とアプリ
+  zh-Hant: Bitwarden 的網站和應用程式
+author: Bowel
+tags: [work, passwords]
+domains: [bitwarden.com, bitwarden.net, bitwarden.eu]
+apps:
+  windows: [Bitwarden.exe]
+  macos: [{name: Bitwarden.app}]
+  android: [com.x8bit.bitwarden]

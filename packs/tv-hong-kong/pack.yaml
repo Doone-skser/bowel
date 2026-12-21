@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: tv-hong-kong
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 香港影视, en: TV in Hong Kong, ja: 香港の動画配信, zh-Hant: 香港影視}
+notes:
+  zh: 只在香港能看的影视，自动选香港的节点
+  en: Video that only plays in Hong Kong, on the fastest node there
+  ja: 香港限定の動画。香港のノードから自動で選びます
+  zh-Hant: 只在香港能看的影視，自動選香港的節點
+author: Bowel
+tags: [video, hong-kong]
+group:
+  names: {zh: 香港影视, en: TV in Hong Kong, ja: 香港の動画配信, zh-Hant: 香港影視}
+  policy:
+    strategy: {region: [HK]}
+services:
+  - {id: mytv-super, names: {en: myTV SUPER}, domains: [mytvsuper.com]}
+  - {id: tvb, names: {en: TVB}, domains: [tvb.com, tvbanywhere.com, encoretvb.com]}
+  - {id: viu, names: {en: Viu}, domains: [viu.com, viu.tv]}
+  - {id: now, names: {zh: Now TV, en: Now TV, ja: Now TV, zh-Hant: Now TV}, domains: [now.com, nowe.com, now-tv.com]}
+  - {id: hoy, names: {zh: HOY TV, en: HOY TV, ja: HOY TV, zh-Hant: HOY TV}, domains: [hoy.tv]}
+  - {id: rthk, names: {zh: 香港电台, en: RTHK, ja: RTHK, zh-Hant: 香港電台}, domains: [rthk.hk, rthk.org.hk]}

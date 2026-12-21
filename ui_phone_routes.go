@@ -118,7 +118,7 @@ func (u *UI) routesPhoneList(p *pal) {
 				return u.innerGroups()
 			}
 			ui.Show(func() bool { return len(inner()) > 0 }, func() {
-				phoneSec(p, i18n.T("只被其他组使用的组", "Groups only other groups use"))
+				phoneSec(p, u.innerWord())
 			})
 			ui.For(inner, func(g GroupView) string { return g.Name }, func(g GroupView) {
 				name := g.Name
@@ -489,7 +489,7 @@ func (u *UI) phoneRouteNodeSheet(p *pal) {
 		if r.ID == "" {
 			return "", GroupView{}, false, false
 		}
-		if u.imported() {
+		if u.snap.Get().byConfig(t) {
 			if g, ok := u.importedGroup(r); ok {
 				return r.Name, g, true, g.Selectable
 			}

@@ -4,6 +4,7 @@
 package routes
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"net/url"
@@ -33,6 +34,15 @@ type Route struct {
 	Services []Service `json:"-"`
 	// Locked is the exit lock (GroupConf.Locked): a node, or REJECT.
 	Locked bool `json:"-"`
+	// Pack is the id of the group pack it is the group of (GroupConf.Pack).
+	Pack string `json:"-"`
+	// Below, on the default route, is the provider whose config takes what
+	// no rule of bowel's matched (Plan.Below): the route then has no nodes
+	// of its own and stands for where that config sends the rest.
+	Below string `json:"-"`
+	// CoreName is its mihomo group's name where Name is taken, by a group
+	// or node of the config below; "" is Name.
+	CoreName string `json:"-"`
 }
 
 // Lockable says whether group id can have the exit lock: the groups that
@@ -58,21 +68,41 @@ const Reject = "reject"
 
 // Group is the name of a route's mihomo group; Auto that of its automatic
 // (fastest + failover) group.
-func Group(r Route) string { return r.Name }
-func Auto(r Route) string  { return r.Name + "·自动" }
+func Group(r Route) string { return cmp.Or(r.CoreName, r.Name) }
+func Auto(r Route) string  { return Group(r) + "·自动" }
+
+// ApartFrom gives every route whose group, or a helper group of it, has a
+// name in taken another one for the core (CoreName). What people read stays.
+func ApartFrom(all []Route, taken func(name string) bool) {
+	for i := range all {
+		r := &all[i]
+		clash := func() bool {
+			return taken(Group(*r)) || taken(Auto(*r)) || taken(Backup(*r))
+		}
+		for n := 1; clash(); n++ {
+			r.CoreName = r.Name + " (Bowel)"
+			if n > 1 {
+				r.CoreName = fmt.Sprintf("%s (Bowel %d)", r.Name, n)
+			}
+		}
+	}
+}
 
 // Backup is the name of a route's ordered fallback group, and BackupStep
 // that of its i'th place: mihomo keeps a provider's own order inside a
 // group, so each place is a group of one node.
-func Backup(r Route) string            { return r.Name + "·备用" }
-func BackupStep(r Route, i int) string { return fmt.Sprintf("%s·备用·%d", r.Name, i+1) }
+func Backup(r Route) string            { return Group(r) + "·备用" }
+func BackupStep(r Route, i int) string { return fmt.Sprintf("%s·备用·%d", Group(r), i+1) }
 
 // Internal says whether name is one of a route's helper groups.
-func Internal(r Route, name string) bool { return strings.HasPrefix(name, r.Name+"·") }
+func Internal(r Route, name string) bool { return strings.HasPrefix(name, Group(r)+"·") }
 
 // NodeGroups says whether the core has groups of nodes for r. The default
 // route keeps its own while it goes direct: global mode still uses them.
 func (r Route) NodeGroups() bool {
+	if r.Below != "" {
+		return false
+	}
 	return !r.Direct && !r.Follows() || r.ID == Default && r.Policy.Direct
 }
 

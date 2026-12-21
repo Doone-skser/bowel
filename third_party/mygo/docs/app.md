@@ -195,6 +195,14 @@ cheap to call at every launch; `UnregisterURLScheme` and
 `IsURLSchemeRegistered` go with it. On macOS schemes must be listed in
 the configuration.
 
+A scheme that other apps open too should be taken only when the user asks.
+List it in `optionalUrlSchemes` rather than `urlSchemes`: installing the app
+registers it nowhere, except that macOS is told the app can open it, ranked
+below the apps that declare it plainly. macOS still opens it with the app
+when no other declares it. `URLSchemeHandler` says what opens a scheme now;
+keep it before `RegisterURLScheme`, and `SetURLSchemeHandler` gives the
+scheme back.
+
 ## File associations
 
 Apps open files of their types from the file manager. Declare the types in

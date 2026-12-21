@@ -63,6 +63,7 @@ func main() {
 		app.separateFromRelease()
 	}
 	mygo.App.OnSecondInstance(app.onSecondInstance)
+	mygo.App.OnActivate(app.onReopen)
 	// bowel:// links (ui_link.go): declared in mygo.json, which registers
 	// them on macOS and Linux and in the Windows installer. A Windows copy
 	// that was not installed registers them itself; a development build
@@ -72,6 +73,12 @@ func main() {
 		if err := mygo.App.RegisterURLScheme(provider.LinkScheme); err != nil {
 			log.Println("link: registering bowel://:", err)
 		}
+	}
+	// clash:// is Clash clients' in common: mygo.json only says that Bowel can
+	// open it, and the user's word takes it (app_clashlinks.go).
+	if !mygo.IsDev() && desktopServices() {
+		app.clash.sys = osSchemes{}
+		app.resumeClashLinks()
 	}
 	mygo.App.WhenReady(app.start)
 	// The window hides to the menu bar; quitting comes from the menu.

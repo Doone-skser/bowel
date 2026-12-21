@@ -72,3 +72,26 @@ func TestNodesNamesUnresolved(t *testing.T) {
 		t.Errorf("providers:\n%s\n%s", out, errOut)
 	}
 }
+
+// TestNamesHintSilent: names that got no answer from the DNS servers point
+// at those servers, not at the policy for node names.
+func TestNamesHintSilent(t *testing.T) {
+	socket, _ := fake(t, map[string]func(map[string]any) (any, error){
+		"list_nodes": func(map[string]any) (any, error) {
+			return map[string]any{"route": "default", "providers": map[string]string{"p1": "Sub A"},
+				"namesUnresolved": []string{"p1"}, "dnsSilent": []string{"p1"},
+				"nodes": []any{map[string]any{"name": "a1", "label": "A1", "provider": "p1", "type": "ss", "delayMs": 0, "error": "dns"}}}, nil
+		},
+		"list_providers": func(map[string]any) (any, error) {
+			return map[string]any{"providers": []any{
+				map[string]any{"id": "p1", "name": "Sub A", "kind": "subscription", "enabled": true, "nodes": 2, "namesUnresolved": true, "dnsSilent": true},
+			}}, nil
+		},
+	})
+	for _, cmd := range []string{"nodes", "providers"} {
+		_, _, errOut := run(t, Env{Socket: socket}, cmd)
+		if !strings.Contains(errOut, "Settings › DNS › Upstream servers") || strings.Contains(errOut, "Policy for node names") {
+			t.Errorf("%s:\n%s", cmd, errOut)
+		}
+	}
+}

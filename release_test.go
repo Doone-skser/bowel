@@ -490,7 +490,7 @@ for p in arm64 amd64; do
   esac
 done
 `, logFile), 0o755)
-			write("bin/codesign", "#!/bin/sh\necho 'Identifier=dev.moho.app.core' >&2\n", 0o755)
+			write("bin/codesign", "#!/bin/sh\necho 'Identifier=dev.moho.app.core' >&2\ncase \"$*\" in *--entitlements*) echo '[Key] com.apple.security.cs.allow-unsigned-executable-memory';; esac\n", 0o755)
 			write("bin/lipo", `#!/bin/sh
 case "$2" in
   *darwin-amd64*) echo x86_64 ;;

@@ -137,13 +137,14 @@ func forwardWriteError(err error) error {
 	return fmt.Errorf(i18n.T("无法更改 IP 转发：%s", "Couldn't change IP forwarding: %s"), err)
 }
 
-// prepareSteps installs the rule written at tmp: it goes beside the
-// others under a name sudo skips (it has a dot), is checked there, where
-// no one but root can change it any more, and only then takes its name.
-func prepareSteps(tmp, dst string) []tun.Step {
+// prepareSteps writes the rule, whose text is in the command itself: a file
+// of the user's could be changed while the prompt is open. It goes beside
+// the others under a name sudo skips (it has a dot), is checked there,
+// where no one but root can change it, and only then takes its name.
+func prepareSteps(rule, dst string) []tun.Step {
 	stage := filepath.Join(filepath.Dir(dst), "."+filepath.Base(dst)+".new")
 	return []tun.Step{
-		{rootBin("install") + " -o root -g root -m 0440 ", tmp, " ", stage},
+		tun.WriteStep(stage, rule, "root:root", "0440"),
 		{rootBin("visudo") + " -cqf ", stage},
 		{rootBin("mv") + " -f ", stage, " ", dst},
 	}
@@ -157,19 +158,7 @@ func (l *linux) Prepare(prompt string, before ...tun.Step) error {
 		return errors.New(i18n.T("这个系统没有 /etc/sudoers.d：网关模式要靠 sudo 来开关 IP 转发，请先安装 sudo",
 			"This system has no /etc/sudoers.d: gateway mode turns IP forwarding on and off through sudo, so install sudo first"))
 	}
-	f, err := os.CreateTemp("", "bowel-gateway-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	_, err = f.WriteString(rule(l.uid, rootBin("sysctl")))
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		return err
-	}
-	steps := append(append([]tun.Step{}, before...), prepareSteps(f.Name(), l.rulePath())...)
+	steps := append(append([]tun.Step{}, before...), prepareSteps(rule(l.uid, rootBin("sysctl")), l.rulePath())...)
 	if err := tun.Admin(prompt, steps...); err != nil {
 		return err
 	}

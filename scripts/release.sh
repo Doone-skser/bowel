@@ -63,6 +63,13 @@ for ARCH in "${ARCHS[@]}"; do
 		echo "the core is signed as '$CORE_ID', not dev.moho.app.core: $CORE" >&2
 		exit 1
 	fi
+	# EasyTier in the core is killed by macOS without this
+	# (core.entitlements.plist).
+	CORE_ENT="$(codesign -d --entitlements - "$CORE" 2>/dev/null)"
+	if [[ "$CORE_ENT" != *com.apple.security.cs.allow-unsigned-executable-memory* ]]; then
+		echo "the core is signed without its entitlement: $CORE" >&2
+		exit 1
+	fi
 	# A core of the other architecture would leave the app with no proxy.
 	CORE_ARCH="$(lipo -archs "$CORE")"
 	WANT="$ARCH"; [ "$ARCH" = amd64 ] && WANT=x86_64

@@ -80,26 +80,41 @@ func TestCapsAllow(t *testing.T) {
 // The copy becomes root's before it gets its rights (chown drops them),
 // and takes its name last. With no setcap it is setuid instead.
 func TestInstallStep(t *testing.T) {
-	st := installStepWith("/usr/sbin/setcap", "/h/a b/.mihomo-1", "/h/a b/mihomo")
-	got := script([]Step{st})
-	for _, w := range []string{" root:root '/h/a b/.mihomo-1' && ", " 0755 '/h/a b/.mihomo-1' && /usr/sbin/setcap " + fileCaps + " '/h/a b/.mihomo-1' && ", " -f '/h/a b/.mihomo-1' '/h/a b/mihomo'"} {
-		if !strings.Contains(got, w) {
-			t.Errorf("script lacks %q:\n%s", w, got)
-		}
+	got := script([]Step{installStepWith("/usr/sbin/setcap", "/h/a b/.mihomo-1", "ab12", "/h/a b/mihomo")})
+	if !strings.Contains(got, " root:root core && ") || !strings.Contains(got, " 0755 core && /usr/sbin/setcap "+fileCaps+" core && ") {
+		t.Errorf("script:\n%s", got)
 	}
 	if strings.Contains(got, "4755") {
 		t.Errorf("setuid with setcap there:\n%s", got)
 	}
-	if i, j, k := strings.Index(got, "chown"), strings.Index(got, "setcap"), strings.Index(got, "mv"); !(i < j && j < k) {
+	if i, j, k := strings.Index(got, "chown"), strings.Index(got, "setcap"), strings.Index(got, "mv -f"); !(i < j && j < k) {
 		t.Errorf("order:\n%s", got)
 	}
-	if len(st)%2 != 0 || st[len(st)-1] != "/h/a b/mihomo" || st[1] != "/h/a b/.mihomo-1" {
-		t.Errorf("step = %q", st)
+	if out, err := exec.Command("/bin/sh", "-n", "-c", got).CombinedOutput(); err != nil {
+		t.Errorf("sh -n: %v: %s", err, out)
 	}
-	suid := script([]Step{installStepWith("setcap", "/t", "/d")})
-	if !strings.Contains(suid, " 4755 '/t'") || strings.Contains(suid, "setcap") {
+	suid := script([]Step{installStepWith("setcap", "/t", "ab12", "/d")})
+	if !strings.Contains(suid, " 4755 core") || strings.Contains(suid, "setcap") {
 		t.Errorf("without setcap:\n%s", suid)
 	}
+}
+
+// Run as root (a container's, say), the real thing: the copy gets its
+// capabilities and keeps them as it takes its name.
+func TestInstallStepReal(t *testing.T) {
+	if os.Getuid() != 0 || !filepath.IsAbs(tool("setcap")) {
+		t.Skip("not root, or no setcap")
+	}
+	tmp, sum, dst := stagedCore(t)
+	if out, err := exec.Command("/bin/sh", "-c", script([]Step{installStepWith(tool("setcap"), tmp, sum, dst)})).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	buf := make([]byte, 64)
+	n, err := unix.Lgetxattr(dst, "security.capability", buf)
+	if err != nil || !capsAllow(buf[:n], unix.CAP_NET_ADMIN) {
+		t.Errorf("capabilities %x, %v", buf[:max(n, 0)], err)
+	}
+	noneLeft(t, dst)
 }
 
 // Paths are one word each whatever is in them, several steps stop at the
@@ -178,7 +193,7 @@ func TestInstallStepKeepsCurrentCopy(t *testing.T) {
 	if b, _ := os.ReadFile(step[1]); string(b) != "new" {
 		t.Errorf("copy = %q", b)
 	}
-	if step[len(step)-1] != dst {
+	if step[3] != dst {
 		t.Errorf("step = %v", step)
 	}
 }
@@ -453,7 +468,7 @@ func TestInstallStepWithRule(t *testing.T) {
 		t.Fatal(err)
 	}
 	tmp, dst := filepath.Join(dir, ".mihomo-1"), filepath.Join(dir, "mihomo")
-	st, err := installStep(tmp, dst)
+	st, err := installStep(tmp, "ab12", dst)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -462,7 +477,7 @@ func TestInstallStepWithRule(t *testing.T) {
 	if i, j, k := strings.Index(got, shellQuote(dst)), strings.Index(got, shellQuote(rule)), strings.Index(got, shellQuote(ruleMarkPath(dst))); !(0 < i && i < j && j < k) {
 		t.Errorf("order:\n%s", got)
 	}
-	if !strings.Contains(got, " -m 0644 -o root -g root ") || !strings.HasSuffix(got, "; } && /bin/true '/x'") {
+	if !strings.Contains(got, "chown root:root ") || !strings.HasSuffix(got, "; } && /bin/true '/x'") {
 		t.Errorf("script:\n%s", got)
 	}
 	if out, err := exec.Command("/bin/sh", "-n", "-c", got).CombinedOutput(); err != nil {
@@ -472,22 +487,22 @@ func TestInstallStepWithRule(t *testing.T) {
 	if len(staged) != 1 {
 		t.Fatalf("staged rule: %v", staged)
 	}
-	if b, _ := os.ReadFile(staged[0]); string(b) != dnsRule("reeza", "Meta") {
-		t.Errorf("staged rule:\n%s", b)
+	if b, _ := os.ReadFile(staged[0]); string(b) != dnsRule("reeza", "Meta") || strings.Contains(got, shellQuote(staged[0])+" "+shellQuote(rule)) {
+		t.Errorf("staged mark:\n%s\nor the rule is taken from it:\n%s", b, got)
 	}
 
-	// The rule's own commands, with cp for install: the rule lands and
-	// the mark is the same text.
+	// The rule's own commands, without chown: the rule lands and the mark
+	// is the same text.
 	run := func(st Step) error {
 		sh := "true" + script([]Step{st})
-		sh = strings.ReplaceAll(sh, tool("install")+" -m 0644 -o root -g root ", "cp ")
+		sh = strings.ReplaceAll(sh, tool("chown")+" root:root ", "true ")
 		return exec.Command("/bin/sh", "-c", sh).Run()
 	}
 	refused, _ := filepath.Glob(filepath.Join(dir, ".mihomo-norule-*"))
 	if len(refused) != 1 {
 		t.Fatalf("staged refusal: %v", refused)
 	}
-	if err := run(ruleStepWith(staged[0], refused[0], rule, ruleMarkPath(dst))); err != nil {
+	if err := run(ruleStepWith(dnsRule("reeza", "Meta"), staged[0], refused[0], rule, ruleMarkPath(dst))); err != nil {
 		t.Fatal(err)
 	}
 	if left, _ := filepath.Glob(filepath.Join(dir, ".mihomo-*rule-*")); len(left) != 0 {
@@ -504,7 +519,11 @@ func TestInstallStepWithRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	st2[3] = filepath.Join(rules, "none", "x.rules")
+	for i, p := range st2 { // the rule and its name before
+		if i%2 == 1 && filepath.Dir(p) == rules {
+			st2[i] = filepath.Join(rules, "none", filepath.Base(p))
+		}
+	}
 	if err := run(st2); err != nil {
 		t.Fatalf("a refused rule failed the step: %v", err)
 	}
@@ -514,8 +533,8 @@ func TestInstallStepWithRule(t *testing.T) {
 
 	// Where no rule applies the step is the installation's alone.
 	ruleLook = func(string) (string, error) { return "", exec.ErrNotFound }
-	plain, err := installStep(tmp, dst)
-	if err != nil || plain[len(plain)-1] != dst {
+	plain, err := installStep(tmp, "ab12", dst)
+	if err != nil || len(plain) != len(installStepWith("setcap", tmp, "ab12", dst)) {
 		t.Errorf("step = %q, %v", plain, err)
 	}
 }

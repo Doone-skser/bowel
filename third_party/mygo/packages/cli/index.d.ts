@@ -125,6 +125,12 @@ export interface Config {
   resourcesExclude?: string[];
   /** The URL schemes the app opens, such as `myapp` for `myapp://…`, which reach `App.OnOpenURL`. */
   urlSchemes?: string[];
+  /**
+   * URL schemes other apps have too, which the app takes only once it calls
+   * `App.RegisterURLScheme`, as when its user asks for it. On macOS they are
+   * declared below every other app's claim (`LSHandlerRank` `Alternate`).
+   */
+  optionalUrlSchemes?: string[];
   /** The types of files the app opens, which reach `App.OnOpenFile`. */
   fileAssociations?: FileAssociation[];
   /**

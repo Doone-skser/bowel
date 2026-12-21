@@ -85,8 +85,8 @@ func TestLists(t *testing.T) {
 // TestUse: rules check lists against the data in the core's directory, and
 // take any while it has none.
 func TestUse(t *testing.T) {
-	old := routes.GeoLists
-	t.Cleanup(func() { routes.GeoLists = old })
+	old, oldHolds := routes.GeoLists, routes.GeoHolds
+	t.Cleanup(func() { routes.GeoLists, routes.GeoHolds = old, oldHolds })
 	dir := t.TempDir()
 	Use(dir)
 	if r, err := routes.ParseRule(routes.KindGeo, "youtube", ""); err != nil || r.Value != "youtube" {

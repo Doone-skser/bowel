@@ -22,11 +22,11 @@ func TestDocsMacOSMinimum(t *testing.T) {
 	if i := strings.IndexByte(want, '.'); i >= 0 {
 		want = want[:i]
 	}
-	said := regexp.MustCompile(`macOS (\d+)(?: or later| 或更新版本| 或以上版本| veya üzeri| 以降)`)
+	said := regexp.MustCompile(`macOS (\d+)(?: or later| 或更新版本| 或以上版本| veya üzeri| 以降| 이상)`)
 	for _, f := range []string{
 		"README.md", "README.zh-CN.md", "README.tr.md",
 		"docs/guide/install.md", "docs/guide/install.zh-CN.md",
-		"site/index.html", "scripts/site-i18n.json",
+		"site/index.html", "site/download/index.html", "scripts/site-i18n.json",
 	} {
 		b, err := os.ReadFile(f)
 		if err != nil {

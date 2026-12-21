@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: learning
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 在线学习, en: Online courses, ja: オンライン学習, zh-Hant: 線上學習}
+notes:
+  zh: Coursera、edX、Udemy、可汗学院、多邻国等
+  en: Coursera, edX, Udemy, Khan Academy, Duolingo and more
+  ja: Coursera、edX、Udemy、カーンアカデミー、Duolingo など
+  zh-Hant: Coursera、edX、Udemy、可汗學院、多鄰國等
+author: Bowel
+tags: [education]
+group:
+  names: {zh: 在线学习, en: Online courses, ja: オンライン学習, zh-Hant: 線上學習}
+services:
+  - {id: coursera, names: {en: Coursera}, domains: [coursera.org, coursera.community, coursera.help]}
+  - {id: edx, names: {en: edX}, domains: [edx.org, edx-cdn.org]}
+  - {id: udemy, names: {en: Udemy}, domains: [udemy.com, udemycdn.com]}
+  - {id: udacity, names: {en: Udacity}, domains: [udacity.com]}
+  - {id: khan-academy, names: {zh: 可汗学院, en: Khan Academy, ja: カーンアカデミー, zh-Hant: 可汗學院}, domains: [khanacademy.org, kastatic.org]}
+  - {id: duolingo, names: {zh: 多邻国, en: Duolingo, ja: Duolingo, zh-Hant: 多鄰國}, domains: [duolingo.com]}
+  - {id: brilliant, names: {en: Brilliant}, domains: [brilliant.org]}
+  - {id: skillshare, names: {en: Skillshare}, domains: [skillshare.com]}
+  - {id: codecademy, names: {en: Codecademy}, domains: [codecademy.com]}
+  - {id: masterclass, names: {en: MasterClass}, domains: [masterclass.com]}
+  - {id: ted, names: {en: TED}, domains: [ted.com, tedcdn.com]}

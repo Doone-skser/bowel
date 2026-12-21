@@ -176,8 +176,10 @@ func deliverArgs(args []string, wd string) {
 // a hidden desktop entry that becomes the default handler (as xdg-mime
 // does). On macOS the scheme must be listed in urlSchemes in mygo.config.ts,
 // which registers it with the system; this makes the app its default
-// handler when others claim it too. Unregister it when the app is
-// uninstalled, for example with UnregisterURLScheme.
+// handler when others claim it too. A scheme the app takes only when the
+// user asks, as one other apps share, goes in optionalUrlSchemes instead.
+// Unregister it when the app is uninstalled, for example with
+// UnregisterURLScheme.
 func (a *Application) RegisterURLScheme(scheme string) error {
 	if !isURLScheme(scheme) {
 		return fmt.Errorf("mygo: invalid URL scheme %q", scheme)
@@ -193,8 +195,11 @@ func (a *Application) RegisterURLScheme(scheme string) error {
 	return onMainValue(func() error { return backend().App().RegisterURLScheme(scheme, id, name) })
 }
 
-// UnregisterURLScheme undoes RegisterURLScheme (Linux, Windows); URLs of
-// the scheme no longer reach the app unless mygo.config.ts declares it.
+// UnregisterURLScheme undoes RegisterURLScheme; URLs of the scheme no
+// longer reach the app unless mygo.config.ts declares it. On macOS a scheme
+// belongs to the bundles that declare it: another app that does is made its
+// handler, and with none the app keeps it and the error is
+// errors.ErrUnsupported.
 func (a *Application) UnregisterURLScheme(scheme string) error {
 	if !isURLScheme(scheme) {
 		return fmt.Errorf("mygo: invalid URL scheme %q", scheme)
@@ -216,6 +221,33 @@ func (a *Application) IsURLSchemeRegistered(scheme string) bool {
 	scheme = strings.ToLower(scheme)
 	id, name := appID(), a.Name()
 	return onMainValue(func() bool { return backend().App().IsURLSchemeRegistered(scheme, id, name) })
+}
+
+// URLSchemeHandler is what the system opens URLs of scheme with now: handler
+// names it to SetURLSchemeHandler, and name is for people. Both are "" when
+// nothing does, or the system does not tell. On macOS handler is a bundle
+// identifier, on Linux a desktop entry, on Windows the command.
+func (a *Application) URLSchemeHandler(scheme string) (handler, name string) {
+	if !isURLScheme(scheme) {
+		return "", ""
+	}
+	scheme = strings.ToLower(scheme)
+	r := onMainValue(func() [2]string {
+		h, n := backend().App().URLSchemeHandler(scheme)
+		return [2]string{h, n}
+	})
+	return r[0], r[1]
+}
+
+// SetURLSchemeHandler gives scheme back to handler, what URLSchemeHandler
+// said before RegisterURLScheme took it. It fails when that application is
+// no longer there.
+func (a *Application) SetURLSchemeHandler(scheme, handler string) error {
+	if !isURLScheme(scheme) {
+		return fmt.Errorf("mygo: invalid URL scheme %q", scheme)
+	}
+	scheme = strings.ToLower(scheme)
+	return onMainValue(func() error { return backend().App().SetURLSchemeHandler(scheme, handler) })
 }
 
 // launchArgs delivers the URLs and files the app was started with, once it

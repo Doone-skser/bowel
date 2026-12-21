@@ -120,6 +120,8 @@ mygo.App.OnOpenURL(func(rawURL string) {
 
 在 Windows 和 Linux 上，打开 URL 会启动应用的新实例：请求[单一实例锁](#单一实例)后，后续实例收到的 URL 会传给第一个实例的 `OnOpenURL`。没有通过 `mygo build` 生成的安装包安装的应用，例如便携式可执行文件，可在运行时用 `App.RegisterURLScheme("myapp")` 注册协议；每次启动时调用的开销很小，还可配合 `UnregisterURLScheme` 和 `IsURLSchemeRegistered` 使用。在 macOS 上，协议必须在配置中列出。
 
+其他应用也会打开的协议，应当只在用户要求时才接收。把它列在 `optionalUrlSchemes` 而不是 `urlSchemes` 中：安装应用时不会注册它，只有 macOS 会得知应用能打开它，排在正常声明该协议的应用之后。没有其他应用声明时，macOS 仍会用本应用打开。`URLSchemeHandler` 返回现在由什么打开某个协议；在 `RegisterURLScheme` 之前记下它，之后用 `SetURLSchemeHandler` 还回去。
+
 ## 文件关联
 
 应用从文件管理器打开其类型的文件。在 mygo.config.ts 中声明这些类型：

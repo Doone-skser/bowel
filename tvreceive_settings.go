@@ -23,6 +23,7 @@ import (
 
 	"github.com/oboo/moho/internal/core"
 	"github.com/oboo/moho/internal/i18n"
+	"github.com/oboo/moho/internal/provider"
 	"github.com/oboo/moho/internal/routes"
 	"github.com/oboo/moho/internal/ruleset"
 	"github.com/oboo/moho/internal/settings"
@@ -556,6 +557,10 @@ func (pp *phonePanel) importSet(form url.Values) (string, bool) {
 	link, route := strings.TrimSpace(form.Get("link")), form.Get("route")
 	if link == "" || route == "" {
 		return i18n.T("写上规则集链接", "Write the rule set link"), true
+	}
+	link, err := provider.RuleSetSource(link) // the address inside Loon's link
+	if err != nil {
+		return err.Error(), true
 	}
 	src := ruleset.WithTarget(link, form.Get("target"))
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)

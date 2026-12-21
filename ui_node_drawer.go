@@ -167,7 +167,7 @@ type undoPolicy struct {
 // strategy it had. Only the last choice has one: the toast of the one
 // before gives way to it.
 func (u *UI) offerUndo(rid, now string, was routes.Policy) {
-	if u.snap.Peek().Imported != nil {
+	if u.snap.Peek().byConfig(rid) {
 		return // its members are the core's, with no strategy to give back
 	}
 	say := fmt.Sprintf(i18n.T("「%s」已改为 %s", "%s now uses %s"), u.routeNow(rid).Name, now)
@@ -359,7 +359,7 @@ func (u *UI) nodeDrawer(p *pal) {
 			rid      string
 			imported bool
 		}
-		ui.DynamicOn(func() look { return look{d.rid.Get(), u.snap.Get().Imported != nil} }, func(l look) {
+		ui.DynamicOn(func() look { return look{d.rid.Get(), u.snap.Get().byConfig(d.rid.Get())} }, func(l look) {
 			u.drawerGrab(p)
 			u.drawerHead(p, l.rid, l.imported)
 			ui.DynamicOn(d.sub.Get, func(sub string) {

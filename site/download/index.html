@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!-- Download. Made like ../index.html: see scripts/build-site.py. site.js
+     opens the visitor's platform, or the one the address names (#linux),
+     and points the buttons at the latest release's files. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><t>Download Bowel for macOS, Windows, Linux and Android</t></title>
+<meta name="description" t-content="Download Bowel, free: a signed and notarized app for macOS, an installer for Windows, packages and a signed repository for Linux, an APK for Android, and a Docker image.">
+<link rel="canonical" href="https://bowel.dev/download/">
+<meta property="og:title" t-content="Download Bowel for macOS, Windows, Linux and Android">
+<meta property="og:description" t-content="Download Bowel, free: a signed and notarized app for macOS, an installer for Windows, packages and a signed repository for Linux, an APK for Android, and a Docker image.">
+<meta property="og:url" content="https://bowel.dev/download/">
+<!--part:head-->
+</head>
+<body>
+<!--part:nav-->
+
+<main>
+
+<header class="page-head center">
+  <div class="wrap">
+    <img src="/icon.png" width="88" height="88" alt="" style="margin:0 auto 28px;border-radius:20px">
+    <h1 class="h1"><t>Download Bowel</t></h1>
+    <p class="lede"><t>Free on macOS, Windows, Linux and Android.</t> <span class="mute" data-release hidden><t>Latest release</t> <b class="ver"></b></span></p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="get">
+    <div class="get-tabs" role="tablist" t-aria-label="Platform">
+      <button type="button" role="tab" id="tab-macos" data-os="macos" aria-controls="macos" aria-selected="true"><span class="os" aria-hidden="true">⌘</span><span><b>macOS</b><small><t>13 or later</t></small></span></button>
+      <button type="button" role="tab" id="tab-windows" data-os="windows" aria-controls="windows" aria-selected="false"><span class="os" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg></span><span><b>Windows</b><small><t>x64 or Arm64</t></small></span></button>
+      <button type="button" role="tab" id="tab-linux" data-os="linux" aria-controls="linux" aria-selected="false"><span class="os" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M13 18h7"/></svg></span><span><b>Linux</b><small><t>amd64 or arm64</t></small></span></button>
+      <button type="button" role="tab" id="tab-android" data-os="android" aria-controls="android" aria-selected="false"><span class="os" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 18a9 9 0 0 1 18 0z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 9.5 5 6.5M17 9.5l2-3"/><circle cx="8.5" cy="14" r="1.3" fill="var(--card)"/><circle cx="15.5" cy="14" r="1.3" fill="var(--card)"/></svg></span><span><b>Android</b><small><t>8.0 or later</t></small></span></button>
+    </div>
+
+    <section class="get-panel" role="tabpanel" id="macos" aria-labelledby="tab-macos">
+      <h2><t>Bowel for macOS</t></h2>
+      <p class="req"><t>macOS 13 or later, Apple silicon or Intel. Signed with a Developer ID and notarized by Apple.</t></p>
+      <div class="get-btns">
+        <a class="btn primary lg" href="https://github.com/21stware/bowel/releases/latest" data-asset="dmg"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><t>Download for Apple silicon</t></a>
+        <a class="btn line lg" href="https://github.com/21stware/bowel/releases/latest" data-asset="dmg-amd64"><t>Download for Intel</t></a>
+      </div>
+      <p class="or"><t>Or install with Homebrew</t></p>
+      <div class="code">
+        <button class="copy-btn" type="button" data-copy="brew install --cask 21stware/tap/bowel"><t>Copy</t></button>
+        <pre><code><span class="p">$</span> brew install --cask 21stware/tap/bowel</code></pre>
+      </div>
+      <p class="note"><t>Drag Bowel into Applications and open it.</t></p>
+    </section>
+
+    <section class="get-panel" role="tabpanel" id="windows" aria-labelledby="tab-windows" hidden>
+      <h2><t>Bowel for Windows</t></h2>
+      <p class="req"><t>Windows on x64 or Arm64.</t></p>
+      <div class="get-btns">
+        <a class="btn primary lg" href="https://github.com/21stware/bowel/releases/latest" data-asset="exe-amd64"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><t>Download for x64</t></a>
+        <a class="btn line lg" href="https://github.com/21stware/bowel/releases/latest" data-asset="exe-arm64"><t>Download for Arm64</t></a>
+      </div>
+      <p class="or"><t>Or run in PowerShell</t></p>
+      <div class="code">
+        <button class="copy-btn" type="button" data-copy="irm https://github.com/21stware/bowel/releases/latest/download/install.ps1 | iex"><t>Copy</t></button>
+        <pre><code><span class="p">&gt;</span> irm https://github.com/21stware/bowel/releases/latest/download/install.ps1 | iex</code></pre>
+      </div>
+      <p class="note"><t>The installer isn't code-signed, so Windows may warn you before it runs.</t></p>
+    </section>
+
+    <section class="get-panel" role="tabpanel" id="linux" aria-labelledby="tab-linux" hidden>
+      <h2><t>Bowel for Linux</t></h2>
+      <p class="req"><t>amd64 or arm64, with GTK 4.14 or later: Ubuntu 24.04, Debian 13, Fedora 40 and later have it.</t></p>
+      <p class="or"><t>On Debian, Ubuntu and Fedora, run in a terminal</t></p>
+      <div class="code">
+        <button class="copy-btn" type="button" data-copy="curl -fsSL https://21stware.github.io/packages/install.sh | sh"><t>Copy</t></button>
+        <pre><code><span class="p">$</span> curl -fsSL https://21stware.github.io/packages/install.sh | sh</code></pre>
+      </div>
+      <p class="note"><t>This adds a signed package repository, so <code>apt</code> or <code>dnf</code> keeps Bowel up to date.</t></p>
+      <p class="or"><t>Or download a package</t></p>
+      <p class="files"><span><b>amd64</b><a href="https://github.com/21stware/bowel/releases/latest" data-asset="deb-amd64">.deb</a><a href="https://github.com/21stware/bowel/releases/latest" data-asset="rpm-amd64">.rpm</a><a href="https://github.com/21stware/bowel/releases/latest" data-asset="tgz-amd64">.tar.gz</a></span><span><b>arm64</b><a href="https://github.com/21stware/bowel/releases/latest" data-asset="deb-arm64">.deb</a><a href="https://github.com/21stware/bowel/releases/latest" data-asset="rpm-arm64">.rpm</a><a href="https://github.com/21stware/bowel/releases/latest" data-asset="tgz-arm64">.tar.gz</a></span></p>
+      <p class="note"><t>For a user install in <code>~/.local</code>, download <code>install.sh</code> and the <code>.tar.gz</code> from the same release, then run <code>sh install.sh bowel-&lt;version&gt;-linux-&lt;arch&gt;.tar.gz</code> without unpacking the archive.</t></p>
+    </section>
+
+    <section class="get-panel" role="tabpanel" id="android" aria-labelledby="tab-android" hidden>
+      <h2><t>Bowel for Android</t></h2>
+      <p class="req"><t>Android 8.0 or later, on phones, tablets and TVs.</t></p>
+      <div class="get-btns">
+        <a class="btn primary lg" href="https://github.com/21stware/bowel/releases/latest" data-asset="apk"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><t>Download the APK</t></a>
+        <a class="btn line lg" href="https://github.com/21stware/bowel/releases/latest" data-asset="apk-armv7"><t>32-bit APK for TV boxes</t></a>
+      </div>
+      <p class="note"><t>Allow your browser to install apps if asked. It installs over an older Bowel and keeps its settings and providers. Android asks for VPN permission the first time you connect.</t></p>
+    </section>
+
+    <div class="get-foot">
+      <span><t>iOS is not released yet.</t></span>
+      <a href="https://github.com/21stware/bowel/releases/latest"><t>All releases and files</t></a>
+    </div>
+  </div>
+</div>
+
+<section class="sec" style="padding-top:120px">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><t>First steps</t></p>
+      <h2 class="h2"><t>Running in a minute</t></h2>
+    </div>
+    <div class="steps">
+      <div class="step"><h3><t>Add a provider</t></h3><p><t>Under Provider, give Bowel a subscription link, node links, a config file or a QR code.</t></p></div>
+      <div class="step"><h3><t>Turn on takeover</t></h3><p><t>On the home page or from the menu bar. It sets the system proxy; TUN covers programs that ignore it.</t></p></div>
+      <div class="step"><h3><t>Pick a node for each purpose</t></h3><p><t>Choose by hand or let Bowel keep the fastest. <a href="/en/docs/install/#first-steps">Read the guide</a></t></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:110px">
+  <div class="wrap">
+    <div class="split">
+      <div class="box ink">
+        <h3><t>A server, NAS or router with no screen</t></h3>
+        <p><t>Run Bowel in Docker, on amd64, arm64 or armv7, and drive it with <code>bowel tui</code>.</t></p>
+        <div class="code">
+          <button class="copy-btn" type="button" data-copy="docker run -d --name bowel --restart unless-stopped -p 7899:7899 -v bowel:/data -e BOWEL_SUBSCRIPTION='<subscription URL>' ghcr.io/21stware/bowel"><t>Copy</t></button>
+          <pre><code><span class="p">$</span> docker run -d --name bowel \
+    --restart unless-stopped \
+    -p 7899:7899 -v bowel:/data \
+    -e BOWEL_SUBSCRIPTION='&lt;subscription URL&gt;' \
+    ghcr.io/21stware/bowel</code></pre>
+        </div>
+        <a class="arrow" style="color:#f3f1ec" href="https://github.com/21stware/bowel/blob/main/docs/docker.md"><t>Docker, compose, Synology and Unraid</t></a>
+      </div>
+      <div class="box">
+        <h3><t>Coming from another Clash client?</t></h3>
+        <p><t>Only one client should take over the system proxy or TUN at a time, so quit the other one first. Your subscription links and Clash configs work as they are.</t></p>
+        <a class="arrow" href="/en/docs/faq/#coming-from-another-clash-client"><t>Questions</t></a>
+        <div style="margin-top:34px;padding-top:26px;border-top:1px solid var(--hair)">
+          <h3><t>Like Bowel?</t></h3>
+          <p style="color:var(--ink2);font-size:15px;margin:10px 0 18px"><t>A star on GitHub helps more people find it.</t></p>
+          <a class="btn line" href="https://github.com/21stware/bowel"><svg class="si" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 .25a.75.75 0 0 1 .67.42l1.88 3.81 4.2.61a.75.75 0 0 1 .42 1.28l-3.04 2.96.72 4.19a.75.75 0 0 1-1.09.79L8 12.33l-3.76 1.98a.75.75 0 0 1-1.09-.79l.72-4.19L.83 6.37a.75.75 0 0 1 .42-1.28l4.2-.61L7.33.67A.75.75 0 0 1 8 .25z"/></svg><t>Star on GitHub</t><b class="n star-n" hidden></b></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div style="height:140px"></div>
+</main>
+
+<!--part:foot-->
+<script src="/site.js"></script>
+</body>
+</html>

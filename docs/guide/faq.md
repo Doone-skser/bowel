@@ -36,11 +36,35 @@ Yes. The order on the route groups page, top to bottom, is the order rules are h
 
 To send one program (an AI agent, say) out by a node of its own: make a group for it, fix it on that node, add an App rule with the program's process name to the group (open one of its connections on the Log page to see the name under Process), and drag the group to the top. See [Route groups and nodes](routes.md#rules).
 
+## Latency only shows while another proxy app is running
+
+With the other app off, every node times out; with it on, they all have a latency. Usually Bowel can't reach its DNS servers without a proxy, so it can't look up the nodes' names:
+
+1. Update to 0.5.2 or later. 0.5.0 and 0.5.1 used Cloudflare's and Google's DoH by default, which often can't be reached directly from mainland China. Updating puts `doh.pub` and `dns.alidns.com` back if you hadn't changed them.
+2. Under Settings › DNS, check that Upstream servers are ones this network reaches without a proxy. If you chose `cloudflare-dns.com` or `dns.google` there yourself, change them. While a Provider is marked Node names not resolved, hover over the mark to see whether the DNS servers gave no answer or the names weren't found.
+3. If only one provider's nodes do this, their names may need its own DoH; see the next question.
+
 ## My provider resolves its nodes with its own DoH, and its nodes keep going red together
 
-Bowel resolves node names with `cloudflare-dns.com` and `dns.google` by default. Some providers' node names resolve properly only through the provider's own DoH; through public DNS every node goes down for a while and then comes back. Under Settings › DNS, add a line to Policy for node names with the domain of that provider's nodes and its DoH, as `+.example.com=https://dns.example/dns-query`. Only those nodes are then resolved by it: your other providers' nodes, and every other lookup, stay as they are. If you'd rather have every node resolved by the provider's DoH, put it in Servers for node names instead, on its own: listed beside a public server, the public server's "no such name" often answers first and wins.
+Bowel resolves node names with `doh.pub` and `dns.alidns.com` by default. Some providers' node names resolve properly only through the provider's own DoH; through public DNS every node goes down for a while and then comes back. Under Settings › DNS, add a line to Policy for node names with the domain of that provider's nodes and its DoH, as `+.example.com=https://dns.example/dns-query`. Only those nodes are then resolved by it: your other providers' nodes, and every other lookup, stay as they are. If you'd rather have every node resolved by the provider's DoH, put it in Servers for node names instead, on its own: listed beside a public server, the public server's "no such name" often answers first and wins.
 
 When the subscription is a full config with a `dns:` section, you can also route by its own groups and click Copy its DNS into settings…, which copies its DNS servers, nameserver policies (for node names too) and hosts into Bowel's settings once.
+
+## Send sites with IPv6 to nodes that only have IPv6, and the rest to other nodes
+
+Some nodes, often WireGuard ones, reach the internet over IPv6 only. You can send the sites that have IPv6 addresses to them and leave the others on the nodes they use now:
+
+1. Under Settings › Core, set IPv6 to On. With Auto, IPv6 addresses aren't looked up on a network without IPv6, so these sites never go to the IPv6 nodes.
+2. Under Settings › DNS, add a line to Nameserver policy that looks up only IPv6 addresses for these sites, as `geosite:gfw=https://1.1.1.1/dns-query#RULES&disable-ipv4=true`. `#RULES` sends the DNS lookup through the proxy by the routing rules; to ask the server directly, write only `disable-ipv4=true` there.
+3. Add a route group that uses the IPv6 nodes, drag it to the top, add the rule `2000::/3` to it, and tick Resolve to match.
+
+Sites with an IPv6 address go to this group, and the route groups below it take the rest. Keep in mind:
+
+- Sites that only have IPv6 go to this group too, whether or not the nameserver policy covers them.
+- When a site the policy covers has no IPv6, the core finds no address for it. TCP through a proxy node still works, UDP (QUIC, for example) fails, and through a WireGuard node or directly the site can't be reached. So the groups below should use proxy nodes.
+- Leave your nodes' own domains out of this nameserver policy line, or nodes with only IPv4 can't be reached.
+- Test an address doesn't look names up, so it says "Depends on DNS result" or shows the fallback for these sites. See where they really go in the [log](activity.md#log).
+- Enhanced mode must be fake-ip. With redir-host, apps get no address for these sites and can't open them.
 
 ## The same node is slower in Bowel than in FlClash
 

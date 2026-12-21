@@ -15,10 +15,11 @@ import (
 // works is not to be replaced on a guess. On macOS a copy of the same
 // version is stale as well when it is signed under a name that keeps it
 // from telling applications apart and the bundled core is not
-// (signedApart).
+// (signedApart), or without an entitlement the bundled core has
+// (lacksMemory).
 func Stale(bundled, installed string) bool {
 	a, b := Version(bundled), Version(installed)
-	return a != "" && b != "" && a != b || signedApart(bundled, installed)
+	return a != "" && b != "" && a != b || signedApart(bundled, installed) || lacksMemory(bundled, installed)
 }
 
 // Version is what `mihomo -v` calls the core's version, "" when it cannot

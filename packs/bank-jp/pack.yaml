@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: bank-jp
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 日本的银行, en: Japanese banks, ja: 日本の銀行, zh-Hant: 日本的銀行}
+notes:
+  zh: 日本的银行，建议固定用一个日本节点
+  en: Banks in Japan, on one fixed node there
+  ja: 日本の銀行。日本のノード 1 つに固定するのがおすすめです
+  zh-Hant: 日本的銀行，建議固定用一個日本節點
+author: Bowel
+tags: [finance]
+group:
+  names: {zh: 日本的银行, en: Japanese banks, ja: 日本の銀行, zh-Hant: 日本的銀行}
+  policy:
+    strategy: {fixed: JP}
+services:
+  - {id: mufg, names: {zh: 三菱日联银行, en: MUFG Bank, ja: 三菱UFJ銀行, zh-Hant: 三菱日聯銀行}, domains: [bk.mufg.jp, mufg.jp]}
+  - {id: smbc, names: {zh: 三井住友银行, en: SMBC, ja: 三井住友銀行, zh-Hant: 三井住友銀行}, domains: [smbc.co.jp]}
+  - {id: mizuho, names: {zh: 瑞穗银行, en: Mizuho Bank, ja: みずほ銀行, zh-Hant: 瑞穗銀行}, domains: [mizuhobank.co.jp]}
+  - {id: japan-post, names: {zh: 邮储银行（日本）, en: Japan Post Bank, ja: ゆうちょ銀行, zh-Hant: 郵儲銀行（日本）}, domains: [jp-bank.japanpost.jp]}
+  - {id: rakuten, names: {zh: 乐天银行, en: Rakuten Bank, ja: 楽天銀行, zh-Hant: 樂天銀行}, domains: [rakuten-bank.co.jp]}
+  - {id: sbi, names: {zh: 住信 SBI 网络银行, en: SBI Sumishin Net Bank, ja: 住信SBIネット銀行, zh-Hant: 住信 SBI 網路銀行}, domains: [netbk.co.jp]}
+  - {id: sony, names: {zh: 索尼银行, en: Sony Bank, ja: ソニー銀行, zh-Hant: 索尼銀行}, domains: [sonybank.jp]}
+  - {id: paypay, names: {zh: PayPay 银行, en: PayPay Bank, ja: PayPay銀行, zh-Hant: PayPay 銀行}, domains: [paypay-bank.co.jp]}
+  - {id: aeon, names: {zh: 永旺银行, en: AEON Bank, ja: イオン銀行, zh-Hant: 永旺銀行}, domains: [aeonbank.co.jp]}
+  - {id: seven, names: {zh: Seven 银行, en: Seven Bank, ja: セブン銀行, zh-Hant: Seven 銀行}, domains: [sevenbank.co.jp]}

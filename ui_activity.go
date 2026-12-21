@@ -284,6 +284,9 @@ func (a *activityUI) count(status string) int {
 
 // actNode is the name a connection's exit goes by, 直连 when direct.
 func actNode(c Conn) string {
+	if c.Status == "blocked" {
+		return whyWord(c.Why) // it left by nothing
+	}
 	if c.Node == "" {
 		return i18n.T("直连", "Direct")
 	}
@@ -1121,7 +1124,7 @@ func (u *UI) actCells(p *pal, cn Conn, live func() Conn, devs func() map[string]
 		actCell(ui.Row().Style(style.Gap(6), style.Align(style.Center)), 5).Children(func() {
 			swatch(p.routeColor(cn.Route), 8).Style(style.NoShrink(true))
 			spans := []ui.Span{{Text: ui.Untrack(func() string { return u.actRouteName(cn) }), Style: style.Of(style.FontSize(textMeta), style.TextColor(ink2))}}
-			if cn.Node != "" || !u.snap.Peek().route(cn.Route).Direct {
+			if actNode(cn) != "" && (cn.Node != "" || cn.Status == "blocked" || !u.snap.Peek().route(cn.Route).Direct) {
 				spans = append(spans, ui.Span{Text: " · " + actNode(cn), Style: style.Of(style.FontSize(textMeta), style.TextColor(ink2))})
 			}
 			var whole string
@@ -1270,6 +1273,9 @@ func (u *UI) actDetail(p *pal, cn Conn, devs func() map[string]string) {
 		}
 		if !phone { // over the log's lines, which push it out of sight
 			detailActions(actions)
+		}
+		if blocked {
+			flowRefused(p, cn.Why)
 		}
 		if failed || blocked {
 			u.actInlineLogs(p, host)
@@ -1519,45 +1525,43 @@ func (u *UI) actLogBar(p *pal) {
 	})
 }
 
-// exportsByCopy is whether a file the app made goes out through the
-// system's picker, which takes a copy (mygo.Dialog.SaveCopy): on a phone's
-// system, Files on iOS and the storage access framework on Android.
-func exportsByCopy() bool { return onMobile }
-
 // actExportLogs asks where, and saves lines there as text.
 func (u *UI) actExportLogs(lines []LogLine) {
+	go func() {
+		msg, err := u.exportLogs(lines)
+		if err != nil {
+			msg = err.Error()
+		}
+		if msg != "" {
+			u.toast(msg)
+		}
+	}()
+}
+
+// exportLogs saves lines as text where the user chooses, and is what to say
+// of it: nothing when they chose nowhere.
+func (u *UI) exportLogs(lines []LogLine) (string, error) {
 	var b strings.Builder
 	for _, l := range lines {
 		fmt.Fprintf(&b, "%s %-4s %s\n", l.Time.Format("2006-01-02 15:04:05"), actLogTag(l.Level), l.Text)
 	}
-	text, n := b.String(), len(lines)
-	name := "bowel-log-" + time.Now().Format("2006-01-02-150405") + ".log"
-	go func() {
-		var path string
-		var err error
-		if exportsByCopy() {
-			// A phone's app has no path into another's folders: the file is
-			// made in bowel's own, and the system's picker takes a copy.
-			tmp := filepath.Join(u.app.dataDir, name)
-			if err = os.WriteFile(tmp, []byte(text), 0o644); err == nil {
-				path, err = mygo.Dialog.SaveCopy(tmp, name)
-				os.Remove(tmp)
-			}
-		} else {
-			path, err = mygo.Dialog.Save(mygo.SaveDialogOptions{
-				Parent: u.win, Title: i18n.T("导出日志", "Export log"), DefaultPath: name,
-			})
-			if err == nil && path != "" {
-				err = os.WriteFile(path, []byte(text), 0o644)
-			}
-		}
-		switch {
-		case err != nil:
-			u.toast(err.Error())
-		case path != "":
-			u.toast(fmt.Sprintf(i18n.T("已导出 %d 行到 %s", "Exported %d lines to %s"), n, filepath.Base(path)))
-		}
-	}()
+	path, err := u.app.exportFile(mygo.SaveDialogOptions{
+		Parent: u.win, Title: i18n.T("导出日志", "Export log"),
+		DefaultPath: "bowel-log-" + time.Now().Format("2006-01-02-150405") + ".log",
+	}, func(path string) error { return os.WriteFile(path, []byte(b.String()), 0o644) })
+	if err != nil || path == "" {
+		return "", err
+	}
+	return logExported(path, len(lines)), nil
+}
+
+// logExported says that n lines went to path. A phone's picker does not say
+// what the user called the file there.
+func logExported(path string, n int) string {
+	if exportsByCopy() {
+		return fmt.Sprintf(i18n.T("已导出 %d 行", "Exported %d lines"), n)
+	}
+	return fmt.Sprintf(i18n.T("已导出 %d 行到 %s", "Exported %d lines to %s"), n, filepath.Base(path))
 }
 
 // actLogTag is a level as a line of the log shows it.

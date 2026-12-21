@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: crypto
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 加密货币交易所, en: Crypto exchanges, ja: 暗号資産取引所, zh-Hant: 加密貨幣交易所}
+notes:
+  zh: 币安、OKX、Bybit、Coinbase 等。交易所会按地区限制服务，导入后建议在这个组里固定一个节点
+  en: Binance, OKX, Bybit, Coinbase and more. They limit service by region, so fix the group to one node after importing
+  ja: Binance、OKX、Bybit、Coinbase など。地域でサービスが制限されるため、インポート後、ノードを 1 つに固定するのがおすすめです
+  zh-Hant: 幣安、OKX、Bybit、Coinbase 等。交易所會按地區限制服務，匯入後建議在這個組裡固定一個節點
+author: Bowel
+tags: [finance, crypto]
+group:
+  names: {zh: 加密货币交易所, en: Crypto exchanges, ja: 暗号資産取引所, zh-Hant: 加密貨幣交易所}
+services:
+  - {id: binance, names: {zh: 币安, en: Binance, ja: Binance, zh-Hant: 幣安}, domains: [binance.com, binance.info, binance.me, binance.cloud, binance.vision, bnbstatic.com, nftstatic.com]}
+  - {id: okx, names: {en: OKX}, domains: [okx.com, okex.com, okx.cab, okx-dns.com]}
+  - {id: bybit, names: {en: Bybit}, domains: [bybit.com, bybit-global.com, bytick.com, bycsi.com]}
+  - {id: coinbase, names: {en: Coinbase}, domains: [coinbase.com]}
+  - {id: kraken, names: {en: Kraken}, domains: [kraken.com]}
+  - {id: bitget, names: {en: Bitget}, domains: [bitget.com]}
+  - {id: kucoin, names: {en: KuCoin}, domains: [kucoin.com]}
+  - {id: gate, names: {en: Gate}, domains: [gate.com, gate.io, gateimg.com]}
+  - {id: htx, names: {en: HTX}, domains: [htx.com, huobi.com]}
+  - {id: coinmarketcap, names: {en: CoinMarketCap}, domains: [coinmarketcap.com]}
+  - {id: coingecko, names: {en: CoinGecko}, domains: [coingecko.com]}

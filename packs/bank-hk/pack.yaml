@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://bowel.dev/packs/schema.json
+format: 1
+id: bank-hk
+version: 1.0.0
+minApp: 0.5.9
+names: {zh: 香港银行, en: Hong Kong banks, ja: 香港の銀行, zh-Hant: 香港銀行}
+notes:
+  zh: 香港的银行和八达通，建议固定用一个香港节点
+  en: Banks in Hong Kong and Octopus, on one fixed node in Hong Kong
+  ja: 香港の銀行とオクトパス。香港のノード 1 つに固定するのがおすすめです
+  zh-Hant: 香港的銀行和八達通，建議固定用一個香港節點
+author: Bowel
+tags: [finance]
+group:
+  names: {zh: 香港银行, en: Hong Kong banks, ja: 香港の銀行, zh-Hant: 香港銀行}
+  policy:
+    strategy: {fixed: HK}
+services:
+  - {id: hsbc, names: {zh: 汇丰, en: HSBC, ja: HSBC, zh-Hant: 滙豐}, domains: [hsbc.com.hk, hsbc.com]}
+  - {id: hang-seng, names: {zh: 恒生银行, en: Hang Seng Bank, ja: 恒生銀行, zh-Hant: 恒生銀行}, domains: [hangseng.com]}
+  - {id: boc, names: {zh: 中银香港, en: Bank of China (Hong Kong), ja: 中国銀行（香港）, zh-Hant: 中銀香港}, domains: [bochk.com]}
+  - {id: standard-chartered, names: {zh: 渣打, en: Standard Chartered, ja: スタンダードチャータード, zh-Hant: 渣打}, domains: [sc.com, standardchartered.com]}
+  - {id: citi, names: {zh: 花旗, en: Citibank, ja: シティバンク, zh-Hant: 花旗}, domains: [citibank.com.hk]}
+  - {id: dbs, names: {zh: 星展, en: DBS, ja: DBS, zh-Hant: 星展}, domains: [dbs.com.hk, hk.dbs.com]}
+  - {id: icbc-asia, names: {zh: 工银亚洲, en: ICBC (Asia), ja: 中国工商銀行（アジア）, zh-Hant: 工銀亞洲}, domains: [icbcasia.com, myebankasia.icbc.com.cn, corpebankasia.icbc.com.cn]}
+  - {id: ccb-asia, names: {zh: 建行亚洲, en: CCB (Asia), ja: 中国建設銀行（アジア）, zh-Hant: 建行亞洲}, domains: [asia.ccb.com]}
+  - {id: nanyang, names: {zh: 南洋商业银行, en: Nanyang Commercial Bank, ja: 南洋商業銀行, zh-Hant: 南洋商業銀行}, domains: [ncb.com.hk]}
+  - {id: shanghai-commercial, names: {zh: 上海商业银行, en: Shanghai Commercial Bank, ja: 上海商業銀行, zh-Hant: 上海商業銀行}, domains: [shacombank.com.hk]}
+  - {id: za-bank, names: {zh: 众安银行, en: ZA Bank, ja: ZA Bank, zh-Hant: 眾安銀行}, domains: [za.group, zaticdn.com]}
+  - {id: mox, names: {en: Mox}, domains: [mox.com]}
+  - {id: welab, names: {zh: 汇立银行, en: WeLab Bank, ja: WeLab Bank, zh-Hant: 匯立銀行}, domains: [welab.bank]}
+  - {id: livi, names: {en: livi bank}, domains: [livibank.com]}
+  - {id: ant-bank, names: {zh: 蚂蚁银行（香港）, en: Ant Bank (Hong Kong), ja: Ant Bank（香港）, zh-Hant: 螞蟻銀行（香港）}, domains: [antbank.hk]}
+  - {id: ele-bank, names: {zh: 大象银行, en: EleBank, ja: EleBank, zh-Hant: 大象銀行}, domains: [elebank.com, airstarbank.com]}
+  - {id: octopus, names: {zh: 八达通, en: Octopus, ja: オクトパス, zh-Hant: 八達通}, domains: [octopus.com.hk]}

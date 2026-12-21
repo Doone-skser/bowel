@@ -71,11 +71,11 @@ func TestRule(t *testing.T) {
 // The rule is checked before it takes its name, and under a name sudo
 // skips until then (one with a dot).
 func TestPrepareSteps(t *testing.T) {
-	steps := prepareSteps("/tmp/x y/rule", "/private/etc/sudoers.d/bowel-gateway-501")
+	steps := prepareSteps("the rule\n", "/private/etc/sudoers.d/bowel-gateway-501")
 	if len(steps) != 3 {
 		t.Fatalf("steps: %q", steps)
 	}
-	stage := steps[0][3]
+	stage := steps[0][1]
 	if !strings.HasPrefix(filepath.Base(stage), ".") || filepath.Dir(stage) != "/private/etc/sudoers.d" {
 		t.Errorf("staged at %q", stage)
 	}

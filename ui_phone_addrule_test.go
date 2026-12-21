@@ -83,7 +83,7 @@ func TestPhoneHomeAddRuleImported(t *testing.T) {
 	}
 	phoneSettle(tt)
 	shot(t, tt, "phone-add-rule-imported")
-	if !hasTextPart(tt, "暂停") || !hasTextPart(tt, "仅使用节点") {
+	if !hasTextPart(tt, "暂停") || !hasTextPart(tt, "「合并」") {
 		t.Errorf("the sheet doesn't say the rules are paused: %q", tt.Texts())
 	}
 	if err := tt.Click("去提供商"); err != nil {

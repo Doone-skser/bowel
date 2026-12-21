@@ -3,35 +3,38 @@
 // are in index.html; the few this script writes are below, per language.
 (function () {
   "use strict";
-  var LANG = { "zh-CN": "zh", "zh-TW": "zh-Hant", en: "en", ja: "ja" }[document.documentElement.lang] || "en";
+  var LANG = { "zh-TW": "zh-Hant", ja: "ja", ko: "ko" }[document.documentElement.lang] || "en";
   var WORDS = {
-    zh: { fail: "读不到皮肤库，稍后再试。", empty: "皮肤库里还没有皮肤。", all: "全部", open: "在 Bowel 中打开", noApp: "还没装 Bowel？", get: "下载 Bowel", needs: "需要 Bowel {v} 或更新", by: "作者 {a}", dark: "只有深色", light: "只有浅色", noPreview: "还没有预览" },
-    "zh-Hant": { fail: "讀不到主題庫，請稍後再試。", empty: "主題庫裡還沒有主題。", all: "全部", open: "在 Bowel 中開啟", noApp: "還沒裝 Bowel？", get: "下載 Bowel", needs: "需要 Bowel {v} 或更新", by: "作者 {a}", dark: "只有深色", light: "只有淺色", noPreview: "還沒有預覽" },
-    en: { fail: "Couldn't read the gallery. Try again later.", empty: "The gallery has no skins yet.", all: "All", open: "Open in Bowel", noApp: "No Bowel yet?", get: "Get Bowel", needs: "Needs Bowel {v} or later", by: "By {a}", dark: "Dark only", light: "Light only", noPreview: "No preview yet" },
-    ja: { fail: "ギャラリーを読み込めません。しばらくしてからもう一度お試しください。", empty: "ギャラリーにはまだスキンがありません。", all: "すべて", open: "Bowel で開く", noApp: "Bowel をまだお持ちでない？", get: "Bowel を入手", needs: "Bowel {v} 以降が必要", by: "作者 {a}", dark: "ダークのみ", light: "ライトのみ", noPreview: "プレビューはまだありません" }
+    en: { fail: "Couldn't read the gallery. Try again later.", empty: "The gallery has no skins yet.", all: "All", open: "Open in Bowel", noApp: "No Bowel yet?", get: "Get Bowel", needs: "Needs Bowel {v} or later", by: "By {a}", dark: "Dark only", light: "Light only", noPreview: "No preview yet", builtin: "Built in", community: "Community" },
+    "zh-Hant": { fail: "讀不到主題庫，請稍後再試。", empty: "主題庫裡還沒有主題。", all: "全部", open: "在 Bowel 中開啟", noApp: "還沒裝 Bowel？", get: "下載 Bowel", needs: "需要 Bowel {v} 或更新", by: "作者 {a}", dark: "只有深色", light: "只有淺色", noPreview: "還沒有預覽", builtin: "內建", community: "社群" },
+    ja: { fail: "ギャラリーを読み込めません。しばらくしてからもう一度お試しください。", empty: "ギャラリーにはまだスキンがありません。", all: "すべて", open: "Bowel で開く", noApp: "Bowel をまだお持ちでない？", get: "Bowel を入手", needs: "Bowel {v} 以降が必要", by: "作者 {a}", dark: "ダークのみ", light: "ライトのみ", noPreview: "プレビューはまだありません", builtin: "内蔵", community: "コミュニティ" },
+    ko: { fail: "갤러리를 불러오지 못했습니다. 잠시 후 다시 시도하세요.", empty: "갤러리에 아직 스킨이 없습니다.", all: "전체", open: "Bowel에서 열기", noApp: "아직 Bowel이 없나요?", get: "Bowel 받기", needs: "Bowel {v} 이상 필요", by: "만든 사람 {a}", dark: "다크 전용", light: "라이트 전용", noPreview: "미리보기 없음", builtin: "기본 제공", community: "커뮤니티" }
   }[LANG];
   // Tag words as the page's language says them; others show as written.
   var TAGS = {
-    zh: { dark: "暗色系", light: "浅色系", terminal: "终端", warm: "暖色", cool: "冷色", quiet: "素净", sky: "天空", print: "印刷", seasonal: "节日", animated: "会动", retro: "复古", minimal: "极简", bright: "明快", soft: "柔和", technical: "工程", grid: "网格", glow: "霓光", ink: "水墨", glaze: "釉色", mural: "壁画", scifi: "科幻", "default": "默认" },
-    "zh-Hant": { dark: "暗色系", light: "淺色系", terminal: "終端", warm: "暖色", cool: "冷色", quiet: "素淨", sky: "天空", print: "印刷", seasonal: "節日", animated: "會動", retro: "復古", minimal: "極簡", bright: "明快", soft: "柔和", technical: "工程", grid: "網格", glow: "霓光", ink: "水墨", glaze: "釉色", mural: "壁畫", scifi: "科幻", "default": "預設" },
-    ja: { dark: "ダーク系", light: "ライト系", terminal: "ターミナル", warm: "暖色", cool: "寒色", quiet: "落ち着き", sky: "空", print: "印刷", seasonal: "季節", animated: "動く", retro: "レトロ", minimal: "ミニマル", bright: "明るい", soft: "やわらか", technical: "製図", grid: "グリッド", glow: "発光", ink: "水墨", glaze: "釉薬", mural: "壁画", scifi: "SF", "default": "標準" },
-    en: { dark: "Dark-toned", light: "Light-toned", terminal: "Terminal", warm: "Warm", cool: "Cool", quiet: "Quiet", sky: "Sky", print: "Print", seasonal: "Seasonal", animated: "Animated", retro: "Retro", minimal: "Minimal", bright: "Bright", soft: "Soft", technical: "Technical", grid: "Grid", glow: "Glow", ink: "Ink", glaze: "Glaze", mural: "Mural", scifi: "Sci-fi", "default": "Default" }
+    "zh-Hant": { dark: "暗色系", light: "淺色系", terminal: "終端", warm: "暖色", cool: "冷色", quiet: "素淨", sky: "天空", print: "印刷", seasonal: "節日", animated: "會動", retro: "復古", minimal: "極簡", bright: "明快", soft: "柔和", technical: "工程", grid: "網格", glow: "霓光", ink: "水墨", glaze: "釉色", mural: "壁畫", scifi: "科幻", flat: "扁平", mecha: "機甲", mono: "單色", racing: "賽車", industrial: "工業", "default": "預設" },
+    ja: { dark: "ダーク系", light: "ライト系", terminal: "ターミナル", warm: "暖色", cool: "寒色", quiet: "落ち着き", sky: "空", print: "印刷", seasonal: "季節", animated: "動く", retro: "レトロ", minimal: "ミニマル", bright: "明るい", soft: "やわらか", technical: "製図", grid: "グリッド", glow: "発光", ink: "水墨", glaze: "釉薬", mural: "壁画", scifi: "SF", flat: "フラット", mecha: "メカ", mono: "モノクロ", racing: "レーシング", industrial: "インダストリアル", "default": "標準" },
+    ko: { dark: "어두운 톤", light: "밝은 톤", terminal: "터미널", warm: "따뜻한", cool: "차가운", quiet: "차분한", sky: "하늘", print: "인쇄", seasonal: "시즌", animated: "움직임", retro: "레트로", minimal: "미니멀", bright: "밝은", soft: "부드러운", technical: "제도", grid: "그리드", glow: "네온", ink: "수묵", glaze: "유약", mural: "벽화", scifi: "SF", flat: "플랫", mecha: "메카", mono: "모노", racing: "레이싱", industrial: "인더스트리얼", "default": "기본" },
+    en: { dark: "Dark-toned", light: "Light-toned", terminal: "Terminal", warm: "Warm", cool: "Cool", quiet: "Quiet", sky: "Sky", print: "Print", seasonal: "Seasonal", animated: "Animated", retro: "Retro", minimal: "Minimal", bright: "Bright", soft: "Soft", technical: "Technical", grid: "Grid", glow: "Glow", ink: "Ink", glaze: "Glaze", mural: "Mural", scifi: "Sci-fi", flat: "Flat", mecha: "Mecha", mono: "Mono", racing: "Racing", industrial: "Industrial", "default": "Default" }
   }[LANG];
+  // The packs the app has built in (skin_pack.go's builtinSkins); the rest came from the community.
+  var BUILTIN = ["paper", "broadsheet", "phosphor", "neon", "blueprint", "sakura", "shanshui", "celadon", "dunhuang",
+    "dusk", "aurora", "obsidian", "riso", "mrrobot", "machine", "samaritan", "christmas"];
   function tagName(t) { return TAGS[t] || t; }
   var BASE = "/skins/";
-  // The site's home page, in the page's language, for its download section.
-  var HOME = { zh: "/", "zh-Hant": "/zh-tw/", en: "/en/", ja: "/ja/" }[LANG] + "#download";
+  // The download page, in the page's language.
+  var HOME = { en: "/", "zh-Hant": "/zh-tw/", ja: "/ja/", ko: "/ko/" }[LANG] + "download/";
 
   var status = document.querySelector(".gallery-status");
   var grid = document.querySelector(".gallery-grid");
   var tagsBox = document.querySelector(".gallery-tags");
-  var look = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  var look = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
   var tag = "";
   var packs = [];
 
   function text(m) {
     if (!m) return "";
-    return m[LANG] || m.en || m.zh || "";
+    return m[LANG] || m.en || m["zh-Hant"] || m.zh || "";
   }
   function el(name, cls, txt) {
     var e = document.createElement(name);
@@ -77,6 +80,8 @@
     var head = el("div", "gallery-name");
     head.appendChild(el("i"));
     head.appendChild(el("h3", "", text(p.names)));
+    var own = BUILTIN.indexOf(p.id) >= 0;
+    head.appendChild(el("span", "gallery-kind" + (own ? "" : " community"), own ? WORDS.builtin : WORDS.community));
     head.appendChild(el("span", "gallery-ver", "v" + p.version));
     c.appendChild(head);
     var note = text(p.notes);
@@ -103,7 +108,7 @@
     // bowel://skin/<id> brings up Bowel, which shows the skin and asks
     // before it downloads it (ui_link.go).
     var links = el("p", "gallery-actions");
-    var open = el("a", "btn", WORDS.open);
+    var open = el("a", "btn dark sm", WORDS.open);
     open.href = "bowel://skin/" + encodeURIComponent(p.id);
     links.appendChild(open);
     var get = el("span", "gallery-get", WORDS.noApp + " ");
@@ -165,6 +170,7 @@
     .then(function (idx) {
       packs = (idx.packs || []).filter(function (p) { return /^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/.test(p.id); });
       if (!packs.length) return say(WORDS.empty);
+      document.querySelectorAll(".gallery-count").forEach(function (c) { c.textContent = String(packs.length); });
       drawTags();
       draw();
       if (location.hash) {

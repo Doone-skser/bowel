@@ -41,15 +41,15 @@ func TestRule(t *testing.T) {
 // The rule is checked before it takes its name, and under a name sudo
 // skips until then (one with a dot).
 func TestPrepareSteps(t *testing.T) {
-	steps := prepareSteps("/tmp/x y/rule", "/etc/sudoers.d/bowel-gateway-1000")
+	steps := prepareSteps("the rule\n", "/etc/sudoers.d/bowel-gateway-1000")
 	if len(steps) != 3 {
 		t.Fatalf("steps: %q", steps)
 	}
-	stage := steps[0][3]
+	stage := steps[0][1]
 	if !strings.HasPrefix(filepath.Base(stage), ".") || filepath.Dir(stage) != "/etc/sudoers.d" {
 		t.Errorf("staged at %q", stage)
 	}
-	if !strings.Contains(steps[0][0], "install -o root -g root -m 0440") || steps[0][1] != "/tmp/x y/rule" {
+	if steps[0][3] != "the rule\n" || !strings.Contains(steps[0][6], "chown root:root") || !strings.Contains(steps[0][8], "chmod 0440") {
 		t.Errorf("first step: %q", steps[0])
 	}
 	if !strings.Contains(steps[1][0], "visudo -c") || steps[1][1] != stage {

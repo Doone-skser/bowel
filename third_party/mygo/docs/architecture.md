@@ -523,6 +523,11 @@ by `mygo build` with `mygo_noinspector`) leave out its downloader and
   `gtk4-layer-shell` where it is installed and the compositor speaks
   wlr-layer-shell (`layer.go`), loaded before GTK, whose
   libwayland-client functions it stands in for.
+- GTK 4.15 to 4.18 crash in `gtk_init_check` on a compositor that offers
+  `zwp_linux_dmabuf_v1` at version 6, as KWin does since Plasma 6.8
+  (`waylandfallback.go`). With one of those, `Init` first asks the
+  compositor which version it offers, over a connection of its own, and has
+  GDK open the X11 display (XWayland) where GTK would crash.
 - Menus (`menu.go`) are `GMenu` models: a window's menu bar a
   `GtkPopoverMenuBar`, a context menu a `GtkPopoverMenu` over the content,
   run until it closes. Each owner of items (a menu bar, a popup) has a

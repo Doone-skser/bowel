@@ -143,7 +143,7 @@ func TestIOSTabletHasTheRail(t *testing.T) {
 func TestSettingsIOSRows(t *testing.T) {
 	asIOS(t)
 	gone := map[string][]string{
-		"general": {"开机启动", "静默启动", "全局快捷键", "在菜单栏显示网速", "在通知栏显示网速", "菜单栏"},
+		"general": {"开机启动", "静默启动", "全局快捷键", "轻量模式", "在菜单栏显示网速", "在通知栏显示网速", "菜单栏"},
 		"tun":     {"同时开系统代理", "网卡名"},
 		// The tunnel downloads no rule data by itself (tunnelConfig).
 		"geo": {"自动更新", "更新间隔"},
@@ -230,18 +230,6 @@ func TestPhoneFieldsWaitForATap(t *testing.T) {
 		if got := unaskedFocusOn(goos); got != want {
 			t.Errorf("unaskedFocusOn(%q) = %v, want %v", goos, got, want)
 		}
-	}
-}
-
-// A log is exported through the system's picker on a phone's system, whose
-// apps have no path into another's folders.
-func TestPhoneExportsByACopy(t *testing.T) {
-	if exportsByCopy() {
-		t.Errorf("a computer exports by a copy")
-	}
-	asIOS(t)
-	if !exportsByCopy() {
-		t.Errorf("an iPhone does not export by a copy")
 	}
 }
 
