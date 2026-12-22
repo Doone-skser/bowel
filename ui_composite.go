@@ -27,6 +27,7 @@ type chainForm struct {
 	landing   *ui.Signal[string] // the landing node's name in from's file
 	entryFrom *ui.Signal[string]
 	entry     *ui.Signal[string] // the entry node's name; "" the fastest
+	picking   *ui.Signal[bool]   // the entry's picker shows (ui_composite_entry.go)
 	hadLink   bool               // the node changed has a link pasted in: left empty, it stays
 	linkKind  string             // and that link's kind (ss, hysteria2, …)
 	err       *ui.Signal[string]
@@ -34,7 +35,7 @@ type chainForm struct {
 
 func newChainForm() chainForm {
 	return chainForm{open: ui.NewSignal(false), from: ui.NewSignal(""), link: ui.NewSignal(""), landing: ui.NewSignal(""),
-		entryFrom: ui.NewSignal(""), entry: ui.NewSignal(""), err: ui.NewSignal("")}
+		entryFrom: ui.NewSignal(""), entry: ui.NewSignal(""), picking: ui.NewSignal(false), err: ui.NewSignal("")}
 }
 
 // chainSegments are the providers a composite node can take a segment
@@ -81,7 +82,17 @@ func (u *UI) provChainOpen(pv *ProviderView) {
 			entryFrom = ids[0]
 		}
 	}
+	// An entry whose provider can give none, or that is gone from it, starts
+	// at the fastest.
+	if ids, nodes := chainSegments(u.snap.Peek()); len(ids) > 0 {
+		if !slices.Contains(ids, entryFrom) {
+			entryFrom, entry = ids[0], ""
+		} else if vals, _ := chainNodeOpts(nodes[entryFrom]); entry != "" && !slices.Contains(vals, entry) {
+			entry = ""
+		}
+	}
 	f.id = id
+	f.picking.Set(false)
 	f.from.Set(from)
 	f.link.Set("")
 	f.landing.Set(landing)
@@ -267,34 +278,17 @@ func (u *UI) provChainDialog(p *pal) {
 			if len(ids) == 0 {
 				ui.Text(i18n.T("还没有可以当入口的节点：先添加一个订阅", "No node to be the entry yet: add a subscription first")).Style(s.FontSize(textMeta), s.TextColor(p.warn))
 			} else {
-				chainSelect(p, "chain-entry-from", i18n.T("入口在哪个提供商", "The entry's provider"), f.entryFrom, ids, names)
-				// Another provider for the entry starts at its fastest; an
-				// entry that is gone is too.
-				opened := true
-				ui.Watch(f.entryFrom.Get, func(from, _ string) {
-					if !slices.Contains(ids, from) {
-						opened = false
-						f.entryFrom.Set(ids[0])
-						f.entry.Set("")
-						return
-					}
-					vals, _ := chainNodeOpts(nodes[from])
-					if e := f.entry.Peek(); !opened || e != "" && !slices.Contains(vals, e) {
-						f.entry.Set("")
-					}
-					opened = false
-				})
-				ui.DynamicOn(f.entryFrom.Get, func(from string) {
-					vals, words := chainNodeOpts(nodes[from])
-					chainSelect(p, "chain-entry", i18n.T("入口节点", "Entry node"), f.entry,
-						append([]string{""}, vals...), append([]string{i18n.T("自动选最快的节点（推荐）", "The fastest node, picked by itself (recommended)")}, words...))
-				})
+				u.chainEntryBtn(p)
 			}
 			type noted struct {
 				note string
 				bad  bool
 			}
-			ui.DynamicOn(func() noted { n, bad := chainNote(f, nodes); return noted{n, bad} }, func(n noted) {
+			ui.DynamicOn(func() noted {
+				_, now := chainSegments(u.snap.Get()) // the picker has nodes come since it opened
+				n, bad := chainNote(f, now)
+				return noted{n, bad}
+			}, func(n noted) {
 				if n.note == "" {
 					return
 				}

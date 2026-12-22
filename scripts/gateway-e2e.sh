@@ -15,7 +15,7 @@
 #   KEEP=1 ./scripts/gateway-e2e.sh   leave the containers for a look
 set -euo pipefail
 
-MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.34}"
+MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.35}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NET=bowel-e2e
 SUBNET=172.31.77

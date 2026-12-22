@@ -49,7 +49,8 @@ var lanPrivate = []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.
 // lockListeners makes cfg, a config core.BuildConfig finished, Android's:
 //   - the mixed port and the HTTP and SOCKS ports are there only while
 //     shared with the LAN, which takes a login (authentication) and
-//     private networks; nothing on the phone needs them, apps go by the TUN;
+//     private networks (not loopback, which core.BuildConfig lets in);
+//     nothing on the phone needs them, apps go by the TUN;
 //   - no address skips the login: 127.0.0.1 is every app's;
 //   - the probe listener and the app's own (selfListener) take l's login;
 //     any other listener the LAN login, or it goes;

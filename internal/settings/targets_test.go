@@ -45,3 +45,32 @@ func TestTargetsOf(t *testing.T) {
 		t.Errorf("after reset: %+v", s.RouteTargets)
 	}
 }
+
+func TestGroupTestURL(t *testing.T) {
+	s := Defaults.Clone()
+	s.SetGroupTestURL("p1", "MESH", "http://10.0.0.2/")
+	s.SetGroupTestURL("p1", "Other", "http://10.0.0.3/")
+	if s.GroupTestURL("p1", "MESH") != "http://10.0.0.2/" || s.GroupTestURL("p2", "MESH") != "" {
+		t.Errorf("one provider's group: %v", s.ImportedTestURLs)
+	}
+	if err := s.Validate(); err != nil {
+		t.Error(err)
+	}
+	c := s.Clone()
+	c.SetGroupTestURL("p1", "MESH", "10.0.0.2")
+	if s.GroupTestURL("p1", "MESH") != "http://10.0.0.2/" {
+		t.Error("a clone shares the URLs")
+	}
+	if c.Validate() == nil {
+		t.Error("an address without a scheme was taken")
+	}
+	s.SetGroupTestURL("p1", "MESH", "")
+	s.SetGroupTestURL("p1", "Other", "")
+	if len(s.ImportedTestURLs) != 0 {
+		t.Errorf("after both are taken back: %v", s.ImportedTestURLs)
+	}
+	c.ResetCore()
+	if c.ImportedTestURLs != nil {
+		t.Errorf("after reset: %v", c.ImportedTestURLs)
+	}
+}

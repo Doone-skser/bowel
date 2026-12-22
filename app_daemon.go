@@ -112,6 +112,7 @@ func runDaemon([]string) error {
 
 // startHeadless is start without what needs the window or MyGo's loop.
 func (a *App) startHeadless() {
+	a.loadSkins()
 	a.upd.notify = a.emit
 	a.copyGeo()
 	go func() {

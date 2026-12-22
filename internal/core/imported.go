@@ -665,7 +665,14 @@ func withRuleTarget(line, target string) string {
 // nodes of Moho's own providers and the developer networks' outbounds; so
 // they become the same lists, of the source's own. A group that is left
 // empty falls back as the core would have made it.
-func (im *Imported) runtimeGroups() ([]any, error) {
+//
+// urls are the test URLs the user gave groups, by name. One that chooses
+// its member by the core's tests is tested on its URL too: choosing by one
+// address while its state is told by another, a group of nodes that only
+// reach a private network would find them all dead and take the first. The
+// statuses the config expects are those of its own URL, and go with it: any
+// answer will do. A select group chooses nothing, and stays as written.
+func (im *Imported) runtimeGroups(urls map[string]string) ([]any, error) {
 	own := make([]string, 0, len(im.Proxies))
 	for _, p := range im.Proxies {
 		own = append(own, nameOf(p))
@@ -678,6 +685,11 @@ func (im *Imported) runtimeGroups() ([]any, error) {
 		allProviders := on(g, "include-all") || on(g, "include-all-providers")
 		for _, k := range []string{"include-all", "include-all-proxies", "include-all-providers"} {
 			delete(out, k)
+		}
+		if u := urls[nameOf(g)]; u != "" && choosesByTests(g) {
+			delete(out, "expected-status")
+			out["url"] = u
+			expecting(out, u)
 		}
 		if allProviders {
 			out["use"] = providers
@@ -711,6 +723,12 @@ func (im *Imported) runtimeGroups() ([]any, error) {
 		groups = append(groups, out)
 	}
 	return groups, nil
+}
+
+// choosesByTests says whether the core chooses among group g's members by
+// how they do on its test URL.
+func choosesByTests(g map[string]any) bool {
+	return slices.Contains([]string{"url-test", "fallback", "load-balance"}, GroupKind(g))
 }
 
 func matchesAny(filters []*regexp2.Regexp, name string) bool {

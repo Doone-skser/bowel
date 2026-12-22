@@ -132,6 +132,9 @@ type Input struct {
 	// provider's own nodes, groups and rules. UserRules and RuleSets, which
 	// name route groups it doesn't have, are left out with the rest.
 	Imported *Imported
+	// GroupURLs are what groups of Imported or Below are tested against in
+	// place of what their config says, by name: the user's choice.
+	GroupURLs map[string]string
 	// Below, when set, is a provider's own routing used under Routes: what
 	// none of their rules matches goes by its rules, in rule mode, and the
 	// default route stands for where those send the rest (routes.Plan.Below).
@@ -208,6 +211,25 @@ func withTarget(rule, target string) string {
 	return rule + "," + target
 }
 
+// lanAllowed is nets as the core is given them (lan-allowed-ips): with this
+// computer always among them. The core asks every connection to a listener
+// without users of its own, those on 127.0.0.1 included, so networks that
+// name only the LAN's would shut out the system proxy, Bowel's own probes
+// and the extra ports.
+func lanAllowed(nets []string) []string {
+	out := slices.Clone(nets)
+	for _, own := range []string{"127.0.0.0/8", "::1/128"} {
+		p := netip.MustParsePrefix(own)
+		if !slices.ContainsFunc(nets, func(n string) bool {
+			q, err := netip.ParsePrefix(n)
+			return err == nil && q.Bits() <= p.Bits() && q.Contains(p.Addr())
+		}) {
+			out = append(out, own)
+		}
+	}
+	return out
+}
+
 // BuildConfig writes the mihomo config: one file proxy-provider per enabled
 // provider, a selector per route with the groups it can point at (an
 // automatic url-test one, and a fallback one if it has an order), every
@@ -273,7 +295,7 @@ func BuildConfig(in Input) ([]byte, error) {
 		cfg["socks-port"] = o.SocksPort
 	}
 	if in.AllowLan {
-		cfg["lan-allowed-ips"] = o.LanAllowedIPs
+		cfg["lan-allowed-ips"] = lanAllowed(o.LanAllowedIPs)
 	}
 	if len(o.Authentication) > 0 {
 		cfg["authentication"] = o.Authentication
@@ -434,7 +456,7 @@ func BuildConfig(in Input) ([]byte, error) {
 	var rules []string
 	var err error
 	if im := in.Imported; im != nil {
-		if groups, err = im.runtimeGroups(); err != nil {
+		if groups, err = im.runtimeGroups(in.GroupURLs); err != nil {
 			return nil, err
 		}
 		rules = importedRules(in.Mode, dev, im.Rules, stunLines(in, o))
@@ -571,6 +593,11 @@ func BuildConfig(in Input) ([]byte, error) {
 		}
 		if in.Gateway && gatewayFakeIPOnly {
 			tun["route-address"] = []string{fakeIPPrefix(o.FakeIPRange)}
+			if o.FakeIPRangeV6 != "" && ipv6 {
+				if p, err := netip.ParsePrefix(o.FakeIPRangeV6); err == nil {
+					tun["route-address"] = append(tun["route-address"].([]string), p.Masked().String())
+				}
+			}
 		}
 		cfg["tun"] = tun
 	}
@@ -596,6 +623,11 @@ func BuildConfig(in Input) ([]byte, error) {
 		}
 		if o.DNSMode == "fake-ip" {
 			dns["fake-ip-range"] = o.FakeIPRange
+			if o.FakeIPRangeV6 != "" && ipv6 {
+				// mihomo reads fake-ip-range6, not fake-ip-range-v6 as #683
+				// has it. Without IPv6 it would drop the range itself.
+				dns["fake-ip-range6"] = o.FakeIPRangeV6
+			}
 			filter := o.FakeIPFilter
 			if blocksSTUN(in, o) && !in.Gateway {
 				filter = withoutSTUNFilter(filter)
@@ -797,7 +829,7 @@ func templateRouting(in Input, o Options, dev devnet.Overlay, cfg map[string]any
 	if in.Below != nil {
 		// The default route's own group stays, holding where the config
 		// sends the rest: rules, groups and global mode lead to it.
-		own, err := in.Below.runtimeGroups()
+		own, err := in.Below.runtimeGroups(in.GroupURLs)
 		if err != nil {
 			return nil, nil, err
 		}

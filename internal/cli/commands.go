@@ -150,8 +150,9 @@ func tree() *Command {
 				Examples: []string{"claude mcp add --scope user bowel -- bowel mcp", "bowel mcp token", "docker exec bowel bowel mcp token -q"}, Run: local("mcp")},
 			{Name: "devtools", Raw: true, Args: "off", Short: words{"撤销 Bowel 写进开发者工具的配置", "Undo what Bowel wrote into developer tools"},
 				Examples: []string{"bowel devtools off"}, Run: local("devtools")},
-			{Name: "skin", Raw: true, Args: "<check|render|new> …", Short: words{"写皮肤包用：检查、渲染成图片、从内置皮肤新建", "For writing skin packs: check one, render it to an image, start one from a built-in skin"},
-				Examples: []string{"bowel skin check ./aurora", "bowel skin render ./aurora --appearance dark -o aurora.png", "bowel skin new frost --from paper"}, Run: local("skin")},
+			{Name: "skin", Raw: true, Args: "<list|use|back|remove|guide|new|check|render|export|submit> …",
+				Short:    words{"皮肤：列出、换上、换回上一款、删除，以及自己写一款并提交到皮肤库", "Skins: list them, put one on, go back to the last one, remove one; write your own and submit it to the gallery"},
+				Examples: []string{"bowel skin list", "bowel skin use sakura", "bowel skin guide", "bowel skin new frost --from paper", "bowel skin render ./frost --surface app --appearance dark -o frost.png", "bowel skin use ./frost", "bowel skin back", "bowel skin submit frost"}, Run: runSkin},
 			{Name: "pack", Short: words{"写服务包和分组包用", "For writing service packs and group packs"}, Sub: []*Command{
 				{Name: "check", Args: "<file>", Min: 1, Max: 1, Short: words{"检查一个包文件：格式、上限、规则写法", "Check a pack file: its format, limits and how its rules are written"},
 					Flags:    []Flag{{Name: "gallery", Kind: "bool", Help: words{"按图库的要求检查：要有 id 和版本，不收整国的规则库和过短的关键词", "Check as the gallery does: an id and a version are needed, whole countries and short keywords refused"}}},

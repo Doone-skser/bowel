@@ -551,8 +551,11 @@ type GroupView struct {
 	// Exit is the node at the end of the chain (a NodeView name), "" for none.
 	Exit string `json:"exit,omitempty"`
 	// Selectable: the user chooses its member. In the other kinds the core does.
-	Selectable bool         `json:"selectable"`
-	Members    []MemberView `json:"members"`
+	Selectable bool `json:"selectable"`
+	// TestURL is what the user has it tested against, "" for what it is
+	// tested against by itself. The members' delays are then on it.
+	TestURL string       `json:"testUrl,omitempty"`
+	Members []MemberView `json:"members"`
 }
 
 // MemberView is what a group can point at: a node, a group or a built-in.

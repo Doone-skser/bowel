@@ -102,6 +102,7 @@ func (a *App) keepMeasured() {
 	if u := a.uiRef(); u != nil && u.panel.win.Load() != nil {
 		want.tests, want.pings = append(want.tests, panel.tests...), append(want.pings, panel.pings...)
 	}
+	want.tests = a.ownTests(s, px, want.tests)
 	age := time.Duration(s.URLTestInterval) * time.Second
 	a.tests.Want(age, want.tests, func(t speed.Target) time.Time { return speed.Tested(px[t.Node], t.URL) })
 	a.pinger.Want(age, want.pings, func(n string) time.Time { return pings[n].at })
@@ -122,21 +123,33 @@ func (a *App) testTarget(t speed.Target) bool {
 			timeout = mainTimeout
 		}
 	}
-	a.mu.Lock()
-	home := a.nodeHome[t.Node]
-	a.mu.Unlock()
+	for _, u := range s.ImportedTestURLs[routingSource(s)] {
+		if u == t.URL {
+			timeout = mainTimeout
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout+time.Second)
 	defer cancel()
 	// A failure is the node's result too: the core has it as a delay of 0.
-	if home != "" {
-		_, _ = c.NodeDelay(ctx, home, t.Node, t.URL, routes.Expected(t.URL), timeout)
-	} else {
-		_, _ = c.ProxyDelay(ctx, t.Node, t.URL, routes.Expected(t.URL), timeout) // a config's own proxy or group
-	}
+	_ = a.request(ctx, c, t, timeout)
 	a.mu.Lock()
 	a.nodesAt = time.Time{} // the result is in the providers' lists
 	a.mu.Unlock()
 	return true
+}
+
+// request asks for t.URL through t.Node, and is nil when an answer came.
+func (a *App) request(ctx context.Context, c *mihomo.Client, t speed.Target, timeout time.Duration) error {
+	a.mu.Lock()
+	home := a.nodeHome[t.Node]
+	a.mu.Unlock()
+	var err error
+	if home != "" {
+		_, err = c.NodeDelay(ctx, home, t.Node, t.URL, routes.Expected(t.URL), timeout)
+	} else {
+		_, err = c.ProxyDelay(ctx, t.Node, t.URL, routes.Expected(t.URL), timeout) // a config's own proxy or group
+	}
+	return err
 }
 
 // readTests shows the results when the last test asked for is over.

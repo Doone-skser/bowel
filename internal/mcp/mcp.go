@@ -365,12 +365,36 @@ func run(ctx context.Context, t Tool, sess *Session, args json.RawMessage) (out 
 	return t.Run(ctx, sess, args)
 }
 
+// Pictures is a tool's output with images after it: Value is returned as
+// any output is, then each image as an image of its own.
+type Pictures struct {
+	Value  any
+	Images []Image
+}
+
+// Image is an image a tool returns.
+type Image struct {
+	MIME string
+	Data []byte
+}
+
 func text(s string) map[string]any { return map[string]any{"type": "text", "text": s} }
 
-// Result is a tool's output as MCP returns it: a string as text; anything
+// Result is a tool's output as MCP returns it: a string as text; Pictures as
+// its value and its images; anything
 // else as indented JSON, and, when it is an object, as structured content
 // too.
 func Result(out any) map[string]any {
+	if p, ok := out.(Pictures); ok {
+		res := Result(p.Value)
+		content := res["content"].([]any)
+		for _, img := range p.Images {
+			// JSON writes bytes as base64, as MCP has them.
+			content = append(content, map[string]any{"type": "image", "mimeType": img.MIME, "data": img.Data})
+		}
+		res["content"] = content
+		return res
+	}
 	if s, ok := out.(string); ok {
 		return map[string]any{"content": []any{text(s)}}
 	}

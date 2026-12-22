@@ -44,7 +44,7 @@
 ### 特意不放进目录的
 
 - **`.dev`、`.app`**：是真实的公共顶级域。
-- **`tailscale.com`**：Tailscale 自己的 socket 绑物理网卡，不经过 Bowel。浏览器打开登录页时，有的网络必须走代理才稳，强制直连会变差。
+- **`tailscale.com`**：Tailscale 自己的 socket 绑物理网卡，不经过 Bowel。浏览器打开登录页时，有的网络必须走代理才稳，强制直连会变差。只有控制服务器 `controlplane.tailscale.com` 进 fake-ip 过滤：`tailscaled` 用系统 DNS 解析它，再从物理网卡连，拿到假 IP 就注册不上（#702）。它的分流不变，照用户的规则走。
 - **按进程分流**：开发网络的规则要对所有程序一样，而且网关设备的进程认不出来，所以全部按地址和域名判断。
 
 ## 4. Tailscale 全覆盖

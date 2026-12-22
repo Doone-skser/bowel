@@ -239,6 +239,32 @@ func TestCompileCatalogAlone(t *testing.T) {
 	}
 }
 
+// Tailscale's daemon leaves by the physical interface but asks the system's
+// DNS, which TUN answers: a fake address of its control server's leads
+// nowhere there (#702). Only the address is real; how the name is routed is
+// left to the user's rules. Not logged in yet, Tailscale has no interface to
+// detect, so it can't depend on that.
+func TestTailscaleControlServerIsReal(t *testing.T) {
+	const control = "controlplane.tailscale.com"
+	for name, env := range map[string]Env{"nothing detected": {}, "running": runningEnv()} {
+		o := Compile(Options{}, env)
+		if !slices.Contains(o.FakeIPFilter, control) {
+			t.Errorf("%s: %s gets a fake address: %v", name, control, o.FakeIPFilter)
+		}
+		if r, ok := o.Match(control); ok {
+			t.Errorf("%s: %s is routed by %+v", name, control, r)
+		}
+		for _, l := range [][]string{o.Bypass, o.NoProxy} {
+			if slices.ContainsFunc(l, func(s string) bool { return strings.Contains(s, "tailscale.com") }) {
+				t.Errorf("%s: %s bypasses the proxy: %v", name, control, l)
+			}
+		}
+	}
+	if o := Compile(Options{Disabled: []string{Mesh}}, Env{}); slices.Contains(o.FakeIPFilter, control) {
+		t.Errorf("mesh networks are off: %v", o.FakeIPFilter)
+	}
+}
+
 func TestCompileTailscale(t *testing.T) {
 	o := Compile(Options{}, runningEnv())
 	if !slices.Contains(o.Outbounds, Outbound{Name: TailscaleOutbound, Iface: "utun4"}) || !slices.Contains(o.Outbounds, Outbound{Name: "VPN-utun5", Iface: "utun5"}) {

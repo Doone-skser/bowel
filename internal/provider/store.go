@@ -138,7 +138,7 @@ func Open(dir string) (*Store, error) {
 
 func (s *Store) index() string { return filepath.Join(s.dir, "index.json") }
 
-const DefaultUserAgent = "clash.meta/v1.19.34"
+const DefaultUserAgent = "clash.meta/v1.19.35"
 
 // SetUserAgent changes the User-Agent used by future subscription downloads.
 func (s *Store) SetUserAgent(userAgent string) {

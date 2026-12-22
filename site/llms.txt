@@ -73,6 +73,19 @@ bowel route move Work --at 1                      # or --before / --after <group
 
 `default`, `direct` and `reject` can't be renamed or deleted, and `direct` and `reject` have no strategy. When `bowel routes --json` has `imported`, a provider's own config routes the traffic: these commands refuse, and `bowel routing bowel` goes back to Bowel's own groups. Ask the user before switching routing: it changes where everything goes.
 
+## Skins: change how Bowel looks
+
+An installed Bowel newer than 0.5.10 is enough: a skin is one JSON file, with no source code and no build. (An older one answers `unknown command "guide"`; ask the user to update.)
+
+```bash
+bowel skin guide                                  # how to write one; read it first
+bowel skin new my-skin --from paper               # or --from any id in `bowel skin list`
+bowel skin render my-skin --surface app --appearance dark -o dark.png   # look at it, and show the user
+bowel skin use ./my-skin                          # put it on; `bowel skin back` undoes it
+```
+
+Over MCP: `get_skin_guide`, `read_skin`, `preview_skin`, `use_skin`. `bowel skin submit my-skin` offers it to the public gallery: only when the user asks, and Bowel asks them again.
+
 ## Using Bowel
 
 The same pages are on the website, at https://bowel.dev/en/docs/ (Chinese: https://bowel.dev/docs/).

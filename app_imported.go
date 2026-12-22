@@ -24,6 +24,7 @@ import (
 	"github.com/oboo/moho/internal/provider"
 	"github.com/oboo/moho/internal/routes"
 	"github.com/oboo/moho/internal/settings"
+	"github.com/oboo/moho/internal/speed"
 )
 
 // importedCache is guarded by routesMu. Reading a config is not for every
@@ -198,6 +199,7 @@ func (a *App) importedView(s settings.Settings, im *core.Imported, px map[string
 	if v.DNSFill = im.DNS.Apply(&opts); len(v.DNSFill) > 0 {
 		v.DNSSkipped = im.DNS.Skipped
 	}
+	stale, now := speed.StaleAfter(s.HealthInterval, s.URLTestInterval), time.Now()
 	groups := map[string]bool{}
 	for _, g := range im.Groups {
 		groups[core.GroupName(g)] = true
@@ -205,7 +207,7 @@ func (a *App) importedView(s settings.Settings, im *core.Imported, px map[string
 	for _, g := range im.Groups {
 		name := core.GroupName(g)
 		p := px[name]
-		gv := GroupView{Name: name, Kind: core.GroupKind(g), Route: byName[name], Rules: im.RulesTo(name), Now: p.Now, Selectable: core.GroupKind(g) == "select", Members: []MemberView{}}
+		gv := GroupView{Name: name, Kind: core.GroupKind(g), Route: byName[name], Rules: im.RulesTo(name), Now: p.Now, Selectable: core.GroupKind(g) == "select", TestURL: s.GroupTestURL(id, name), Members: []MemberView{}}
 		leaf := p.Now
 		for i := 0; i < 16 && px[leaf].Now != ""; i++ {
 			leaf = px[leaf].Now
@@ -218,7 +220,11 @@ func (a *App) importedView(s settings.Settings, im *core.Imported, px map[string
 			if !mv.Group {
 				mv.Node = a.listedNode(m, provNodes)
 			}
-			if h := px[m].Results(); len(h) > 0 {
+			if gv.TestURL != "" {
+				if h, ok := a.refused.Last(m, gv.TestURL, px[m].ResultsOf(gv.TestURL), stale, now); ok {
+					mv.Tested, mv.Delay = true, h.Delay
+				}
+			} else if h := px[m].Results(); len(h) > 0 {
 				mv.Tested, mv.Delay = true, h[len(h)-1].Delay
 			}
 			gv.Members = append(gv.Members, mv)
@@ -445,7 +451,11 @@ func mcpImported(v *ImportedView) map[string]any {
 		for _, m := range g.Members {
 			members = append(members, m.Name)
 		}
-		groups = append(groups, map[string]any{"name": g.Name, "kind": g.Kind, "now": g.Now, "exit": display(g.Exit), "selectable": g.Selectable, "rules": g.Rules, "members": members})
+		group := map[string]any{"name": g.Name, "kind": g.Kind, "now": g.Now, "exit": display(g.Exit), "selectable": g.Selectable, "rules": g.Rules, "members": members}
+		if g.TestURL != "" {
+			group["testUrl"] = hideInLinks(g.TestURL)
+		}
+		groups = append(groups, group)
 	}
 	unused := v.Unused
 	if unused == nil {

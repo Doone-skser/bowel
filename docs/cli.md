@@ -45,15 +45,31 @@ bowel route restore media                         # bring back a deleted built-i
 
 Fastest applies the region, Provider, and node filters together. Use `--except` to exclude listed Providers. Use `--nodes` to specify individual nodes, add `--except-nodes` to exclude them, or use `--only-nodes` to switch back to including them. `--nodes all` clears the node filter. Lists take commas or a JSON list (`'["a, b","c"]'`) for names with commas. A new main test site is first tried through the node the group uses, and refused if it fails there. Other, Direct and Block always exist and keep their names, and Other stays last; Direct and Block never use a node, so they have no strategy or test sites. `bowel route restore` brings back AI, Streaming or Dev after a delete: its id, name and place, and its built-in services with your rules in them. Rules that were in its My rules stay in the group they went to.
 
-While a Provider's own config routes the traffic, the groups are that config's: these commands refuse, `bowel route use` still picks a member of one of its select groups, and `bowel routing bowel` goes back to Bowel's own groups, which are kept meanwhile. `bowel routing <provider>` uses that config's routing; with `--merge` your rules come first and its rules take the rest, and the group commands keep working. `bowel routing` says which is in use.
+While a Provider's own config routes the traffic, the groups are that config's: these commands refuse, except that `bowel route use` picks a member of one of its select groups and `bowel route sites <group> <url>` gives one group a test URL of its own (`--reset` takes it back; see [a test URL for one imported group](guide/providers.md#a-test-url-for-one-group)), and `bowel routing bowel` goes back to Bowel's own groups, which are kept meanwhile. `bowel routing <provider>` uses that config's routing; with `--merge` your rules come first and its rules take the rest, and the group commands keep working. `bowel routing` says which is in use.
 
-In `bowel tui`, on a route's row of the overview, `s` sets its strategy (a fixed node opens the node list first: the strategy changes with the node chosen there, and Esc leaves it as it was), `J` and `K` move it down and up, `e` edits its test sites, `Q` turns Block QUIC on or off, `R` renames and `d` deletes it, `n` makes a new group and `u` restores a deleted one; in its node list, `o` puts a node in the backup order or takes it out. Agents have the same as MCP tools (`list_route_groups`, `create_route_group`, `move_route_group`, `set_route_strategy`, `set_route_sites`, `rename_route_group`, `delete_route_group`, `restore_route_group`, `set_routing_source`), under the same policy as their other changes.
+In `bowel tui`, on a route's row of the overview, `s` sets its strategy (a fixed node opens the node list first: the strategy changes with the node chosen there, and Esc leaves it as it was), `J` and `K` move it down and up, `e` edits its test sites (or an imported group's test URL), `Q` turns Block QUIC on or off, `R` renames and `d` deletes it, `n` makes a new group and `u` restores a deleted one; in its node list, `o` puts a node in the backup order or takes it out. Agents have the same as MCP tools (`list_route_groups`, `create_route_group`, `move_route_group`, `set_route_strategy`, `set_route_sites`, `rename_route_group`, `delete_route_group`, `restore_route_group`, `set_routing_source`), under the same policy as their other changes.
 
 ## A port per route group
 
 Two programs on this computer can reach the same site by different exits when each is given a proxy port of its own: `bowel settings set extraPorts '[{"port":7901,"route":"ai"},{"port":7902,"route":"media"}]'` opens mixed ports on `127.0.0.1` whose traffic all goes to that route group (the IDs `bowel routes` lists), whatever the rules and the mode say. While an imported config's own routing is in use, `route` is the name of one of that config's groups instead, which `bowel routes` lists below the routes; a port whose group is not there stays closed. One name can be both a bowel route ID and a group of the config: such an entry is open under either routing, and its traffic goes to whichever group has that name there. Each port takes HTTP and SOCKS5, UDP included, as the main port does. With the group's exit locked (`bowel route lock ai`), everything that comes in by its port leaves by a node or is refused, never directly.
 
 A port is this computer's alone unless its entry says `"lan": true`: `bowel settings set extraPorts '[{"port":7901,"route":"ai","lan":true}]'` opens it to the LAN as the main port is, only while `allowLan` is on, to the networks of `lanAllowedIps`, and behind `authentication` when that is set (this computer needs no password). In a container (`BOWEL_CONTAINER`) every extra port is open that way, since the container's loopback is no one else's, and `BOWEL_EXTRA_PORTS` sets them from the environment: see [docker.md](docker.md#egress-for-other-containers). Extra ports are not part of an exported configuration and have no place in the window; `'[]'` closes them.
+
+## Skins
+
+| Command | What it does |
+| --- | --- |
+| `bowel skin list` | The skins Bowel has: built in, downloaded and your own |
+| `bowel skin use <id\|folder>` | Put one on. A folder's is checked and kept with your own skins |
+| `bowel skin back` | Go back to the skin before the last `use` |
+| `bowel skin remove <id>` | Delete a downloaded skin, or one of your own |
+| `bowel skin guide [schema]` | How to write one, for people and agents |
+| `bowel skin new <id> --from <id>` | Start one from a skin Bowel has |
+| `bowel skin check <folder>`, `render <folder> … -o out.png` | Check it, and draw it without putting it on |
+| `bowel skin export <id>` | Copy a skin's files out |
+| `bowel skin submit <id\|folder>` | Open a pull request to the [gallery](https://bowel.dev/skins/) with your GitHub CLI. It always asks you first |
+
+`list`, `use`, `back` and `remove` work on the running Bowel; the others need none, and none of them needs the source code. [Writing a skin](../skins/AGENTS.md).
 
 ## In scripts
 

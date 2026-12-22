@@ -123,17 +123,18 @@ func phoneNodeHead(p *pal, cols phoneNodeCols, tail float32, lead func()) ui.Ele
 
 // phoneNode is a node as the rows show it.
 type phoneNode struct {
-	n    NodeView
-	cols phoneNodeCols
-	flag bool
-	off  bool               // taken out of use
-	why  string             // in place of the second line's words: why it can't be used
-	on   bool               // in use now
-	used func() bool        // or whether it is, followed
-	from string             // the source it is from, "" when that goes without saying
-	name func(e ui.Element) // what else the name does
-	test bool               // a test runs
-	down bool               // a download test runs
+	n     NodeView
+	cols  phoneNodeCols
+	flag  bool
+	off   bool               // taken out of use
+	why   string             // in place of the second line's words: why it can't be used
+	on    bool               // in use now
+	used  func() bool        // or whether it is, followed
+	from  string             // the source it is from, "" when that goes without saying
+	name  func(e ui.Element) // what else the name does
+	words bool               // no test, and no UDP, are said in words (pickRow)
+	test  bool               // a test runs
+	down  bool               // a download test runs
 }
 
 // phoneNodeCells are a row's two lines. The numbers are named for a screen
@@ -190,6 +191,9 @@ func phoneNodeCells(p *pal, it phoneNode) {
 					failedDelay(p, n, phoneNodeSmall).Label(phoneViaWord() + " " + via)
 				})
 				return
+			case it.words && !n.Tested:
+				number(untestedWord(), phoneNodeSmall, 400, p.mute).Label(phoneViaWord() + " " + untestedWord())
+				return
 			}
 			number(via, phoneNodeBig, 600, col).Label(phoneViaWord() + " " + via)
 		})
@@ -205,6 +209,13 @@ func phoneNodeCells(p *pal, it phoneNode) {
 			case n.MissingDialer != "":
 				soft(fmt.Sprintf(i18n.T("经 %s", "via %s"), n.MissingDialer), p.signal, 0)
 				rest = placeName(n) + "\u2002" + rest
+			case it.words: // whose it is comes first: the list has every provider's
+				rest = it.from + "\u2002" + protoShort(n.Type)
+				if !n.UDP { // which is said beside it, and leaves room for no more
+					rest = it.from
+				} else if n.Where.Place != nil && !strings.Contains(n.Display, placeName(n)) {
+					rest += "\u2002" + placeName(n)
+				}
 			default:
 				soft(placeName(n), p.ink2, 0)
 				// Measured is as it should be, and goes without saying; a
@@ -216,7 +227,13 @@ func phoneNodeCells(p *pal, it phoneNode) {
 			if cols.slim && !bare {
 				rest = ""
 			}
+			if it.words && cols.slim && !bare {
+				rest = it.from
+			}
 			soft(rest, p.mute, 1)
+			if it.words && !n.UDP && !bare {
+				soft(noUDPWord(), p.warn, 0).Style(style.NoShrink(true))
+			}
 			if cols.hist {
 				phoneHistory(p, n.History, it.test)
 			}
@@ -291,9 +308,14 @@ func (u *UI) phoneUsedBy(node string) string {
 // lines.
 func (u *UI) phonePickRows(p *pal, list *ui.Memo[pickList]) func() []pickRow {
 	c := ui.Current()
+	return phonePickRowsIn(p, list, func() float32 { return c.Size().Get().Width })
+}
+
+// phonePickRowsIn is phonePickRows in a list width wide.
+func phonePickRowsIn(p *pal, list *ui.Memo[pickList], width func() float32) func() []pickRow {
 	rows := ui.NewMemoFunc(func() []pickRow {
 		out := slices.Clone(list.Get().rows)
-		w := c.Size().Get().Width
+		w := width()
 		var cols phoneNodeCols
 		for i := range out {
 			switch it := &out[i]; it.kind {
@@ -417,12 +439,20 @@ func (u *UI) phonePickSorts(p *pal, sheet string, list *ui.Memo[pickList]) {
 // phonePickHead is the picker's head on a phone: the order the nodes are
 // in, pressed to choose another, and the numbers' names.
 func (u *UI) phonePickHead(p *pal, sheet string, it pickRow) {
-	by := phonePickSortWord(it.sortBy)
 	open := phoneSheetOpen(sheet)
+	phonePickHeadOn(p, it, func(b ui.Element) { b.OnClick(func() { open.Set(true) }) })
+}
+
+// phonePickHeadOn is phonePickHead, what the order's button opens set by
+// opens.
+func phonePickHeadOn(p *pal, it pickRow, opens func(b ui.Element)) ui.Element {
+	by := phonePickSortWord(it.sortBy)
 	// The detail's sheet behind it hides the rows it pins over.
-	phoneNodeHead(p, it.cols, max(0, phonePickTail(it)-nodeGap), func() {
-		ui.ButtonBase().Key("sort").Style(style.Direction(style.Horizontal), style.MinHeight(phoneTap), style.MinWidth(phoneTap), style.Shrink(1), style.Gap(4), style.Align(style.Center), style.Justify(style.Start)).
-			Label(i18n.T("排序", "Sort") + ", " + by).OnClick(func() { open.Set(true) }).Children(func() {
+	return phoneNodeHead(p, it.cols, max(0, phonePickTail(it)-nodeGap), func() {
+		b := ui.ButtonBase().Key("sort").Style(style.Direction(style.Horizontal), style.MinHeight(phoneTap), style.MinWidth(phoneTap), style.Shrink(1), style.Gap(4), style.Align(style.Center), style.Justify(style.Start)).
+			Label(i18n.T("排序", "Sort") + ", " + by)
+		opens(b)
+		b.Children(func() {
 			if it.cols.slim {
 				sortMark(it.sortBy == "name" || it.sortBy == "source", p.ink)
 			} else {
@@ -437,7 +467,7 @@ func (u *UI) phonePickHead(p *pal, sheet string, it pickRow) {
 // phonePickCells are a node's lines in the picker on a phone, and while a
 // range is picked its tick.
 func phonePickCells(p *pal, it pickRow) {
-	cell := phoneNode{n: it.n, cols: it.cols, flag: true, from: it.from, test: it.testing, down: it.downloading,
+	cell := phoneNode{n: it.n, cols: it.cols, flag: true, from: it.from, words: it.words, test: it.testing, down: it.downloading,
 		on: it.on,
 		name: func(e ui.Element) {
 			if it.picked && it.except {

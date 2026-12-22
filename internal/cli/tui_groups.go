@@ -48,6 +48,25 @@ func (t *tui) groupOf(r route) (groupView, bool) {
 	return g, ok
 }
 
+// editTestURL asks for the test URL of route r where it is a group of an
+// imported config, and says whether it is one.
+func (t *tui) editTestURL(r route) bool {
+	var out groupsAnswer
+	if _, err := t.c.get("list_route_groups", map[string]any{"route": r.ID}, &out); err != nil || out.Group == "" {
+		return false
+	}
+	t.input = &prompt{label: i18n.T("测速地址（reset 恢复默认）", "Test URL (reset for the default)"), buf: []rune(out.testURL()), submit: func(s string) {
+		args := map[string]any{"route": r.ID}
+		if s = strings.TrimSpace(s); strings.EqualFold(s, "reset") {
+			args["reset"] = true
+		} else {
+			args["sites"] = []string{s}
+		}
+		t.call(i18n.T("正在试这个地址…", "Trying the address…"), fmt.Sprintf(i18n.T("%s 的测速地址已更新", "%s's test URL is set"), r.Name), "set_route_sites", args)
+	}}
+	return true
+}
+
 // groupKey takes a key of the overview's that is about route groups.
 func (t *tui) groupKey(k rune) {
 	applying := i18n.T("正在应用…", "Applying…")
@@ -91,6 +110,9 @@ func (t *tui) groupKey(k rune) {
 			return err
 		})
 	case 'e':
+		if t.editTestURL(r) {
+			return
+		}
 		g, ok := t.groupOf(r)
 		if !ok {
 			return

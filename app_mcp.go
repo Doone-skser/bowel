@@ -265,26 +265,33 @@ func (a *App) relocateAfterChange() {
 
 // change is an approved action: it asks, runs do, and notes the outcome.
 func (a *App) change(ctx context.Context, s *mcp.Session, what words, detail string, do func() error) error {
-	if err := a.approve(ctx, s, what, detail); err != nil {
-		return err
-	}
-	err := do()
-	if err == nil {
+	ran, err := a.changeOnly(ctx, s, what, detail, do)
+	if ran && err == nil {
 		// The change may have moved a route onto a node whose place is only
 		// what its name says. Picking a node by hand measures it; a change
 		// made here, or a group that moved on its own, went without, and the
 		// map kept the name's guess.
 		go a.relocateAfterChange()
 	}
+	return err
+}
+
+// changeOnly is change without looking at the nodes again, for one that
+// can't move a route (a skin). ran says whether do was run.
+func (a *App) changeOnly(ctx context.Context, s *mcp.Session, what words, detail string, do func() error) (ran bool, err error) {
+	if err := a.approve(ctx, s, what, detail); err != nil {
+		return false, err
+	}
+	err = do()
 	if isLocal(s) { // the list is of what agents asked for
-		return err
+		return true, err
 	}
 	ch := agentChange{At: time.Now(), Client: s.Name(), What: what, Outcome: "applied"}
 	if err != nil {
 		ch.Outcome, ch.Error = "failed", err.Error()
 	}
 	a.noteAgentChange(ch)
-	return err
+	return true, err
 }
 
 // changeSettings is a change of the saved settings by edit: it is checked,
@@ -1433,6 +1440,7 @@ func (a *App) mcpServer() *mcp.Server {
 	srv.Tools = append(srv.Tools, a.providerTools()...) // app_mcp_providers.go
 	srv.Instructions += "\n\n" + gatewayInstructions
 	srv.Tools = append(srv.Tools, a.routeGroupTools()...) // app_mcp_groups.go
+	srv.Tools = append(srv.Tools, a.skinTools()...)       // app_mcp_skins.go
 	return srv
 }
 
@@ -1645,7 +1653,9 @@ Read freely: get_status first, then get_settings, list_routes, list_rules, expla
 
 Changes (set_mode, set_takeover, retake_system_proxy, select_node, lock_route, add_rule, remove_rule, whitelist_add/remove, update_settings, update_providers, flush_dns) follow the user's policy: by default Bowel asks the user in a dialog, which may take a while; they may also be always allowed or always refused. A refusal is the user's decision: don't retry it, tell the user. Prefer the narrowest change: to send a site somewhere, add_rule; to let a site skip the proxy, whitelist_add to direct.
 
-Route groups are set up here as in the window: list_route_groups reads them with their strategies and test sites; create_route_group, rename_route_group, move_route_group, delete_route_group, set_route_strategy, set_route_sites and set_routing_source (Bowel's routing or an imported config's) are changes as above. A new group takes traffic once add_rule sends some to it, in its place in the list: groups are tried from the top.`
+Route groups are set up here as in the window: list_route_groups reads them with their strategies and test sites; create_route_group, rename_route_group, move_route_group, delete_route_group, set_route_strategy, set_route_sites and set_routing_source (Bowel's routing or an imported config's) are changes as above. A new group takes traffic once add_rule sends some to it, in its place in the list: groups are tried from the top.
+
+Bowel's look is a skin, a small data file you can write: get_skin_guide says how, read_skin gives an existing one to start from, preview_skin draws yours without changing anything, and use_skin keeps it and puts it on (a change as above; previous goes back). No source code is needed. Look at the preview before you put a skin on.`
 
 var mcpStop context.CancelFunc
 

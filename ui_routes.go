@@ -45,6 +45,10 @@ type routesUI struct {
 	// fillDNS: the imported config's page is asking before it copies the
 	// config's DNS into the settings.
 	fillDNS *ui.Signal[bool]
+	// The dialog of an imported group's test URL: open, whose, what is
+	// typed and what was wrong with it (ui_imported_url.go).
+	urlOpen               *ui.Signal[bool]
+	urlOf, urlNew, urlErr *ui.Signal[string]
 
 	// The group's name as typed, and whose it is; focusName has its field
 	// take the focus as it is made, a group just made.
@@ -108,7 +112,7 @@ func newRoutesUI(u *UI) routesUI {
 		drafts:     ui.NewSignalFunc(map[string]*policyDraft(nil), nil),
 		orderFocus: str(),
 		group:      str(), svc: str(), test: str(),
-		phoneSort: no(), fillDNS: no(),
+		phoneSort: no(), fillDNS: no(), urlOpen: no(), urlOf: ui.NewSignal(""), urlNew: ui.NewSignal(""), urlErr: ui.NewSignal(""),
 		name: str(), nameOf: str(), nameErr: str(),
 		sname: str(), snameOf: str(), snameErr: str(),
 		rule: str(), kind: str(), ruleErr: str(),

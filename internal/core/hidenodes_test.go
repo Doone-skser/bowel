@@ -87,7 +87,7 @@ rules:
 			t.Errorf("%s = %v", nameOf(g), g["proxies"])
 		}
 	}
-	groups, err := out.runtimeGroups()
+	groups, err := out.runtimeGroups(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

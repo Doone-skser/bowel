@@ -1,20 +1,33 @@
 # Writing a Bowel skin (for agents)
 
-A skin is a folder, `skins/<id>/`, holding one `skin.json` and the images it names. It is data, not code: the desktop and phone apps draw it with a small, fixed vocabulary of shapes. `docs/skin-format.md` is the contract, and `skins/schema.json` describes every field (read the `description`s; they are written for you). `skins/christmas/skin.json` uses nearly every feature; `skins/paper/skin.json` is the smallest real pack.
+A skin is a folder, `<id>/`, holding one `skin.json` and the images it names. It is data, not code: the desktop and phone apps draw it with a small, fixed vocabulary of shapes. You need an installed Bowel and nothing else: no source code, no build.
 
-Merged into `main`, a pack is published to the gallery at bowel.dev/skins/ and can be downloaded in the app. Nothing else needs to change.
+`bowel skin guide` prints this page and `bowel skin guide schema` the JSON Schema of `skin.json`, which describes every field (read the `description`s; they are written for you). The full contract is [`docs/skin-format.md`](https://github.com/21stware/bowel/blob/main/docs/skin-format.md).
+
+`bowel` below is the app's own program. When it isn't on the `PATH`: `/Applications/bowel.app/Contents/MacOS/bowel` on macOS, `/opt/bowel/bowel` from a Linux package, the installed `bowel.exe` on Windows.
 
 ## The loop
 
 ```sh
-bowel skin new my-skin --from paper          # starts skins/my-skin/ from paper
-$EDITOR skins/my-skin/skin.json
-bowel skin check skins/my-skin               # one line per problem: path.to.field: message
-bowel skin render skins/my-skin --appearance light -o /tmp/my-skin-light.png
-bowel skin render skins/my-skin --appearance dark  -o /tmp/my-skin-dark.png
+bowel skin new my-skin --from paper          # ./my-skin/, from any skin Bowel has (bowel skin list)
+$EDITOR my-skin/skin.json
+bowel skin check my-skin                     # one line per problem: path.to.field: message
+bowel skin render my-skin --surface app --appearance light -o light.png
+bowel skin render my-skin --surface app --appearance dark  -o dark.png
 ```
 
-Then **look at the PNGs** (open them as images) and repeat. `check` passing doesn't mean the skin looks right: only the render tells you whether the garland hangs where you meant, or whether the map's hills cover the routes.
+Then **look at the PNGs** (open them as images) and repeat. `check` passing doesn't mean the skin looks right: only the render tells you whether the garland hangs where you meant, or whether the map's hills cover the routes. Show them to the user before you put the skin on.
+
+```sh
+bowel skin use ./my-skin                     # puts it on in the running Bowel
+bowel skin back                              # the skin before it
+```
+
+`use` copies the pack to the user's own skins (Settings → 皮肤 → 我的皮肤), where it stays after a restart. After another edit, run it again. Bowel asks the user before an agent's change goes through, unless they set it otherwise; a refusal is theirs to make, so don't retry it.
+
+To change a skin the user already has, start from it: `new <new-id> --from <its id>`. A built-in or downloaded skin keeps its id, so yours needs another. One of the user's own can be edited in place: `bowel skin export <id>`, edit, `use` again. Keep the credit of what you build on.
+
+**Over MCP**, with no shell, the same steps are `get_skin_guide`, `list_skins`, `read_skin`, `preview_skin` (answers with the PNGs) and `use_skin`. The last two take a whole `skin.json` as `skin`, so you need no files; a skin with images needs a folder, as `path`.
 
 More of `render`:
 
@@ -23,16 +36,21 @@ More of `render`:
 - `--only <id>`: one layer or item by its `id`, to find what draws what.
 - `--time 3.2`, `--phase 5`: where `frames` layers are in time, and which twinkle step.
 
-To see it in the running app, use Settings → 皮肤 → 从文件夹载入 (Load from folder). It redraws on every save, and shows the first problem next to the pack's name.
+A person writing by hand can also use Settings → 皮肤 → 从文件夹载入 (Load from folder): it redraws on every save, shows the first problem next to the pack's name, and lasts until Bowel quits.
 
-Until `bowel skin check` lands (it comes with `internal/skinpack`), this checks the schema, the files and the size budgets, as CI does:
+## Submitting it to the gallery
+
+Only when the user asks. On their own computer a skin needs nobody's approval; the gallery at bowel.dev/skins/ is public and reviewed.
 
 ```sh
-go run ./internal/skingallery/cmd/skinindex -check
-go test ./internal/skingallery/            # every skins/*/skin.json against skins/schema.json
+bowel skin submit my-skin                    # an id of the user's own skins, or a folder
 ```
 
-## Before you open the pull request
+It checks the pack, draws both appearances, shows the user what will be published and as whom, and asks them, whatever they let agents do otherwise: in a dialog in Bowel when you run it, at the terminal when they do. Then it opens a pull request with their signed-in GitHub CLI (`gh`), forking the repository if needed; nothing is cloned. Run it again to update the open pull request. Without `gh` it says where to upload the folder by hand.
+
+In a copy of the repository, packs live in `skins/<id>/`, and a pull request is an ordinary one. There, `go run ./internal/skingallery/cmd/skinindex -check` checks every pack as CI does. `skins/christmas/skin.json` uses nearly every feature; `skins/paper/skin.json` is the smallest real pack.
+
+## Before you submit
 
 - `id` is the folder's name: `[a-z0-9-]`, 2–32 characters. It never changes once published.
 - `version` is semver. **Raise it with every change**, or installed copies never update.

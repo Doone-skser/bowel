@@ -241,6 +241,7 @@ func (u *UI) importedGroupDetail(p *pal, g GroupView) {
 		}
 		ui.Text(what).Style(s.FontSize(textMeta), s.TextColor(p.mute))
 	})
+	u.groupURLRow(p, g.Name)
 	u.groupMembers(p, g)
 }
 
@@ -312,6 +313,9 @@ func ifw(strong bool) int {
 // chosen and their delays.
 func (u *UI) groupPicker(p *pal, r RouteView) {
 	ui.ScrollView().Style(s.Grow(1), s.Basis(0), s.MinHeight(0), s.Padding(4, 16, 18, 16)).Children(func() {
+		if r.Group != "" {
+			u.groupURLRow(p, r.Group)
+		}
 		ui.DynamicOn(func() string { g, ok := u.importedGroup(r); return fmt.Sprintf("%v %+v", ok, g) }, func(string) {
 			g, ok := u.importedGroupNow(r)
 			if !ok {

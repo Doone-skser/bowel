@@ -46,6 +46,9 @@ type Env struct {
 	// Local are the commands that run in this process, by name: the main
 	// package's daemon, mcp and devtools.
 	Local map[string]func(args []string) error
+	// SubmitSkin is `bowel skin submit` (skin.go): it calls confirm before
+	// anything is published, and publishes nothing when that fails.
+	SubmitSkin func(ctx context.Context, args []string, confirm func(SkinSubmission) error) error
 	// Password asks for a password at the terminal, unechoed; nil is the
 	// terminal's own, where there is one.
 	Password func(prompt string) (string, error)

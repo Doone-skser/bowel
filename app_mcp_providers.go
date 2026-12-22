@@ -47,7 +47,7 @@ func (a *App) providerTools() []mcp.Tool {
 					if p.File != "" {
 						pv, err = a.providers.AddFile(p.File)
 					} else {
-						pv, err = a.providers.Add(ctx, a.http, p.Source)
+						pv, err = a.providers.Add(ctx, a.subClient(), p.Source)
 					}
 					if err != nil {
 						return err

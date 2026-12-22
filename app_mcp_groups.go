@@ -185,7 +185,7 @@ func (a *App) groupViews(only string) []groupView {
 			UsesNodes: routes.ChoosesExit(r.ID), Direct: r.Direct, Follow: r.Follows(), Reject: r.Reject, Locked: r.Locked, BlockQUIC: r.Policy.BlockQUIC && routes.ChoosesExit(r.ID), Services: []string{}}
 		if v.UsesNodes {
 			v.Strategy = a.strategyView(r.Policy)
-			v.Sites = shownSites(s.TargetsOf(r.ID))
+			v.Sites = shownSites(a.targetsOf(s, r))
 			_, v.SitesChanged = s.RouteTargets[r.ID]
 		}
 		for _, rv := range snap.Routes {
@@ -226,8 +226,8 @@ func (a *App) groupViews(only string) []groupView {
 // config's own are in use: it would not show.
 func (a *App) ownRouting() error {
 	if a.importedNow() != nil {
-		return errors.New(i18n.T("正在使用导入配置自带的路由组：路由组、它们的顺序、节点策略和测速站点都由那份配置决定。select 类型的组仍可选成员（bowel route use、select_node）。先改回 Bowel 自己的路由（bowel routing bowel、set_routing_source），才能管理路由组。",
-			"An imported config's own route groups are in use: the groups, their order, strategies and test sites are that config's. A select group can still be given a member (bowel route use, select_node). Switch back to Bowel's own routing first (bowel routing bowel, set_routing_source) to manage route groups."))
+		return errors.New(i18n.T("正在使用导入配置自带的路由组：路由组、它们的顺序和节点策略都由那份配置决定。select 类型的组仍可选成员（bowel route use、select_node），每个组可以单独设置测速地址（bowel route sites、set_route_sites）。先改回 Bowel 自己的路由（bowel routing bowel、set_routing_source），才能管理路由组。",
+			"An imported config's own route groups are in use: the groups, their order and strategies are that config's. A select group can still be given a member (bowel route use, select_node), and each group a test URL of its own (bowel route sites, set_route_sites). Switch back to Bowel's own routing first (bowel routing bowel, set_routing_source) to manage route groups."))
 	}
 	return nil
 }
@@ -702,7 +702,7 @@ func (a *App) routeGroupTools() []mcp.Tool {
 	return []mcp.Tool{
 		{
 			Name: "list_route_groups", Title: "Route groups and their strategies", ReadOnly: true,
-			Description: "Every route group as it is set up, in the order rules apply: the first group with a rule that matches takes a connection, and default, which takes what no group's rules match, is last. For each: id, name and position; builtin (shipped with Bowel) or the user's; fixed groups (default, direct, reject) always exist and keep their names. Its strategy: mode auto (the fastest node of a range of regions, providers and hand-picked nodes, by delay or by download speed; exceptNodes says whether to leave the picked nodes out), order (the first node that works of a backup list) or fixed (one node); direct says its traffic goes out without a node now, the strategy being kept. Its exit lock, the node it uses now, its test sites (the main one first: its nodes' delays and the automatic choice go by it), its services and the user's rules sending traffic to it. With route, that group only. Under an imported config's own routing the groups are that config's: see imported, and list_routes.",
+			Description: "Every route group as it is set up, in the order rules apply: the first group with a rule that matches takes a connection, and default, which takes what no group's rules match, is last. For each: id, name and position; builtin (shipped with Bowel) or the user's; fixed groups (default, direct, reject) always exist and keep their names. Its strategy: mode auto (the fastest node of a range of regions, providers and hand-picked nodes, by delay or by download speed; exceptNodes says whether to leave the picked nodes out), order (the first node that works of a backup list) or fixed (one node); direct says its traffic goes out without a node now, the strategy being kept. Its exit lock, the node it uses now, its test sites (the main one first: its nodes' delays and the automatic choice go by it), its services and the user's rules sending traffic to it. With route, that group only. Under an imported config's own routing the groups are that config's: see imported, where testUrl is the test URL the user gave a group (set_route_sites), and list_routes.",
 			Input:       obj(map[string]any{"route": routeArg}),
 			Run: func(ctx context.Context, s *mcp.Session, raw json.RawMessage) (any, error) {
 				var p struct{ Route string }
@@ -715,17 +715,27 @@ func (a *App) routeGroupTools() []mcp.Tool {
 					if v := a.snapshot().Imported; v != nil {
 						out["imported"] = mcpImported(v)
 					}
+					if g := a.importedGroupNamed(p.Route); g != "" {
+						out["group"] = g
+					}
 					return out, nil
 				}
-				only := ""
+				only, group := "", ""
 				if p.Route != "" {
-					r, err := a.findRoute(p.Route)
-					if err != nil {
+					group = a.importedGroupNamed(p.Route) // merged, one of the config's
+					if r, err := a.findRoute(p.Route); err == nil {
+						only = r.ID
+					} else if group == "" {
 						return nil, err
 					}
-					only = r.ID
 				}
-				out := groups(only)
+				out := map[string]any{"groups": []groupView{}}
+				if only != "" || group == "" {
+					out = groups(only)
+				}
+				if v := a.snapshot().Below; v != nil && group != "" {
+					out["group"], out["imported"] = group, mcpImported(v)
+				}
 				out["routing"] = a.routingView()
 				out["restorable"] = restorableViews(a.settings.Get().Routing)
 				return out, nil
@@ -994,7 +1004,7 @@ func (a *App) routeGroupTools() []mcp.Tool {
 		},
 		{
 			Name: "set_route_sites", Title: "Set a route group's test sites",
-			Description: "Sets the sites a route group is tested against, the main one first: its nodes' delays and the automatic choice go by the main site; the others are timed through the node in use, for reference. At most 6, as URLs (https:// may be left out). A new main site is tried through the node the group uses first, and refused if it fails there. reset puts the group's defaults back. Not for direct and reject, nor a group that goes direct now.",
+			Description: "Sets the sites a route group is tested against, the main one first: its nodes' delays and the automatic choice go by the main site; the others are timed through the node in use, for reference. At most 6, as URLs (https:// may be left out). A new main site is tried through the node the group uses first, and refused if it fails there. reset puts the group's defaults back. Not for direct and reject, nor a group that goes direct now. A group of an imported config in use, by its name, takes one site: a URL its nodes can reach, such as an http:// address inside a private network, on which any HTTP answer counts as up. Its delays and whether it is down go by it, and so does the core's choice in a group that chooses by tests; the config's file and its other groups stay as they are, and reset takes it back. It stays through updates of the config, by the group's name.",
 			Input: obj(map[string]any{
 				"route": routeArg,
 				"sites": list("The sites' URLs, the main one first."),
@@ -1009,12 +1019,15 @@ func (a *App) routeGroupTools() []mcp.Tool {
 				if err := mcp.Args(raw, &p); err != nil {
 					return nil, err
 				}
+				if p.Reset == (len(p.Sites) > 0) {
+					return nil, errors.New(i18n.T("要给出 sites 或 reset 其中之一", "Give sites or reset, one of them"))
+				}
+				if g := a.importedGroupNamed(p.Route); g != "" {
+					return a.mcpGroupURL(ctx, s, g, p.Sites)
+				}
 				r, err := a.groupOf(p.Route)
 				if err != nil {
 					return nil, err
-				}
-				if p.Reset == (len(p.Sites) > 0) {
-					return nil, errors.New(i18n.T("要给出 sites 或 reset 其中之一", "Give sites or reset, one of them"))
 				}
 				if !r.NodeGroups() {
 					return nil, errors.New(i18n.T("这条路由不使用节点", "This route uses no node"))

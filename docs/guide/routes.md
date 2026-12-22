@@ -55,6 +55,8 @@ Delay depends on where it is measured, so each group has test sites of its own. 
 - The others are only tested through the current node, for reference.
 - Add a site by its address, or Reset to the defaults.
 
+A group of an imported config has a test URL instead: see [a test URL for one group](providers.md#a-test-url-for-one-group).
+
 ### Why a node shows Denied
 
 The APIs of OpenAI and Anthropic answer 403 to exits they don't serve, before they ask for a key. So the AI group's default test sites are `api.openai.com/v1/models` and `api.anthropic.com/v1/models` (no key is needed, and nothing about your account is sent), and a node that gets 403 there shows **Denied** instead of a delay. Fastest and Fallback leave it out; Timeout means nothing answered at all.
@@ -88,7 +90,7 @@ bowel route sites Work https://intranet.corp.example   # its main test site
 bowel route show Work                             # all of it
 ```
 
-Every command is in [the command line page](../cli.md#route-groups). While a Provider's own config routes the traffic, its groups are used and these commands refuse; `bowel routing bowel` goes back to Bowel's own.
+Every command is in [the command line page](../cli.md#route-groups). While a Provider's own config routes the traffic, its groups are used and these commands refuse (`bowel route sites` still sets [one group's test URL](providers.md#a-test-url-for-one-group)); `bowel routing bowel` goes back to Bowel's own.
 
 ## Rules
 

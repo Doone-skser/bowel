@@ -65,6 +65,15 @@ type groupsAnswer struct {
 		ID   string `json:"id"`
 		Name string `json:"name"`
 	} `json:"restorable"`
+	// Group is the group asked for when it is one of an imported config's,
+	// which Imported has.
+	Group    string `json:"group"`
+	Imported struct {
+		Groups []struct {
+			Name    string `json:"name"`
+			TestURL string `json:"testUrl"`
+		} `json:"groups"`
+	} `json:"imported"`
 	Created string `json:"created"`
 	Changed *bool  `json:"changed"`
 	Routing struct {
@@ -82,6 +91,16 @@ func (g groupsAnswer) group(id string) (groupView, bool) {
 		}
 	}
 	return groupView{}, false
+}
+
+// testURL is the test URL the user gave Group, "" for none.
+func (g groupsAnswer) testURL() string {
+	for _, v := range g.Imported.Groups {
+		if v.Name == g.Group {
+			return v.TestURL
+		}
+	}
+	return ""
 }
 
 func groupCommands() []*Command {
@@ -149,7 +168,7 @@ func groupCommands() []*Command {
 		{Name: "sites", Aliases: []string{"targets"}, Args: i18n.T("<路由> [地址...]", "<route> [url...]"), Min: 1, Max: -1,
 			Flags:    []Flag{{Name: "reset", Kind: "bool", Help: words{"恢复默认的测速站点", "Put the default test sites back"}}},
 			Short:    words{"查看或设置测速站点：第一个是主目标，延迟和自动选择都按它", "Show or set the test sites: the first is the main one, which delays and auto go by"},
-			Examples: []string{"bowel route sites ai", "bowel route sites ai https://api.openai.com/v1/models claude.ai", "bowel route sites ai --reset"}, Run: runRouteSites},
+			Examples: []string{"bowel route sites ai", "bowel route sites ai https://api.openai.com/v1/models claude.ai", "bowel route sites ai --reset", "bowel route sites MESH http://10.0.0.2/"}, Run: runRouteSites},
 	}
 }
 
@@ -652,8 +671,12 @@ func runRouteSites(c *Ctx) error {
 			return err
 		}
 		g, ok := out.group("")
-		if c.json || !ok {
+		if c.json || !ok && out.Group == "" {
 			c.printJSON(raw, false)
+			return nil
+		}
+		if out.Group != "" {
+			c.printTestURL(out)
 			return nil
 		}
 		if len(g.Sites) == 0 {
@@ -686,7 +709,12 @@ func runRouteSites(c *Ctx) error {
 		return err
 	}
 	msg := ""
-	if g, ok := out.group(""); ok && len(g.Sites) > 0 {
+	if out.Group != "" {
+		if (out.Changed == nil || *out.Changed) && !c.json {
+			c.printTestURL(out)
+			return nil
+		}
+	} else if g, ok := out.group(""); ok && len(g.Sites) > 0 {
 		var names []string
 		for _, s := range g.Sites {
 			names = append(names, s.Name)
@@ -695,6 +723,15 @@ func runRouteSites(c *Ctx) error {
 	}
 	c.changed(raw, "", msg)
 	return nil
+}
+
+// printTestURL says what a group of an imported config is tested against.
+func (c *Ctx) printTestURL(out groupsAnswer) {
+	if u := out.testURL(); u != "" {
+		fmt.Fprintf(c.out, i18n.T("%s 的测速地址：%s", "%s's test URL: %s")+"\n", out.Group, u)
+		return
+	}
+	fmt.Fprintf(c.out, i18n.T("%s 使用默认的测速地址。", "%s uses the default test URL.")+"\n", out.Group)
 }
 
 func runRouting(c *Ctx) error {

@@ -76,7 +76,7 @@ Bowel 是 macOS、Windows、Linux 和 Android 上的 <a href="https://github.com
 <img src="site/shots/panel-zh.webp" width="300" alt="菜单栏面板">
 
 ### 主题皮肤
-十七种内置皮肤，换的是整个界面的样子；[皮肤库](https://bowel.dev/skins/)里还有社区做的，点一下就能在 Bowel 里打开。
+十七种内置皮肤，换的是整个界面的样子；[皮肤库](https://bowel.dev/skins/)里还有社区做的，点一下就能在 Bowel 里打开。也可以把想要的样子告诉 Claude Code 等 agent，由它做好、给你看效果图再换上，只需要装好的 Bowel（[做法](skins/README.md)）。
 
 <table>
   <tr>

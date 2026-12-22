@@ -276,3 +276,54 @@ func TestImportedGroupListsANodeTwice(t *testing.T) {
 	tt := ui.NewTesterWith(u.view, 1060, 760, ui.TesterOptions{})
 	tt.Advance(time.Second)
 }
+
+// A group's test URL is over its members, 默认 until it has one, and is
+// changed in a dialog of its own; an inner group has it too.
+func TestImportedGroupTestURLRow(t *testing.T) {
+	u := importedFixture(t)
+	u.openRoutes("", "")
+	u.openGroup("g1")
+	tt := ui.NewTesterWith(u.view, 1060, 760, ui.TesterOptions{})
+	tt.Advance(2 * time.Second)
+	shot(t, tt, "imported-test-url")
+	if !tt.HasText("测速地址") || !tt.HasText("默认") || !tt.HasText("修改…") {
+		t.Fatalf("no test URL: %q", tt.Texts())
+	}
+	u.snap.Update(func(s *Snapshot) {
+		im := *s.Imported
+		im.Groups = slices.Clone(im.Groups)
+		im.Groups[0].TestURL = "http://10.0.0.2/"
+		s.Imported = &im
+	})
+	tt.Frame()
+	tt.Advance(time.Second)
+	if !tt.HasText("http://10.0.0.2/") {
+		t.Errorf("the group's URL isn't shown: %q", tt.Texts())
+	}
+	if err := tt.Click("修改…"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Advance(time.Second)
+	shot(t, tt, "imported-test-url-dialog")
+	if !tt.HasText("Streaming 的测速地址") || !tt.HasText("恢复默认") || u.routes.urlNew.Peek() != "http://10.0.0.2/" || hasTextPart(tt, "内核在这个组里选节点") {
+		t.Errorf("the dialog: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
+	if u.routes.urlOpen.Peek() {
+		t.Error("Esc left the dialog open")
+	}
+	u.openGroup("g:Hidden")
+	tt.Frame()
+	tt.Advance(time.Second)
+	if err := tt.Click("修改…"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Advance(time.Second)
+	shot(t, tt, "imported-test-url-fallback")
+	if !tt.HasText("Hidden 的测速地址") || tt.HasText("恢复默认") || !hasTextPart(tt, "内核在这个组里选节点") {
+		t.Errorf("a fallback group's dialog: %q", tt.Texts())
+	}
+}

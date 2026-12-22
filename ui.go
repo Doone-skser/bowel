@@ -722,6 +722,7 @@ func (u *UI) window(p *pal) {
 		})
 		u.quitDialog(p)
 		u.nodeDrawer(p)
+		u.groupURLDialog(p)
 		u.lockDialog(p)
 		u.dropDialog(p)
 		u.linkDialog(p)

@@ -1899,7 +1899,7 @@ type pickList struct {
 // match. A row holds all it shows, so that it is made again only as that
 // changes; the head holds nothing, and stays.
 type pickRow struct {
-	kind string // "head", "cols", "heading", "node" or "empty"
+	kind string // "head", "cols", "heading", "node" or "empty"; an entry's "auto" and "autos"
 	text string // a heading's
 
 	n     NodeView
@@ -1913,6 +1913,9 @@ type pickRow struct {
 	showPlace bool
 	more      string
 	from      string // its provider's name, when there are several
+	// words: a node with no test says so rather than "—", and one without
+	// UDP says that (a composite node's entry, ui_composite_entry.go).
+	words bool
 
 	// The list's, which every row lays out by.
 	byOrder, downloads, picking, except, fixed bool
@@ -1924,7 +1927,7 @@ type pickRow struct {
 
 func pickKey(r pickRow) string {
 	switch r.kind {
-	case "node":
+	case "node", "auto":
 		return r.n.Name
 	case "heading":
 		return "\x01" + r.text
@@ -2330,15 +2333,19 @@ func (u *UI) pickNotes(p *pal, rid string) {
 // ordered by is in ink, with an arrow: up for a name, A to Z, down for a
 // delay, fastest first. A phone has a head of its own (phonePickHead).
 func (u *UI) pickCols(p *pal, it pickRow) {
-	h := &u.home
 	// The head's background, the detail's sheet, hides the rows it pins over.
 	ground := p.sheet
-	if ui.Untrack(func() bool { return u.onPage("home") }) && h.layout().wide { // under 当前出口, on the board
+	if ui.Untrack(func() bool { return u.onPage("home") }) && u.home.layout().wide { // under 当前出口, on the board
 		ground = p.paper
 	}
+	pickColsOn(p, it, ground, u.home.setNodeSort)
+}
+
+// pickColsOn is pickCols on ground, a press on a name calling sortBy.
+func pickColsOn(p *pal, it pickRow, ground style.Color, sortBy func(key string)) {
 	tableHeadRule(ui.Row().Key("\x00cols").Style(style.Gap(nodeGap), style.Padding(7, nodeX(), 5, nodeX()), style.Align(style.Center), style.Background(ground)), p).Children(func() {
 		columnHead := func(key, s, tip string, start bool) {
-			b := tableSortHead(p, "sort"+key, s, it.sortBy == key, start, start, !start, func() { h.setNodeSort(key) }).Style(style.NoShrink(true))
+			b := tableSortHead(p, "sort"+key, s, it.sortBy == key, start, start, !start, func() { sortBy(key) }).Style(style.NoShrink(true))
 			if !start {
 				b.Style(style.Width(nodeColW))
 			}
@@ -2379,18 +2386,7 @@ func (u *UI) pickNode(p *pal, rid string, it pickRow, seePage string, phone bool
 	}
 	ordered := it.place > 0
 	ink := p.ink
-	row := ui.ButtonBase().Key(n.Name).Style(style.Padding(8, nodeX()), style.Gap(nodeGap), style.Direction(style.Horizontal), style.Align(style.Center), style.BorderColor(p.hair2), ruleB(p))
-	// The current node is marked quietly: a faint wash, not an inverted row
-	// that outshines the whole sheet. On a desktop a row is a block in from
-	// the sheet's edges, with no line under it.
-	if !phone {
-		in := float32(space3)
-		if it.byOrder {
-			in = space1 // the handle stands before its place
-		}
-		row.Style(style.Margin(0, space3, 0, in), style.Padding(8, nodeX()-space3, 8, nodeX()-in), style.Radius(p.r(radiusInner)), style.BorderWidth(0))
-	}
-	tableRowFill(row, p, it.on)
+	row := pickRowBtn(p, n.Name, it.on, it.byOrder, phone)
 	row.OnClick(func() {
 		switch {
 		case it.picking:
@@ -2485,6 +2481,23 @@ func (u *UI) pickNode(p *pal, rid string, it pickRow, seePage string, phone bool
 	})
 }
 
+// pickRowBtn is a row of the node picker as a button, key its key: on is
+// whether it is the current one, grip whether a handle leads it.
+func pickRowBtn(p *pal, key string, on, grip, phone bool) ui.Element {
+	row := ui.ButtonBase().Key(key).Style(style.Padding(8, nodeX()), style.Gap(nodeGap), style.Direction(style.Horizontal), style.Align(style.Center), style.BorderColor(p.hair2), ruleB(p))
+	// The current node is marked quietly: a faint wash, not an inverted row
+	// that outshines the whole sheet. On a desktop a row is a block in from
+	// the sheet's edges, with no line under it.
+	if !phone {
+		in := float32(space3)
+		if grip {
+			in = space1 // the handle stands before its place
+		}
+		row.Style(style.Margin(0, space3, 0, in), style.Padding(8, nodeX()-space3, 8, nodeX()-in), style.Radius(p.r(radiusInner)), style.BorderWidth(0))
+	}
+	return tableRowFill(row, p, on)
+}
+
 // goneWord says why a row's node can't be used: it is no longer listed.
 func goneWord(it pickRow) string {
 	if it.picked && it.except {
@@ -2520,6 +2533,9 @@ func pickCells(p *pal, it pickRow) {
 				locTag(p, n.Where.Source)
 			}
 			ui.Text(it.more).Style(style.FontSize(textLabel), style.TextColor(sub), style.MaxLines(1), style.Ellipsis("…"), style.Shrink(1), style.MinWidth(0))
+			if it.words && !n.UDP {
+				ui.Text(noUDPWord()).Style(style.FontSize(textLabel), style.TextColor(p.warn), style.NoWrap(true), style.NoShrink(true))
+			}
 		})
 	})
 	// Ping, with the recent tests as dots under it: one column, not
@@ -2538,6 +2554,8 @@ func pickCells(p *pal, it pickRow) {
 	})
 	if p.timedOut(n.Delay, n.Tested) {
 		ui.Row().Style(style.Width(nodeColW), style.NoShrink(true), style.Justify(style.End), style.Align(style.Center)).Children(func() { failTag(p, fmtDelay(n), 11) })
+	} else if it.words && !n.Tested {
+		ui.Text(untestedWord()).Style(style.FontSize(textLabel), style.Width(nodeColW), style.NoShrink(true), style.NoWrap(true), style.TextAlign(style.End), style.TextColor(p.mute))
 	} else {
 		ui.Text(fmtDelay(n)).Style(style.FontSize(textMeta), style.FontFeatures("tnum"), style.Width(nodeColW), style.NoShrink(true), style.NoWrap(true), style.TextAlign(style.End), style.TextColor(delayColor(p, n.Delay, n.Tested)))
 	}

@@ -94,7 +94,7 @@ func TestExtraPortsOnTheLan(t *testing.T) {
 		if err := yaml.Unmarshal(b, &cfg); err != nil {
 			t.Fatal(err)
 		}
-		if lan && fmt.Sprint(cfg.LanAllowed) != "[192.168.0.0/16]" || len(cfg.Auth) != 1 {
+		if lan && fmt.Sprint(cfg.LanAllowed) != "[192.168.0.0/16 127.0.0.0/8 ::1/128]" || len(cfg.Auth) != 1 {
 			t.Errorf("allowLan %v: allowed %v, authentication %v", lan, cfg.LanAllowed, cfg.Auth)
 		}
 		for _, l := range cfg.Listeners {

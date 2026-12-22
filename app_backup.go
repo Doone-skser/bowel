@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -143,6 +144,7 @@ func readImport(path, password string, local settings.Settings) (importedConfig,
 	if s.ImportedRouting != "" && !known[s.ImportedRouting] {
 		s.ImportedRouting = "" // its provider is not in the file
 	}
+	maps.DeleteFunc(s.ImportedTestURLs, func(id string, _ map[string]string) bool { return !known[id] })
 	if s.Routing.Below != "" && !known[s.Routing.Below] {
 		s.Routing.Below = ""
 	}

@@ -19,7 +19,7 @@ An error while adding or updating a subscription shows as a message, and stays o
 Bowel couldn't download the subscription link. After the colon is why: no connection, a timeout (30 seconds), or a status from the server such as `404 Not Found` or `403 Forbidden`. The message never carries the link, which holds your token.
 
 - `404`, `403`: the link has expired or was reset. Copy a new subscription link from the provider's site.
-- No connection or a timeout: open the same link in a browser. Some providers' subscription addresses can't be reached from some networks; try another network, or update again while the nodes work.
+- No connection or a timeout: open the same link in a browser. Some providers' subscription addresses can't be reached from some networks; try another network, or update again while the nodes work. With working nodes, you can turn on Download subscriptions through Bowel under Settings › Core › Testing.
 
 ### The subscription link returned a web page, not a node list
 
@@ -169,6 +169,8 @@ A Fastest or Fallback group found the node it used down, and has moved to anothe
 ### …: … failed the speed test
 
 The node a group uses failed its last test on the group's main test site. It may be a moment's failure: click Test all in the node list to test again. If it stays down, pick another node. A group with a fixed node doesn't switch by itself.
+
+If the group is an imported config's and its nodes only reach a private network, give it [a test URL of its own](providers.md#a-test-url-for-one-group).
 
 ### …: … is refused by …
 

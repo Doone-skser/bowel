@@ -1617,8 +1617,12 @@ func (u *UI) coreSection(p *pal, _ settings.Settings) {
 		optWide(p, i18n.T("订阅 User-Agent", "Subscription User-Agent"), i18n.T("下载订阅时发送的客户端标识；有的服务商会按它放行", "The client identity sent when downloading subscriptions; some services use it to allow access"), func() {
 			u.optText(p, "subua", i18n.T("订阅 User-Agent", "Subscription User-Agent"), func() string { return u.shownSettings().SubscriptionUserAgent }, 0, func(v string) {
 				u.setOpt(func(s *settings.Settings) { s.SubscriptionUserAgent = strings.TrimSpace(v) })
-			}, fieldOpts{placeholder: "clash.meta/v1.19.34"})
+			}, fieldOpts{placeholder: "clash.meta/v1.19.35"})
 		})
+		if !onMobile { // a phone's go through the core already
+			u.optSwitch(p, "subproxy", i18n.T("通过 Bowel 的代理下载订阅", "Download subscriptions through Bowel"), i18n.T("没有接管时也经代理下载，去向由当前模式和规则决定；代理用不了时改为直连", "Goes through the proxy even with takeover off, by the current mode and rules; connects directly when the proxy doesn't work"),
+				func() bool { return u.shownSettings().SubscriptionViaProxy }, func(s *settings.Settings, on bool) { s.SubscriptionViaProxy = on })
+		}
 
 		for _, n := range []struct {
 			key, zh, en, dzh, den, unit string
@@ -1663,6 +1667,12 @@ func (u *UI) dnsSection(p *pal, _ settings.Settings) {
 					v = strings.TrimSpace(v)
 					u.setOpt(func(s *settings.Settings) { s.FakeIPRange = v })
 				})
+			})
+			optRow(p, i18n.T("IPv6 Fake-IP 网段", "IPv6 Fake-IP range"), i18n.T("IPv6 开着时，AAAA 查询从这里拿假地址；留空只用 IPv4 假地址", "With IPv6 on, AAAA queries get fake addresses from here; empty uses IPv4 fake addresses alone"), func() {
+				u.optText(p, "fakerange6", i18n.T("IPv6 Fake-IP 网段", "IPv6 Fake-IP range"), func() string { return u.shownSettings().FakeIPRangeV6 }, 150, func(v string) {
+					v = strings.TrimSpace(v)
+					u.setOpt(func(s *settings.Settings) { s.FakeIPRangeV6 = v })
+				}, fieldOpts{placeholder: "fdfe:dcba:9877::1/64"})
 			})
 			optWide(p, i18n.T("Fake-IP 过滤", "Fake-IP filter"), i18n.T("这些域名拿真实 IP，如 +.lan、time.*.com", "These domains get real IPs, as +.lan or time.*.com"), func() {
 				u.optList(p, "fakefilter", i18n.T("Fake-IP 过滤", "Fake-IP filter"), func() []string { return u.shownSettings().FakeIPFilter }, func(v []string) {

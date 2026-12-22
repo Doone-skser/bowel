@@ -134,4 +134,18 @@ Choose Merge to keep the subscription's own route groups and rules and add some 
 - The subscription's rules and groups are read-only in Bowel. Nodes its config downloads from further links (`proxy-providers`) aren't counted when a group picks nodes by region or provider, or in a backup order.
 - Only one provider's routing can be used at a time. Turning that provider off goes back to Bowel's own routing until you turn it on again.
 
+### A test URL for one group
+
+Bowel tests a config's groups on the Test URL in Settings. A group whose nodes only reach a private network, such as an EasyTier mesh, can't open it and shows as down while it works. Give that group an address its nodes can reach: open it on the Routes page, click Change… beside Test URL, type the address and save. **Test** there tests the group's members now.
+
+- Any HTTP response counts as up, 401 and 404 included. Write `http://` in front of an address that only speaks http; an https address needs a valid certificate.
+- The address is tried through the group's nodes first, and isn't saved if none gets an answer.
+- The group's delays, tests and Node down notice go by it. In a group where the core chooses the node (`url-test`, `fallback`, `load-balance`), the core tests on it too, in place of the config's `url` and `expected-status`. Groups inside this group keep their own.
+- Other groups stay as they are, and the config file isn't changed.
+- It is kept by the provider and the group's name, so updates of the subscription don't lose it. If the group is renamed or removed, the address is unused until a group of that name is back; set it again for the new name. Deleting the provider deletes it.
+
+From the command line: `bowel route sites MESH http://10.0.0.2/`, and `--reset` for the default.
+
+### Switching from the command line
+
 From the command line, `bowel routing <provider>` uses a config's routing in place of yours, `--merge` merges the two, and `bowel routing bowel` goes back; see [the command line page](../cli.md#route-groups).

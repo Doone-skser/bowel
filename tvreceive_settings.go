@@ -344,6 +344,7 @@ func phoneFieldSections() []struct {
 			pfLines("proxyNameserverPolicy", i18n.T("按域名指定解析节点地址的 DNS", "DNS for node addresses by domain"), i18n.T("每行一条：节点域名=服务器，其余节点照旧", "One per line: node domain=server; other nodes stay as they are")),
 			pfLines("nameserverPolicy", i18n.T("按域名指定 DNS", "DNS by domain"), i18n.T("每行一条：域名=服务器", "One per line: domain=server")),
 			pfText("fakeIpRange", i18n.T("Fake IP 地址段", "Fake IP range")),
+			pfText("fakeIpRangeV6", i18n.T("IPv6 Fake-IP 网段", "IPv6 Fake-IP range")),
 			pfLines("fakeIpFilter", i18n.T("Fake IP 例外", "Fake IP exceptions"), ""),
 			pfLines("hosts", "Hosts", i18n.T("每行一条：域名=IP", "One per line: domain=IP")),
 			pfFlag("respectRules", i18n.T("DNS 请求也按规则走", "Route DNS requests by rules"), ""),

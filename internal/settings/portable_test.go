@@ -30,14 +30,14 @@ var machineKeys = []string{
 // fails until it does.
 var portableKeys = []string{
 	"language", "accent", "appearance", "borders", "skin", "heroRoute",
-	"mode", "bypass", "logLevel", "testUrl", "downloadUrl", "subscriptionUserAgent",
-	"routeTargets", "rules", "routing", "importedRouting", "commonRegions",
+	"mode", "bypass", "logLevel", "testUrl", "downloadUrl", "subscriptionUserAgent", "subscriptionViaProxy",
+	"routeTargets", "rules", "routing", "importedRouting", "importedTestUrls", "commonRegions",
 	"startHidden", "traySpeed", "traySpeedTwoLines",
 	"ipv6", "unifiedDelay", "tcpConcurrent", "findProcess",
 	"keepAliveInterval", "disableKeepAlive", "fingerprint",
 	"urlTestInterval", "urlTestTolerance", "healthInterval",
 	"dns", "dnsMode", "nameservers", "defaultNameservers", "fallback", "proxyNameservers", "proxyNameserverPolicy", "directNameservers",
-	"nameserverPolicy", "fakeIpRange", "fakeIpFilter", "hosts", "respectRules", "useHosts",
+	"nameserverPolicy", "fakeIpRange", "fakeIpRangeV6", "fakeIpFilter", "hosts", "respectRules", "useHosts",
 	"useSystemHosts", "preferH3",
 	"tunStack", "strictRoute", "tunMtu", "autoDetectInterface", "dnsHijack", "endpointIndependentNat", "blockStun", "tunKeepSystemDns",
 	"sniff", "sniffHttp", "sniffTls", "sniffQuic", "sniffOverride", "sniffForceDnsMapping",

@@ -37,6 +37,10 @@ type Scenario struct {
 	// Unlisted: these names exist only in the local network's own DNS, so
 	// the core's public resolvers must not be the ones asked.
 	Unlisted bool
+	// RealIP are names the core's DNS answers with their real addresses,
+	// not fake ones. Nothing else about them changes: the user's rules
+	// still route them.
+	RealIP []string
 }
 
 func (s Scenario) Name() string { return i18n.T(s.zh, s.en) }
@@ -91,6 +95,10 @@ var scenarios = []Scenario{
 		Domains: []string{"ts.net", "beta.tailscale.net"},
 		CIDRs:   meshCIDRs,
 		Outside: meshCIDRs,
+		// Tailscale's daemon asks the system's DNS, which TUN answers, but
+		// connects by the physical interface, where a fake address leads
+		// nowhere: it could not register (#702).
+		RealIP: []string{"controlplane.tailscale.com"},
 	},
 	{
 		ID: VPN, zh: "其他 VPN 和分流 DNS", en: "Other VPNs and split DNS",

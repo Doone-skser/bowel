@@ -55,6 +55,8 @@ Bowel 按用途把流量分进不同的路由组，每个路由组用自己的�
 - 其余的只经当前节点测，用来参考。
 - 可以输入网址添加站点，或者「恢复默认」。
 
+导入配置里的路由组用的是「测速地址」，见[给某个组单独设置测速地址](providers.zh-CN.md#给某个组单独设置测速地址)。
+
 ### 节点为什么显示「被拒绝」
 
 OpenAI 和 Anthropic 的 API 对不提供服务的出口直接回 403，不等你给 key。所以「AI 服务」默认的测速站点是 `api.openai.com/v1/models` 和 `api.anthropic.com/v1/models`（不需要 key，请求里不带任何账号信息），节点在这里得到 403 时显示**被拒绝**，不记延迟。自动最快和顺序备用都不会选它；「超时」则是完全没有应答。
@@ -88,7 +90,7 @@ bowel route sites Work https://intranet.corp.example   # 它的主测速站点
 bowel route show Work                             # 查看全部设置
 ```
 
-全部命令见[命令行](../cli.zh-CN.md#路由组)。正在使用某个 Provider 配置自带的路由时，用的是那份配置的路由组，这些命令会拒绝；`bowel routing bowel` 改回 Bowel 自己的。
+全部命令见[命令行](../cli.zh-CN.md#路由组)。正在使用某个 Provider 配置自带的路由时，用的是那份配置的路由组，这些命令会拒绝（`bowel route sites` 仍可以设置[某个组的测速地址](providers.zh-CN.md#给某个组单独设置测速地址)）；`bowel routing bowel` 改回 Bowel 自己的。
 
 ## 规则
 

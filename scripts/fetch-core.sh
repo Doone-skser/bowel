@@ -19,7 +19,7 @@ elif [ "$OS" = ios ]; then
   # The version the VPN extension links (mobile/bridge/tunnel).
   VERSION="${MIHOMO_VERSION:-$(awk '$1 == "github.com/metacubex/mihomo" { print $2 }' "$ROOT/mobile/bridge/go.mod")}"
 else
-  VERSION="${MIHOMO_VERSION:-v1.19.34}"
+  VERSION="${MIHOMO_VERSION:-v1.19.35}"
 fi
 DEST="$ROOT/resources/$OS-$ARCH/bin"
 

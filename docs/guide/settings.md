@@ -18,6 +18,7 @@ Bowel's own preferences; the core doesn't see them.
 | --- | --- | --- |
 | Language | The interface's language: 简体中文, 繁體中文, English, 日本語 | 简体中文 |
 | Skin | The whole interface's colors, type, corners and texture. Picking a skin also changes the theme color to the skin's own | Paper |
+| Your skins | The skins made on this computer. Copy prompt copies a request to have an agent such as Claude Code make one: say what you want in it and send it. The agent draws the skin for you to look at, then puts it on; "Back to …" returns to the one before. Not on phones, where "Load from folder…" keeps the skin you made on the phone, and not in backups | None |
 | Skin motion | The decorations in a skin that move, such as Christmas's falling snow and twinkling lights, and Mr. Robot's blinking cursor. Off, they hold still and use no CPU. They also hold still while another app is in front, and when the system asks for reduced motion. This machine's own setting | On |
 | Text size (desktop) | 100% or 125%. Changes text immediately, not icons or the whole window. The choice stays on this computer after restart. Select 100% to reset. | 100% |
 | Text size (Android TV) | Standard or Large. Standard fits more on a screen, Large is the size TVs had before. The choice stays on this TV after restart. | Standard |
@@ -49,7 +50,7 @@ Ports are between 1 and 65535 (the HTTP and SOCKS ports may be 0), and no two ma
 | --- | --- | --- | --- |
 | Gateway mode | Phones, TVs and consoles use this Mac as their gateway and follow Bowel's rules. Turns TUN on too. macOS and Linux only; see [gateway mode](../gateway.md) | — | Off |
 | Allow LAN connections | Devices on the same network can use Bowel as their proxy. Once on, the row gives the address they connect to | `allow-lan` | Off |
-| Allowed addresses | Only devices in these networks may connect, as `192.168.0.0/16`. Written to the config only while LAN connections are allowed | `lan-allowed-ips` | `0.0.0.0/0`, `::/0` (any address) |
+| Allowed addresses | Only devices in these networks may connect, as `192.168.0.0/16`; this computer always may. Written to the config only while LAN connections are allowed | `lan-allowed-ips` | `0.0.0.0/0`, `::/0` (any address) |
 | Authentication | One `user:password` per entry; LAN devices sign in first, this Mac never does | `authentication`, with this machine's addresses in `skip-auth-prefixes` | Empty |
 
 When you allow LAN connections, narrow the allowed addresses to your own network, or set up authentication.
@@ -106,12 +107,19 @@ When a rule matches by app (such as the app rules under Settings › Rules), the
 | --- | --- | --- | --- |
 | Test URL | Used for provider health checks, and as the main target of Other and of groups you made unless you changed their test sites. Other groups set theirs in their node list; see [test sites](routes.md#test-sites) | the provider's `health-check.url` | `http://cp.cloudflare.com/generate_204` |
 | Download test file | The file Downloads fetches through each node. It should be big enough to take a few seconds; your usual download source works too. Empty uses the default. See [download test](routes.md#download-test) | — | `https://speed.cloudflare.com/__down?bytes=50000000` |
-| Subscription User-Agent | The client identity sent when downloading subscriptions. Some services use it to allow access | — | `clash.meta/v1.19.34` |
+| Subscription User-Agent | The client identity sent when downloading subscriptions. Some services use it to allow access | — | `clash.meta/v1.19.35` |
+| Download subscriptions through Bowel | Adding and updating subscriptions, by hand or automatically, goes through the mixed port, even with takeover off. See below the table. Not on Android and iOS | — | Off |
 | Test interval | How often Auto tests every node, 10 to 86400 seconds | the url-test groups' `interval` | 300 s |
 | Tolerance | How much faster another node must be before Auto switches, 0 to 5000 ms | the url-test groups' `tolerance` | 30 ms |
 | Health check interval | How often providers check that their nodes work, 10 to 86400 seconds | the provider's `health-check.interval` | 600 s |
 
 With many nodes and Auto switching back and forth, raise the tolerance; with a subscription billed by traffic, lengthen the two intervals.
+
+Download subscriptions through Bowel is for subscription addresses that can't be reached directly:
+
+- Where the download goes is up to the current mode and rules, as for other traffic. In rule mode the subscription's domain has to match a rule that uses a node, or fall to Other while Other uses one; in direct mode it still goes direct.
+- When the core isn't running, there is no working node yet, or the download doesn't get through the proxy, Bowel does what it does with this off: it follows the system's proxy settings, or connects directly. So the first subscription can be added, and one whose nodes have all expired can be updated. A status from the subscription's server, such as `403` or `404`, is not tried again.
+- With takeover off while a route group has the [exit lock](takeover.md#exit-lock), the core sends all other traffic direct, and this setting has no effect.
 
 ## DNS
 

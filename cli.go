@@ -45,5 +45,6 @@ func runCLI(args []string) int {
 			"devtools": runDevtoolsCLI,
 			"skin":     runSkinCLI,
 		},
+		SubmitSkin: submitSkin,
 	})
 }

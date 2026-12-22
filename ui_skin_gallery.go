@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -108,6 +109,9 @@ func removeText(st *skingallery.Store, id, name, version string) string {
 	if st.IsBuiltin(id) {
 		return fmt.Sprintf(i18n.T("删除下载的「%s」%s，换回内置的版本", "Deletes the downloaded “%s” %s and goes back to the built-in one"), name, version)
 	}
+	if st.IsMine(id) {
+		return fmt.Sprintf(i18n.T("「%s」是你自己的皮肤，删除后找不回来", "“%s” is your own skin; it can't be brought back"), name)
+	}
 	return fmt.Sprintf(phoneSays(i18n.T("「%s」会从这台电脑删除，之后可以在皮肤库重新下载", "“%s” is deleted from this computer; you can download it again from the gallery")), name)
 }
 
@@ -174,7 +178,9 @@ func (u *UI) skinGallerySection(p *pal, _ settings.Settings) {
 	optWide(p, i18n.T("下载的皮肤", "Downloaded skins"), i18n.T("从皮肤库下载、或从文件夹载入的皮肤；内置的在上面", "Skins downloaded from the gallery or loaded from a folder; the built-in ones are above"), func() {
 		ui.Column().Key("skin-gallery").Style(style.Gap(6), style.Grow(1)).Children(func() {
 			ui.DynamicOn(func() int { return g.st.Get().rev }, func(int) {
-				installed := st.Installed()
+				// The user's own have a section of their own on a computer
+				// (mySkinsSection).
+				installed := slices.DeleteFunc(st.Installed(), func(pk skingallery.Pack) bool { return pk.Mine && desktopServices() })
 				if len(installed) == 0 {
 					ui.Text(i18n.T("还没有下载的皮肤。打开皮肤库挑一款，或从文件夹载入自己做的。", "No skins downloaded yet. Pick one from the gallery, or load your own from a folder.")).Style(style.FontSize(textMeta), style.TextColor(p.mute))
 				}
@@ -196,7 +202,56 @@ func (u *UI) skinGallerySection(p *pal, _ settings.Settings) {
 			})
 		})
 	})
+	if desktopServices() {
+		u.mySkinsSection(p, st)
+	}
 	u.skinGalleryDialog(p, st)
+}
+
+// skinPrompt is what the user gives an agent to have a skin made: the
+// agent finds the rest in `bowel skin guide`.
+func skinPrompt(exe string) string {
+	return fmt.Sprintf(i18n.T("帮我给 Bowel 做一款皮肤，风格是：（写下你想要的样子）。\n先运行 %s skin guide 了解写法，不需要下载源代码。做好后用 skin render 画出浅色和深色的效果图给我看，我满意了再用 skin use 换上。",
+		"Make me a skin for Bowel that looks like: (say what you want).\nRun %s skin guide first to see how; you don't need the source code. When it is ready, draw it light and dark with skin render and show me, and put it on with skin use once I'm happy with it."), shellQuote(exe))
+}
+
+// mySkinsSection is the user's own skins, those made on this computer: the
+// way to have an agent make one, each of them, and the way back from the
+// last one an agent or a command put on.
+func (u *UI) mySkinsSection(p *pal, st *skingallery.Store) {
+	g := &skinGal
+	c := ui.Current()
+	optWide(p, i18n.T("我的皮肤", "Your skins"), i18n.T("让 Claude Code 等 agent 按你说的样子做一款：复制提示词，写上想要的风格发给它", "Have an agent such as Claude Code make one to your taste: copy the prompt, say what you want and send it"), func() {
+		ui.Column().Key("my-skins").Style(style.Gap(6), style.Grow(1)).Children(func() {
+			ui.DynamicOn(func() int { return g.st.Get().rev }, func(int) {
+				for _, pk := range st.Installed() {
+					if pk.Mine {
+						u.installedSkinRow(p, st, pk)
+					}
+				}
+			})
+			ui.Row().Style(style.Gap(8), style.Margin(4, 0, 0, 0)).Children(func() {
+				btn(p, i18n.T("复制提示词", "Copy prompt")).Key("skin-prompt").Tooltip(skinPrompt(mcpCommand())).OnClick(func() {
+					c.WriteClipboard(skinPrompt(mcpCommand()))
+					u.settingsToast(i18n.T("已复制提示词，发给你的 agent 即可", "Copied; send it to your agent"))
+				})
+				// Read again as the skin worn changes: the way back is from
+				// what an agent or a command put on, while it is still on.
+				ui.DynamicOn(func() string { return u.shownSettings().Skin }, func(string) {
+					if u.app == nil {
+						return
+					}
+					b, ok := u.app.skinBefore()
+					if !ok {
+						return
+					}
+					btn(p, fmt.Sprintf(i18n.T("换回「%s」", "Back to “%s”"), skinByID(b.Skin).name())).Key("skin-back").OnClick(func() {
+						u.setOpt(func(s *settings.Settings) { s.Skin, s.Accent = b.Skin, b.Accent })
+					})
+				})
+			})
+		})
+	})
 }
 
 // skinRowState is what an installed pack's row shows besides the pack.
@@ -401,6 +456,21 @@ func (u *UI) loadSkinFolder(st *skingallery.Store) {
 			}
 			return
 		}
+		if !desktopServices() {
+			// A phone hands over a copy of the folder, which no save
+			// reaches: the skin is kept, or it would be gone at the next
+			// start.
+			pk, err := st.Save(dir)
+			galleryUpdate(u, func() {
+				if err != nil {
+					u.galleryToast(fmt.Sprintf(i18n.T("这个文件夹里的皮肤没通过检查：%s", "The skin in this folder doesn't pass the checks: %s"), skinErrText(err)))
+					return
+				}
+				g.update(func(s *skinGalleryState) { s.rev++ })
+				u.galleryToast(fmt.Sprintf(i18n.T("已添加「%s」", "Added “%s”"), pk.Name(i18n.Lang())))
+			})
+			return
+		}
 		id, err := st.LoadDir(dir, func(id string, err error) {
 			galleryUpdate(u, func() {
 				g.update(func(s *skinGalleryState) {
@@ -438,6 +508,10 @@ func skinErrText(err error) string {
 		return i18n.T("下载的文件和皮肤库登记的不一致", "The download doesn't match what the gallery lists")
 	case errors.Is(err, skingallery.ErrBuiltin):
 		return i18n.T("内置的皮肤不能删除", "A built-in skin can't be removed")
+	case errors.Is(err, skingallery.ErrTaken):
+		return i18n.T("已经有一款 id 相同的内置或下载的皮肤，换一个 id", "A built-in or downloaded skin has the same id; pick another")
+	case errors.Is(err, skingallery.ErrMine):
+		return i18n.T("你自己的皮肤里有一款 id 相同，先删除它再下载", "One of your own skins has the same id; remove it first")
 	case errors.As(err, &fs) && len(fs) > 0:
 		if len(fs) == 1 {
 			return fs[0].String()
@@ -573,7 +647,8 @@ func (u *UI) previewOf(st *skingallery.Store, e skingallery.Entry, dark bool) fu
 // cardState is what a gallery card's buttons show.
 type cardState struct {
 	busy             string
-	has, dev, on     bool
+	has, dev, mine   bool
+	on               bool
 	version, confirm string
 }
 
@@ -611,7 +686,7 @@ func (u *UI) galleryCard(p *pal, st *skingallery.Store, e skingallery.Entry, foc
 		ui.DynamicOn(func() cardState {
 			s := g.st.Get()
 			pk, has := g.installedPacks(st)[e.ID]
-			return cardState{busy: s.busy[e.ID], has: has, dev: pk.Dev, version: pk.Version, confirm: s.confirm, on: u.shownSettings().Skin == e.ID}
+			return cardState{busy: s.busy[e.ID], has: has, dev: pk.Dev, mine: pk.Mine, version: pk.Version, confirm: s.confirm, on: u.shownSettings().Skin == e.ID}
 		}, func(k cardState) {
 			if k.has && !k.dev && k.confirm == e.ID {
 				ui.Text(removeText(st, e.ID, e.Name(lang), k.version)).Style(style.FontSize(textMeta), style.TextColor(p.signal), style.MaxLines(3))
@@ -632,6 +707,10 @@ func (u *UI) galleryCard(p *pal, st *skingallery.Store, e skingallery.Entry, foc
 					return
 				}
 				switch {
+				case k.mine:
+					// Kept in Settings, under its own heading.
+					ui.Text(i18n.T("我的皮肤", "Your skins")).Style(style.FontSize(textMeta), style.TextColor(p.mute))
+					return
 				case k.has && skingallery.Compare(e.Version, k.version) <= 0:
 					ui.Text(i18n.T("已下载", "Downloaded")).Style(style.FontSize(textMeta), style.FontWeight(600), style.TextColor(p.ink2))
 				case st.Installable(e) != nil:

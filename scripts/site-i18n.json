@@ -1289,36 +1289,6 @@
     "ja": "ギャラリーを読み込んでいます…",
     "ko": "갤러리를 불러오는 중…"
   },
-  "Write some JSON, open a pull request": {
-    "zh-Hant": "寫一段 JSON，開一個 Pull Request",
-    "ja": "JSON を書いて、プルリクエストを送る",
-    "ko": "JSON을 작성하고 풀 리퀘스트 열기"
-  },
-  "A skin is a <code>skin.json</code>: a palette, type, and drawings made of SVG paths and a few shapes. People and agents both write them well.": {
-    "zh-Hant": "一款外觀主題就是一個 <code>skin.json</code>：配色、字體，以及用 SVG 路徑和少量圖形畫成的圖案。人和 Agent 都寫得來。",
-    "ja": "スキンは 1 つの <code>skin.json</code> です。パレット、書体、そして SVG パスと少しの図形で描く絵。人にもエージェントにもうまく書けます。",
-    "ko": "스킨은 하나의 <code>skin.json</code>입니다. 팔레트, 글꼴, 그리고 SVG 경로와 몇 가지 도형으로 만든 그림으로 이루어집니다. 사람도 에이전트도 잘 작성할 수 있습니다."
-  },
-  "1. Fork the repository and start from a skin you like.": {
-    "zh-Hant": "1. Fork 儲存庫，從你喜歡的外觀主題開始改。",
-    "ja": "1. リポジトリをフォークし、気に入ったスキンをもとに始めます。",
-    "ko": "1. 저장소를 포크하고 마음에 드는 스킨에서 시작합니다."
-  },
-  "2. Check it and render it in light and dark as you go.": {
-    "zh-Hant": "2. 邊做邊檢查，並以淺色和深色算繪預覽。",
-    "ja": "2. 作りながら検証し、ライトとダークで描画して確かめます。",
-    "ko": "2. 작업하면서 검사하고 라이트와 다크로 렌더링해 봅니다."
-  },
-  "3. Open a pull request: CI checks the pack and posts previews on it.": {
-    "zh-Hant": "3. 開一個 Pull Request：CI 會檢查這款外觀主題，並在上面貼出預覽。",
-    "ja": "3. プルリクエストを送ると、CI がパックを検証し、プレビューを投稿します。",
-    "ko": "3. 풀 리퀘스트를 엽니다. CI가 팩을 검사하고 미리보기를 올립니다."
-  },
-  "4. Once it is merged, it is in the gallery and in the app.": {
-    "zh-Hant": "4. 合併後，它就會出現在主題庫和 App 中。",
-    "ja": "4. マージされると、ギャラリーとアプリに並びます。",
-    "ko": "4. 병합되면 갤러리와 앱에 추가됩니다."
-  },
   "Step by step, with common mistakes": {
     "zh-Hant": "逐步說明與常見錯誤",
     "ja": "手順とよくある間違い",
@@ -1328,11 +1298,6 @@
     "zh-Hant": "外觀主題格式",
     "ja": "スキンの形式",
     "ko": "스킨 형식"
-  },
-  "In the app, <span class=\"kbd\">Load from folder…</span> redraws your skin every time you save it.": {
-    "zh-Hant": "在 App 中使用 <span class=\"kbd\">從資料夾載入…</span>，每次儲存時都會重新繪製你的外觀主題。",
-    "ja": "アプリで <span class=\"kbd\">フォルダから読み込む…</span> を使うと、保存するたびにスキンが再描画されます。",
-    "ko": "앱에서 <span class=\"kbd\">Load from folder…</span>를 사용하면 저장할 때마다 스킨을 다시 그립니다."
   },
   "About skins": {
     "zh-Hant": "關於外觀主題",
@@ -1718,5 +1683,75 @@
     "zh-Hant": "服務",
     "ja": "サービス",
     "ko": "서비스"
+  },
+  "Describe it, and an agent makes it": {
+    "zh-Hant": "說出想要的樣子，交給 agent 來做",
+    "ja": "ほしい見た目を伝えれば、エージェントが作ります",
+    "ko": "원하는 모습을 말하면 에이전트가 만듭니다"
+  },
+  "Claude Code, Codex, Cursor and other agents can make a skin with the Bowel you have installed. There is no source code to download and nothing to build.": {
+    "zh-Hant": "Claude Code、Codex、Cursor 等 agent 用你安裝好的 Bowel 就能做外觀主題，不需要下載原始碼，也不需要編譯。",
+    "ja": "Claude Code、Codex、Cursor などのエージェントは、インストール済みの Bowel だけでスキンを作れます。ソースコードのダウンロードもビルドも不要です。",
+    "ko": "Claude Code, Codex, Cursor 같은 에이전트는 설치된 Bowel만으로 스킨을 만들 수 있습니다. 소스 코드를 내려받거나 빌드할 필요가 없습니다."
+  },
+  "1. Copy the prompt, say what you want in it, and send it to your agent.": {
+    "zh-Hant": "1. 拷貝提示詞，寫上想要的樣子，傳給你的 agent。",
+    "ja": "1. プロンプトをコピーし、希望を書いてエージェントに送ります。",
+    "ko": "1. 프롬프트를 복사해 원하는 모습을 적고 에이전트에게 보냅니다."
+  },
+  "2. It draws Bowel in the new skin, light and dark, for you to look at.": {
+    "zh-Hant": "2. 它會畫出 Bowel 換上新外觀後的淺色和深色效果圖給你看。",
+    "ja": "2. 新しいスキンの Bowel をライトとダークで描いて見せてくれます。",
+    "ko": "2. 새 스킨을 입힌 Bowel을 라이트와 다크로 그려 보여 줍니다."
+  },
+  "3. When you like it, it puts the skin on. You can go back to the last one at any time.": {
+    "zh-Hant": "3. 你滿意後，它就替你換上，隨時可以換回上一款。",
+    "ja": "3. 気に入ったら適用します。いつでも直前のスキンに戻せます。",
+    "ko": "3. 마음에 들면 적용합니다. 언제든 이전 스킨으로 되돌릴 수 있습니다."
+  },
+  "Needs a Bowel newer than 0.5.10, on macOS, Windows or Linux.": {
+    "zh-Hant": "需要比 0.5.10 更新的 Bowel，支援 macOS、Windows 和 Linux。",
+    "ja": "0.5.10 より新しい Bowel（macOS、Windows、Linux）が必要です。",
+    "ko": "0.5.10보다 최신 버전의 Bowel이 필요합니다(macOS, Windows, Linux)."
+  },
+  "Make me a skin for Bowel that looks like: (say what you want). Read https://raw.githubusercontent.com/21stware/bowel/main/skills/bowel-skin/SKILL.md first and follow it. Show me how it looks in light and dark before you put it on.": {
+    "zh-Hant": "幫我給 Bowel 做一款外觀主題，風格是：（寫下你想要的樣子）。先讀 https://raw.githubusercontent.com/21stware/bowel/main/skills/bowel-skin/SKILL.md ，並照著做。換上之前，先給我看淺色和深色的效果圖。",
+    "ja": "Bowel のスキンを作ってください。雰囲気は：（希望を書いてください）。まず https://raw.githubusercontent.com/21stware/bowel/main/skills/bowel-skin/SKILL.md を読み、その手順に従ってください。適用する前に、ライトとダークの見た目を見せてください。",
+    "ko": "Bowel 스킨을 만들어 주세요. 원하는 모습: (여기에 적으세요). 먼저 https://raw.githubusercontent.com/21stware/bowel/main/skills/bowel-skin/SKILL.md 를 읽고 그대로 따라 주세요. 적용하기 전에 라이트와 다크 모습을 보여 주세요."
+  },
+  "For example: “a rainy night in Tokyo, dark blue with neon reflections” or “like Sakura, but warmer and with square corners”.": {
+    "zh-Hant": "例如：「東京的雨夜，深藍色，帶霓虹倒影」，或「像櫻，但更暖一點，用直角」。",
+    "ja": "例：「東京の雨の夜、濃い青にネオンの反射」「桜に似た感じで、もっと暖かく、角は四角く」。",
+    "ko": "예: “비 오는 도쿄의 밤, 짙은 파랑에 네온 반사”, “벚꽃과 비슷하지만 더 따뜻하고 모서리는 각지게”."
+  },
+  "Add it as a skill": {
+    "zh-Hant": "加成 skill",
+    "ja": "スキルとして追加",
+    "ko": "스킬로 추가"
+  },
+  "Then just say “make a Bowel skin that…”, with no prompt to copy.": {
+    "zh-Hant": "之後直接說「做一款……的 Bowel 外觀主題」就行，不用再拷貝提示詞。",
+    "ja": "追加後は「〜な Bowel のスキンを作って」と言うだけです。プロンプトのコピーは要りません。",
+    "ko": "추가한 뒤에는 “…한 Bowel 스킨을 만들어 줘”라고 말하면 됩니다. 프롬프트를 복사할 필요가 없습니다."
+  },
+  "Agents without a terminal": {
+    "zh-Hant": "沒有終端機的 agent",
+    "ja": "ターミナルのないエージェント",
+    "ko": "터미널이 없는 에이전트"
+  },
+  "Connect the agent to Bowel in Settings › MCP, then ask it for a skin in the same way. The previews come back in the chat.": {
+    "zh-Hant": "在「設定 › MCP」裡把 agent 接上 Bowel，再用同樣的方式請它做。效果圖會直接出現在對話裡。",
+    "ja": "「設定 › MCP」でエージェントを Bowel に接続し、同じように頼んでください。プレビューはチャットに表示されます。",
+    "ko": "설정 › MCP에서 에이전트를 Bowel에 연결한 뒤 같은 방식으로 요청하세요. 미리보기는 대화에 표시됩니다."
+  },
+  "Write it yourself, or share it": {
+    "zh-Hant": "自己寫，或分享出去",
+    "ja": "自分で書く、共有する",
+    "ko": "직접 만들거나 공유하기"
+  },
+  "A skin is one <code>skin.json</code>. <code>bowel skin new</code> starts one, and <code>bowel skin submit</code> offers yours to this gallery as a pull request, after asking you.": {
+    "zh-Hant": "外觀主題就是一個 <code>skin.json</code>。<code>bowel skin new</code> 可以開始寫一款，<code>bowel skin submit</code> 會在徵得你同意後，以 Pull Request 提交到這個主題庫。",
+    "ja": "スキンは 1 つの <code>skin.json</code> です。<code>bowel skin new</code> で作り始め、<code>bowel skin submit</code> で、確認のうえこのギャラリーにプルリクエストとして提出できます。",
+    "ko": "스킨은 <code>skin.json</code> 파일 하나입니다. <code>bowel skin new</code>로 시작하고, <code>bowel skin submit</code>은 확인을 받은 뒤 이 갤러리에 풀 리퀘스트로 제출합니다."
   }
 }

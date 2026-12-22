@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -100,6 +101,13 @@ type Settings struct {
 	// in place of Routing and Rules, which are kept for coming back; "" for
 	// Moho's own routing.
 	ImportedRouting string `json:"importedRouting,omitempty"`
+	// ImportedTestURLs are what groups of a provider's own routing are
+	// tested against where the user chose it: provider id → the group's
+	// name in its config → URL (GroupTestURL). The config's file is never
+	// changed for it. A group is known by nothing but its name, so one that
+	// an update renames or drops leaves its entry here unused, and has it
+	// again if the name comes back; deleting the provider deletes them.
+	ImportedTestURLs map[string]map[string]string `json:"importedTestUrls,omitempty"`
 	// CommonRegions are the country codes the 地区 row of every route group
 	// leads with, in this order; none means the regions with the most nodes.
 	// It only says what is shown: no group's range depends on it.
@@ -133,6 +141,10 @@ type Settings struct {
 
 	// SubscriptionUserAgent identifies the client when downloading providers.
 	SubscriptionUserAgent string `json:"subscriptionUserAgent,omitempty"`
+	// SubscriptionViaProxy downloads subscriptions through the core's mixed
+	// port, takeover or not (#701). Computers only: phones do already. Off
+	// unless asked for, and written when off too, as Lightweight.
+	SubscriptionViaProxy bool `json:"subscriptionViaProxy"`
 
 	// Tailnet is a tailnet the core joins itself, where the Tailscale app
 	// can't run beside bowel: Android lets one app at a time be the VPN.
@@ -334,7 +346,7 @@ var Defaults = Settings{
 	Borders:               "straight",
 	Skin:                  "paper",
 	MCPPolicy:             "ask",
-	SubscriptionUserAgent: "clash.meta/v1.19.34",
+	SubscriptionUserAgent: "clash.meta/v1.19.35",
 	ToggleShortcut:        DefaultToggleShortcut(runtime.GOOS),
 	SystemProxy:           true,
 	Paused:                true,
@@ -535,6 +547,13 @@ func (s Settings) Clone() Settings {
 		}
 		s.RouteTargets = m
 	}
+	if s.ImportedTestURLs != nil {
+		m := make(map[string]map[string]string, len(s.ImportedTestURLs))
+		for id, urls := range s.ImportedTestURLs {
+			m[id] = maps.Clone(urls)
+		}
+		s.ImportedTestURLs = m
+	}
 	return s
 }
 
@@ -554,6 +573,28 @@ func (s Settings) TargetsOf(id string) []routes.Target {
 		}
 	}
 	return t
+}
+
+// GroupTestURL is what the user has group of provider id's own routing
+// tested against, "" for what it is tested against by itself.
+func (s Settings) GroupTestURL(id, group string) string { return s.ImportedTestURLs[id][group] }
+
+// SetGroupTestURL makes url what GroupTestURL gives; "" takes it back.
+func (s *Settings) SetGroupTestURL(id, group, url string) {
+	if url == "" {
+		delete(s.ImportedTestURLs[id], group)
+		if len(s.ImportedTestURLs[id]) == 0 {
+			delete(s.ImportedTestURLs, id)
+		}
+		return
+	}
+	if s.ImportedTestURLs == nil {
+		s.ImportedTestURLs = map[string]map[string]string{}
+	}
+	if s.ImportedTestURLs[id] == nil {
+		s.ImportedTestURLs[id] = map[string]string{}
+	}
+	s.ImportedTestURLs[id][group] = url
 }
 
 // Update changes the settings with fn and saves them.
@@ -583,7 +624,7 @@ func (s *Settings) ResetCore() {
 	d := Defaults.Clone()
 	keep := s.Options
 	s.LogLevel, s.TestURL, s.DownloadURL, s.Bypass, s.Options = d.LogLevel, d.TestURL, d.DownloadURL, d.Bypass, d.Options
-	s.RouteTargets = nil
+	s.RouteTargets, s.ImportedTestURLs = nil, nil
 	s.HTTPPort, s.SocksPort, s.Authentication, s.LanAllowedIPs = keep.HTTPPort, keep.SocksPort, keep.Authentication, keep.LanAllowedIPs
 	s.ExtraPorts = keep.ExtraPorts
 	s.ExtController, s.ExtSecret = keep.ExtController, keep.ExtSecret
@@ -670,6 +711,15 @@ func (s Settings) Validate() error {
 		}
 		if err := routes.ValidTargets(id, list); err != nil {
 			return err
+		}
+	}
+	for _, urls := range s.ImportedTestURLs {
+		for _, u := range urls {
+			if t, err := routes.ParseTarget(u); err != nil {
+				return err
+			} else if t.URL != u { // without its scheme
+				return fmt.Errorf(i18n.T("测速站点要是 http 或 https 链接: %s", "A test site must be an http or https link: %s"), u)
+			}
 		}
 	}
 	return s.Options.Validate()

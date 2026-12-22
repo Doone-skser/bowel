@@ -16,7 +16,7 @@ func init() {
 var jaRouteGroups = map[string]string{
 	// Agents' tools.
 	"（已关闭）": "（オフ）",
-	"正在使用导入配置自带的路由组：路由组、它们的顺序、节点策略和测速站点都由那份配置决定。select 类型的组仍可选成员（bowel route use、select_node）。先改回 Bowel 自己的路由（bowel routing bowel、set_routing_source），才能管理路由组。": "インポートした設定のルートグループを使用中です。グループとその順序、ノード戦略、テストサイトはその設定のものです。select 型のグループはメンバーを選べます（bowel route use、select_node）。ルートグループを管理するには、先に Bowel のルーティングに戻してください（bowel routing bowel、set_routing_source）。",
+	"正在使用导入配置自带的路由组：路由组、它们的顺序和节点策略都由那份配置决定。select 类型的组仍可选成员（bowel route use、select_node），每个组可以单独设置测速地址（bowel route sites、set_route_sites）。先改回 Bowel 自己的路由（bowel routing bowel、set_routing_source），才能管理路由组。": "インポートした設定のルートグループを使用中です。グループとその順序、ノード戦略はその設定のものです。select 型のグループはメンバーを選べます（bowel route use、select_node）。テスト URL はグループごとに設定できます（bowel route sites、set_route_sites）。ルートグループを管理するには、先に Bowel のルーティングに戻してください（bowel routing bowel、set_routing_source）。",
 	"before、after 和 position 只能给一个":              "before、after、position はどれか一つだけ指定してください",
 	"路由组不能排在自己前后":                                "グループを自分自身の前後には置けません",
 	"其他流量总在最后，不能排在它后面":                           "「その他」は常に最後なので、その後ろには置けません",
@@ -154,7 +154,7 @@ var jaRouteGroups = map[string]string{
 var hantRouteGroups = map[string]string{
 	// Agents' tools.
 	"（已关闭）": "（已關閉）",
-	"正在使用导入配置自带的路由组：路由组、它们的顺序、节点策略和测速站点都由那份配置决定。select 类型的组仍可选成员（bowel route use、select_node）。先改回 Bowel 自己的路由（bowel routing bowel、set_routing_source），才能管理路由组。": "正在使用匯入設定自帶的路由組：路由組、它們的順序、節點策略和測速網站都由那份設定決定。select 類型的組仍可選成員（bowel route use、select_node）。先改回 Bowel 自己的路由（bowel routing bowel、set_routing_source），才能管理路由組。",
+	"正在使用导入配置自带的路由组：路由组、它们的顺序和节点策略都由那份配置决定。select 类型的组仍可选成员（bowel route use、select_node），每个组可以单独设置测速地址（bowel route sites、set_route_sites）。先改回 Bowel 自己的路由（bowel routing bowel、set_routing_source），才能管理路由组。": "正在使用匯入設定自帶的路由組：路由組、它們的順序和節點策略都由那份設定決定。select 類型的組仍可選成員（bowel route use、select_node），每個組可以單獨設定測速網址（bowel route sites、set_route_sites）。先改回 Bowel 自己的路由（bowel routing bowel、set_routing_source），才能管理路由組。",
 	"before、after 和 position 只能给一个":              "before、after 和 position 只能給一個",
 	"路由组不能排在自己前后":                                "路由組不能排在自己前後",
 	"其他流量总在最后，不能排在它后面":                           "其他流量總在最後，不能排在它後面",

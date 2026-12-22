@@ -132,27 +132,43 @@
     <div class="split" style="margin-top:0;align-items:center">
       <div>
         <p class="eyebrow"><t>Make a skin</t></p>
-        <h2 class="h2"><t>Write some JSON, open a pull request</t></h2>
-        <p class="lede" style="margin-top:20px"><t>A skin is a <code>skin.json</code>: a palette, type, and drawings made of SVG paths and a few shapes. People and agents both write them well.</t></p>
+        <h2 class="h2"><t>Describe it, and an agent makes it</t></h2>
+        <p class="lede" style="margin-top:20px"><t>Claude Code, Codex, Cursor and other agents can make a skin with the Bowel you have installed. There is no source code to download and nothing to build.</t></p>
         <ul class="points" style="list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px;color:var(--ink2)">
-          <li><t>1. Fork the repository and start from a skin you like.</t></li>
-          <li><t>2. Check it and render it in light and dark as you go.</t></li>
-          <li><t>3. Open a pull request: CI checks the pack and posts previews on it.</t></li>
-          <li><t>4. Once it is merged, it is in the gallery and in the app.</t></li>
+          <li><t>1. Copy the prompt, say what you want in it, and send it to your agent.</t></li>
+          <li><t>2. It draws Bowel in the new skin, light and dark, for you to look at.</t></li>
+          <li><t>3. When you like it, it puts the skin on. You can go back to the last one at any time.</t></li>
         </ul>
-        <p style="display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:26px">
-          <a class="arrow" href="https://github.com/21stware/bowel/blob/main/skins/AGENTS.md"><t>Step by step, with common mistakes</t></a>
-          <a class="arrow" href="https://github.com/21stware/bowel/blob/main/docs/skin-format.md"><t>The skin format</t></a>
-        </p>
+        <p style="color:var(--mute);font-size:14.5px;margin:22px 0 0"><t>Needs a Bowel newer than 0.5.10, on macOS, Windows or Linux.</t></p>
       </div>
       <div class="box ink" style="padding:28px">
         <div class="code" style="margin-top:0">
-          <pre><code><span class="p">$</span> bowel skin new my-skin --from paper
-<span class="p">$</span> bowel skin check skins/my-skin
-<span class="p">$</span> bowel skin render skins/my-skin \
-    --appearance dark -o dark.png</code></pre>
+          <pre><code><t>Make me a skin for Bowel that looks like: (say what you want). Read https://raw.githubusercontent.com/21stware/bowel/main/skills/bowel-skin/SKILL.md first and follow it. Show me how it looks in light and dark before you put it on.</t></code></pre>
+          <button class="copy-btn" type="button" t-data-copy="Make me a skin for Bowel that looks like: (say what you want). Read https://raw.githubusercontent.com/21stware/bowel/main/skills/bowel-skin/SKILL.md first and follow it. Show me how it looks in light and dark before you put it on."><t>Copy</t></button>
         </div>
-        <p style="color:#c9c5bd;font-size:14.5px;margin:18px 2px 0"><t>In the app, <span class="kbd">Load from folder…</span> redraws your skin every time you save it.</t></p>
+        <p style="color:#c9c5bd;font-size:14.5px;margin:18px 2px 0"><t>For example: “a rainy night in Tokyo, dark blue with neon reflections” or “like Sakura, but warmer and with square corners”.</t></p>
+      </div>
+    </div>
+    <div class="cells">
+      <div class="cell">
+        <h3><t>Add it as a skill</t></h3>
+        <p><t>Then just say “make a Bowel skin that…”, with no prompt to copy.</t></p>
+        <div class="code" style="margin-top:18px">
+          <pre><code>npx skills add 21stware/bowel --skill bowel-skin -g</code></pre>
+          <button class="copy-btn" type="button" data-copy="npx skills add 21stware/bowel --skill bowel-skin -g"><t>Copy</t></button>
+        </div>
+      </div>
+      <div class="cell">
+        <h3><t>Agents without a terminal</t></h3>
+        <p><t>Connect the agent to Bowel in Settings › MCP, then ask it for a skin in the same way. The previews come back in the chat.</t></p>
+      </div>
+      <div class="cell">
+        <h3><t>Write it yourself, or share it</t></h3>
+        <p><t>A skin is one <code>skin.json</code>. <code>bowel skin new</code> starts one, and <code>bowel skin submit</code> offers yours to this gallery as a pull request, after asking you.</t></p>
+        <p style="display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:16px">
+          <a class="arrow" href="https://github.com/21stware/bowel/blob/main/skins/AGENTS.md"><t>Step by step, with common mistakes</t></a>
+          <a class="arrow" href="https://github.com/21stware/bowel/blob/main/docs/skin-format.md"><t>The skin format</t></a>
+        </p>
       </div>
     </div>
   </div>

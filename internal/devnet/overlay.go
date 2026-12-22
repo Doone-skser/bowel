@@ -250,6 +250,7 @@ func Compile(opts Options, env Env) Overlay {
 		for _, c := range s.CIDRs {
 			b.cidr(netip.MustParsePrefix(c), Direct, slices.Contains(s.Outside, c))
 		}
+		b.o.FakeIPFilter = append(b.o.FakeIPFilter, s.RealIP...)
 	}
 	for _, e := range opts.Extra {
 		if p, d, ok := parseExtra(e); ok {

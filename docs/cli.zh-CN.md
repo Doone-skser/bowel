@@ -45,7 +45,7 @@ bowel route restore media                         # 恢复删掉的内置路由�
 
 自动最快同时应用地区、Provider 和节点筛选。用 `--except` 排除所列的 Provider。用 `--nodes` 指定节点，加 `--except-nodes` 排除这些节点，用 `--only-nodes` 切回只用所选。`--nodes all` 清空节点筛选。列表用逗号分隔，节点名含逗号时可写成 JSON 列表（`'["a, b","c"]'`）。新的主测速站点会先经这个路由组正在用的节点试一次，不通就不改。「其他流量」「直连」「拦截」一直都在、不能改名，「其他流量」固定在最后；「直连」和「拦截」从不走节点，没有节点策略和测速站点。`bowel route restore` 能把删掉的「AI 服务」「流媒体」「开发」恢复回来：原来的 id、名字和位置，以及它的内置服务和你加在这些服务里的规则。原来在它「我添加的」里的规则留在交出去的那个组。
 
-正在使用某个 Provider 配置自带的路由时，路由组是那份配置的：这些命令会拒绝，`bowel route use` 仍可以给其中 select 类型的组选成员，`bowel routing bowel` 改回 Bowel 自己的路由组（这期间它们一直保留着）。`bowel routing <Provider>` 改用那份配置的路由，加 `--merge` 则先用你的规则，没命中的按它的走，这时路由组的命令照常可用；`bowel routing` 查看正在用的是哪个。
+正在使用某个 Provider 配置自带的路由时，路由组是那份配置的：这些命令会拒绝，但 `bowel route use` 仍可以给其中 select 类型的组选成员，`bowel route sites <组> <网址>` 可以给某一个组单独设置测速地址（`--reset` 恢复默认，见[给某个组单独设置测速地址](guide/providers.zh-CN.md#给某个组单独设置测速地址)），`bowel routing bowel` 改回 Bowel 自己的路由组（这期间它们一直保留着）。`bowel routing <Provider>` 改用那份配置的路由，加 `--merge` 则先用你的规则，没命中的按它的走，这时路由组的命令照常可用；`bowel routing` 查看正在用的是哪个。
 
 在 `bowel tui` 概览页的路由上，`s` 设置节点策略（选固定节点时先打开节点列表，在列表里选中节点后连同策略一起生效，按 Esc 保持原策略），`J`、`K` 下移和上移，`e` 修改测速站点，`Q` 打开或关闭拦下 QUIC，`R` 改名，`d` 删除，`n` 新建路由组，`u` 恢复删掉的路由组；在它的节点列表里，`o` 把节点加入或移出备用顺序。agent 也有同样的 MCP 工具（`list_route_groups`、`create_route_group`、`move_route_group`、`set_route_strategy`、`set_route_sites`、`rename_route_group`、`delete_route_group`、`restore_route_group`、`set_routing_source`），和它的其他变更走同一个策略。
 
@@ -54,6 +54,22 @@ bowel route restore media                         # 恢复删掉的内置路由�
 想让本机的两个程序用不同的出口访问同一个网站，可以给它们各配一个代理端口：`bowel settings set extraPorts '[{"port":7901,"route":"ai"},{"port":7902,"route":"media"}]'` 会在 `127.0.0.1` 上再开几个混合端口，每个端口的流量固定走对应的路由组（用 `bowel routes` 里的 ID），不看规则，也不受全局、直连模式影响。正在使用导入配置自带的路由时，`route` 改写这份配置里路由组的名称（`bowel routes` 在路由下方列出）；指向的路由组不存在时，端口不会打开。同一个名字可以既是 Bowel 的路由 ID，又是这份配置里的一个路由组：这样的条目在两种路由下端口都会打开，流量走当前路由里叫这个名字的那个路由组。每个端口和主端口一样同时支持 HTTP 和 SOCKS5（包括 UDP）。锁定了对应路由组的出口（`bowel route lock ai`）后，从这个端口进来的流量只走节点，走不了就断开，不会直连。
 
 端口默认只给本机用，条目里写上 `"lan": true` 才对局域网开放：`bowel settings set extraPorts '[{"port":7901,"route":"ai","lan":true}]'`。开放的方式和主端口一样：只在 `allowLan` 打开时生效，只接受 `lanAllowedIps` 里的网段，设置了 `authentication` 就要密码（本机不用）。在容器里（`BOWEL_CONTAINER`），容器的回环地址只有它自己能用，所以每个额外端口都按这个方式开放；还可以用环境变量 `BOWEL_EXTRA_PORTS` 设置，见 [docker.zh-CN.md](docker.zh-CN.md#给其他容器当出口)。这些端口不会写进导出的配置，界面里也没有对应的设置；设成 `'[]'` 即关闭。
+
+## 皮肤
+
+| 命令 | 作用 |
+| --- | --- |
+| `bowel skin list` | 列出皮肤：内置的、下载的、你自己的 |
+| `bowel skin use <id\|文件夹>` | 换上一款。给的是文件夹时，先检查，再保存到我的皮肤 |
+| `bowel skin back` | 换回上一次 `use` 之前的皮肤 |
+| `bowel skin remove <id>` | 删除下载的或你自己的皮肤 |
+| `bowel skin guide [schema]` | 皮肤的写法，给人和 agent 看 |
+| `bowel skin new <id> --from <id>` | 从已有的皮肤新建一款 |
+| `bowel skin check <文件夹>`、`render <文件夹> … -o out.png` | 检查，以及不换上就画出效果图 |
+| `bowel skin export <id>` | 把一款皮肤的文件复制出来 |
+| `bowel skin submit <id\|文件夹>` | 用你的 GitHub 命令行工具向[皮肤库](https://bowel.dev/skins/)提交 PR，每次都会先问你 |
+
+`list`、`use`、`back`、`remove` 操作运行中的 Bowel，其他命令不需要它在运行；都不需要下载源代码。[怎么写皮肤](../skins/AGENTS.md)。
 
 ## 在脚本里用
 

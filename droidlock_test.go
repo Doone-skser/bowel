@@ -134,6 +134,23 @@ func TestLockListenersShared(t *testing.T) {
 	}
 }
 
+// Networks narrowed by the user: BuildConfig lets loopback in beside them,
+// and on a phone, where it is every app's, it goes again.
+func TestLockListenersSharedNarrowed(t *testing.T) {
+	o := core.Options{Authentication: []string{"me:pw"}, LanAllowedIPs: []string{"192.168.1.0/24"}}
+	cfg := droidConfig(t, true, o, droidLock{Pass: "sekrit", SelfPort: 40002})
+	if got := stringList(cfg["lan-allowed-ips"]); !slices.Equal(got, []string{"192.168.1.0/24"}) {
+		t.Errorf("lan-allowed-ips %v", got)
+	}
+	// The app's own listeners have a login of their own, so the core
+	// doesn't ask those networks about them.
+	for _, name := range []string{probeListener, selfListener} {
+		if u, p := userOf(t, listenerNamed(cfg, name)); u != droidUser || p != "sekrit" {
+			t.Errorf("%s login %s:%s", name, u, p)
+		}
+	}
+}
+
 func TestLockListenersOtherListeners(t *testing.T) {
 	ls := func() []any {
 		return []any{

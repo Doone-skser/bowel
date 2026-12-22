@@ -16,8 +16,8 @@ Once made, a composite node is a node like any other: pick it by hand, put it in
 2. **Landing**: one of
    - **Paste a node link** (recommended): `ss://`, `vmess://`, `trojan://`, `hysteria2://` and the like, one link, with a name (the part after `#`). The composite node takes that name.
    - **Pick an existing node** from another provider. When its subscription updates and the node's password or port changes, the composite node follows.
-3. **Entry**: choose the provider the entry is in, usually your subscription, then the node
-   - **The fastest node, picked by itself** (recommended, the default): the fastest of that provider's nodes; a dead entry is replaced on its own.
+3. **Entry**: press it to open the list of every provider's nodes, with their ping, delay and recent tests. Search by node or provider, narrow it to a provider or region, sort it, and press 「Test」 to test the nodes listed
+   - **The fastest node, picked by itself** (recommended, the default), one for each provider: the fastest of that provider's nodes; a dead entry is replaced on its own.
    - **One fixed node**: always go in by that node.
 4. Click 「Create」. The composite node shows up in the provider list, named after the landing; you can rename it.
 
